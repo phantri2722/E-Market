@@ -145,6 +145,118 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/search:
+    get:
+      tags:
+      - Search
+      summary: Search Products
+      operationId: searchProducts
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+          title: Q
+      - name: category
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          - type: 'null'
+          title: Category
+      - name: min_price_vnd
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{1,19}$
+          - type: 'null'
+          title: Min Price Vnd
+      - name: max_price_vnd
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{1,19}$
+          - type: 'null'
+          title: Max Price Vnd
+      - name: brand
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+          - type: 'null'
+          title: Brand
+      - name: province_code
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 16
+          - type: 'null'
+          title: Province Code
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 60
+          minimum: 1
+          default: 24
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 400
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCollection'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Search temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/health:
     get:
       summary: Health
