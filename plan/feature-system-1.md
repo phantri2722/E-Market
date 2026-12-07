@@ -22,6 +22,8 @@ E-Market starts from the existing React and FastAPI scaffold. The first delivera
 - **CON-001**: Use simulated payments. Checkout commits commerce records even when the discovery pipeline is unavailable.
 - **CON-002**: Keep the minimum-rating behavior for unrated products in [defer.md](../docs/e-market/defer.md). The decision affects that filter's acceptance check.
 - **CON-003**: Shopping assistant work is deferred in [defer.md](../docs/e-market/defer.md).
+- **CON-004**: Update the OpenAPI specification when an HTTP endpoint is added or its contract changes. Export the public FastAPI contract to `docs/e-market/openapi.yaml` and verify it in the same change as the endpoint.
+- **CON-005**: Use SQLAlchemy ORM for PostgreSQL access in the application. Apply the versioned schema migration and demo seed through their existing database setup workflow.
 
 ## 2. Implementation Steps
 
