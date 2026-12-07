@@ -38,15 +38,15 @@ export async function getCatalogResponse<T>(path: string, signal: AbortSignal): 
 }
 
 export function fetchCategories(signal: AbortSignal) {
-  return getCatalogResponse<{ items: Category[] }>("/api/categories", signal);
+  return getCatalogResponse<{ items: Category[] }>("/api/v1/categories", signal);
 }
 
 export function fetchProducts(category: string | null, offset: number, signal: AbortSignal) {
   const params = new URLSearchParams({ offset: String(offset) });
   if (category !== null) params.set("category", category);
-  return getCatalogResponse<ProductPage>(`/api/products?${params}`, signal);
+  return getCatalogResponse<ProductPage>(`/api/v1/products?${params}`, signal);
 }
 
 export function fetchProduct(id: string, signal: AbortSignal) {
-  return getCatalogResponse<ProductDetail>(`/api/products/${encodeURIComponent(id)}`, signal);
+  return getCatalogResponse<ProductDetail>(`/api/v1/products/${encodeURIComponent(id)}`, signal);
 }

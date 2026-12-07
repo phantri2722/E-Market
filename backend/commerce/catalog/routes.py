@@ -26,7 +26,7 @@ ProductId = Annotated[
 ]
 
 router = APIRouter(
-    prefix="/api",
+    prefix="/api/v1",
     tags=["Catalog"],
     responses={
         200: {"headers": {"Cache-Control": {"schema": {"type": "string", "const": "no-store"}}}},
