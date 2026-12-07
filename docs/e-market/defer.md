@@ -6,6 +6,10 @@ Decide whether search results should exclude products with no published ratings 
 
 Related [requirement REQ-20](Requirements.md) and [specification SPEC-20](Specifications.md).
 
+## Interest vector updates from submitted searches
+
+Update a shopper’s interest vector when they explicitly submit a search.
+
 ## Shopping assistant
 
 Schedule this work after the recommendation engine is available.

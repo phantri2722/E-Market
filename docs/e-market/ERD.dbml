@@ -237,9 +237,10 @@ Table SEARCH_PHRASES {
 }
 
 Table SEARCH_SUBMISSIONS {
-  id bigint [pk]
+  id uuid [pk, note: 'Browser-generated submission ID']
   phrase_id bigint [not null]
   shopper_id bigint [note: 'Nullable']
+  query text [not null]
   occurred_at timestamptz
 }
 

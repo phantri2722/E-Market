@@ -257,6 +257,99 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/search/previews:
+    get:
+      tags:
+      - Search
+      summary: Preview Search
+      description: The category filter scopes product previews. Category suggestions
+        cover the whole catalog.
+      operationId: previewSearch
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+          title: Q
+      - name: category
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          - type: 'null'
+          title: Category
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchPreviews'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Search temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/search-submissions:
+    post:
+      tags:
+      - Search
+      summary: Submit Search
+      description: Record a submitted query and queue its event in the same transaction.
+        Retry with the same ID and trimmed query.
+      operationId: recordSearchSubmission
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchSubmissionInput'
+        required: true
+      responses:
+        '204':
+          description: Submission saved or an identical submission already exists
+        '409':
+          description: Submission ID already used for a different query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Search temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/health:
     get:
       summary: Health
@@ -436,6 +529,41 @@ components:
       - in_stock
       - primary_image_url
       title: ProductSummary
+    SearchPreviews:
+      properties:
+        products:
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+          type: array
+          maxItems: 6
+          title: Products
+        categories:
+          items:
+            $ref: '#/components/schemas/CategorySummary'
+          type: array
+          maxItems: 5
+          title: Categories
+      type: object
+      required:
+      - products
+      - categories
+      title: SearchPreviews
+    SearchSubmissionInput:
+      properties:
+        submission_id:
+          type: string
+          format: uuid
+          title: Submission Id
+        query:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Query
+      type: object
+      required:
+      - submission_id
+      - query
+      title: SearchSubmissionInput
     ShopSummary:
       properties:
         name:

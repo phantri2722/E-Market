@@ -47,6 +47,6 @@ The event envelope carries a stable `event_id`, `routing_key`, `occurred_at`, `s
 | `cart.item_added` | A cart addition is recorded. | Shopper ID, product ID | Homepage |
 | `order.paid` | Successful checkout commits a shop order as `paid`. | Shop order ID | Homepage |
 | `order.cancelled` | A paid shop order is canceled. | Shop order ID | Homepage |
-| `search.submitted` | A shopper submits a nonempty query. | Search activity ID | Search |
+| `search.submitted` | A shopper submits a nonempty query. | `submission_id` (UUID) | Search |
 
 Both order events cause the homepage worker to reconcile the shop order's contribution by order and product. A canceled order contributes zero to Popular and Recommended, even if its paid event arrives later. Recorded delivery completes fulfillment and establishes review eligibility.
