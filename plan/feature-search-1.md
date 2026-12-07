@@ -117,8 +117,8 @@ Normalize submitted phrases with Unicode NFKC, case folding, and collapsed white
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-008 | Add RabbitMQ to Compose, the AMQP dependency, and a relay under `backend/messaging/`. Publish pending outbox rows with mandatory routing and confirms. Configure retry and dead-letter behavior and expose backlog and failures. Verify broker downtime and unroutable publication leave pending events recoverable. | | |
-| TASK-009 | Add processed-event receipts and daily phrase counts. Wire the search worker to reconcile current products and categories, schedule missing or changed vectors, and count submitted phrases idempotently. Advance the search generation after durable writes so the read process refreshes. Verify committed fixture edits, duplicate and out-of-order delivery, withdrawals, rebuilds, and broker recovery against PostgreSQL and RabbitMQ. | | |
+| TASK-008 | Add RabbitMQ to Compose, the AMQP dependency, and a relay under `backend/messaging/`. Publish pending outbox rows with mandatory routing and confirms. Configure retry and dead-letter behavior and expose backlog and failures. Verify broker downtime and unroutable publication leave pending events recoverable. | ✅ | 2026-12-07 |
+| TASK-009 | Add processed-event receipts and daily phrase counts. Wire the search worker to reconcile current products and categories, schedule missing or changed vectors, and count submitted phrases idempotently. Advance the search generation after durable writes so the read process refreshes. Verify committed fixture edits, duplicate and out-of-order delivery, withdrawals, rebuilds, and broker recovery against PostgreSQL and RabbitMQ. | ✅ | 2026-12-07 |
 
 ### Implementation Phase 5
 
