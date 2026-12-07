@@ -4,13 +4,13 @@ version: '1.0'
 date_created: '2026-12-07'
 last_updated: '2026-12-07'
 owner: 'E-Market'
-status: 'Planned'
+status: 'Completed'
 tags: ['feature', 'catalog', 'buyer']
 ---
 
 # Introduction
 
-![Status: Planned](https://img.shields.io/badge/status-Planned-blue)
+![Status: Completed](https://img.shields.io/badge/status-Completed-brightgreen)
 
 This plan implements **Phase 1, TASK-002** of the [system roadmap](feature-system-1.md). A guest can browse the seeded catalog by category and open a product page. The catalog SQL migration, the 3,000-product SQL seed, the public FastAPI app, and the React storefront shell are already present. The first demo runs against PostgreSQL with four shops and 12 leaf categories.
 
@@ -33,7 +33,7 @@ Responses use snake_case JSON keys. Successful catalog responses include `Cache-
 | Method and path | Request and behavior | Success shape |
 | --- | --- | --- |
 | `GET /api/categories` | Public. Return category nodes, ordered by name then slug, for the client to assemble using `parent_slug`. A root has a null parent slug. | `{ "items": [Category] }` |
-| `GET /api/products` | Public. Optional exact `category` slug, including all descendants. A well-formed unknown slug returns 404. Use `limit` from 1 to 60, default 24, and nonnegative `offset`, default 0. Order by product ID ascending. A known category or valid offset with no matching products returns an empty page. | `{ "items": [ProductSummary], "next_offset": number or null }` |
+| `GET /api/products` | Public. Optional exact `category` slug, including all descendants. A well-formed unknown slug returns 404. Use `limit` from 1 to 60, default 24, and `offset` from 0 to 9,007,199,254,740,991, default 0. Order by product ID ascending. A known category or valid offset with no matching products returns an empty page. | `{ "items": [ProductSummary], "next_offset": number or null }` |
 | `GET /api/products/{product_id}` | Public. Read one active product by its positive int64 ID. Return 404 for unknown, draft, or withdrawn products. | `ProductDetail` |
 
 | Shape | Fields |
@@ -53,8 +53,8 @@ Category input is 1 to 100 characters using lowercase ASCII letters, digits, and
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-001 | Add SQLAlchemy 2.x and the Psycopg 3 driver to `pyproject.toml` and update `uv.lock`. In `backend/app/database.py`, define a declarative `Base`, a lazily initialized engine and session factory, and a `get_session` dependency that closes each request's session. Configure `DATABASE_URL` for the `postgresql+psycopg` dialect with 3-second connection, pool acquisition, and statement timeouts. Keep connection setup lazy so application import, health, and OpenAPI export work without PostgreSQL. | | |
-| TASK-002 | Map `Shop`, `Category`, `Product`, `Inventory`, and `ProductImage` in `backend/commerce/catalog/models.py` using `Mapped` and `mapped_column`. Match the existing SQL table names, column types, nullability, and foreign keys. Declare the relationships used for category, shop, inventory, and ordered image reads. Keep Pydantic response models in `schemas.py`. Use synchronous routes with the ORM session dependency, declare operation IDs and applicable errors, and register the catalog router in `backend/app/main.py` alongside the current health route. | | |
+| TASK-001 | Add SQLAlchemy 2.x and the Psycopg 3 driver to `pyproject.toml` and update `uv.lock`. In `backend/app/database.py`, define a declarative `Base`, a lazily initialized engine and session factory, and a `get_session` dependency that closes each request's session. Configure `DATABASE_URL` for the `postgresql+psycopg` dialect with 3-second connection, pool acquisition, and statement timeouts. Keep connection setup lazy so application import, health, and OpenAPI export work without PostgreSQL. | ✅ | 2026-12-07 |
+| TASK-002 | Map `Shop`, `Category`, `Product`, `Inventory`, and `ProductImage` in `backend/commerce/catalog/models.py` using `Mapped` and `mapped_column`. Match the existing SQL table names, column types, nullability, and foreign keys. Declare the relationships used for category, shop, inventory, and ordered image reads. Keep Pydantic response models in `schemas.py`. Use synchronous routes with the ORM session dependency, declare operation IDs and applicable errors, and register the catalog router in `backend/app/main.py` alongside the current health route. | ✅ | 2026-12-07 |
 
 ### Implementation Phase 2
 
@@ -62,9 +62,9 @@ Category input is 1 to 100 characters using lowercase ASCII letters, digits, and
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-003 | Implement `list_categories` in `backend/commerce/catalog/queries.py` with an ORM `select` and a left join to an aliased `Category` for the parent slug. Return one item per category and expose it through `routes.py`. | | |
-| TASK-004 | Implement `list_products` in `queries.py` using ORM expressions. Resolve the supplied category slug and build a recursive CTE with `UNION` on category IDs to collect distinct descendants. Select active products with shop, price, inventory, and the image at position zero. Treat missing stock as unavailable and a missing primary image as null. Fetch `limit + 1` rows ordered by ID and emit `offset + limit` only when another page exists. | | |
-| TASK-005 | Implement `get_product` in `queries.py` with the same active-product predicate. Eager-load category, shop, inventory, and the ordered image collection with ORM joins in one statement. Deduplicate ORM results when the image collection produces multiple rows. Return empty `image_urls` when there are no images. Map missing resources and temporary database errors in `routes.py`, and build response models while the session is open. | | |
+| TASK-003 | Implement `list_categories` in `backend/commerce/catalog/queries.py` with an ORM `select` and a left join to an aliased `Category` for the parent slug. Return one item per category and expose it through `routes.py`. | ✅ | 2026-12-07 |
+| TASK-004 | Implement `list_products` in `queries.py` using ORM expressions. Resolve the supplied category slug and build a recursive CTE with `UNION` on category IDs to collect distinct descendants. Select active products with shop, price, inventory, and the image at position zero. Treat missing stock as unavailable and a missing primary image as null. Fetch `limit + 1` rows ordered by ID and emit `offset + limit` only when another page exists. | ✅ | 2026-12-07 |
+| TASK-005 | Implement `get_product` in `queries.py` with the same active-product predicate. Eager-load category, shop, inventory, and the ordered image collection with ORM joins in one statement. Deduplicate ORM results when the image collection produces multiple rows. Return empty `image_urls` when there are no images. Map missing resources and temporary database errors in `routes.py`, and build response models while the session is open. | ✅ | 2026-12-07 |
 
 ### Implementation Phase 3
 
@@ -72,9 +72,9 @@ Category input is 1 to 100 characters using lowercase ASCII letters, digits, and
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-006 | Add `fetchCategories`, `fetchProducts`, and `fetchProduct` and their TypeScript types to `frontend/src/api/catalog.ts`. Use relative `/api/…` URLs, URLSearchParams for query values, and AbortSignal for request cleanup. Route browser paths in `frontend/src/main.tsx`: `/` and `/catalog` render the catalog and `/products/{id}` renders product detail. Use links for navigation and a storefront not-found view for other paths. | | |
-| TASK-007 | Replace the placeholder in `frontend/src/buyer/Storefront.tsx` with the category tree, product grid, and Previous/Next links. Use `/catalog?category=<slug>&offset=<offset>` for linkable browse state. Selecting a category starts at offset 0. Keep the chosen category when paging; show loading, empty, and retryable error states. Remove the unused `frontend/src/api/health.ts` helper after verifying it has no other consumers. | | |
-| TASK-008 | Add `frontend/src/buyer/ProductDetail.tsx`. Show the ordered image gallery, shop and category, description, brand when available, and stock state. Share exact VND formatting between cards and detail using Intl.NumberFormat with whole units. Provide a visible fallback for missing or failed image URLs and keep links and gallery controls keyboard accessible. Link from detail to its category, and let browser Back restore the original browse URL. | | |
+| TASK-006 | Add `fetchCategories`, `fetchProducts`, and `fetchProduct` and their TypeScript types to `frontend/src/api/catalog.ts`. Use relative `/api/…` URLs, URLSearchParams for query values, and AbortSignal for request cleanup. Route browser paths in `frontend/src/main.tsx`: `/` and `/catalog` render the catalog and `/products/{id}` renders product detail. Use links for navigation and a storefront not-found view for other paths. | ✅ | 2026-12-07 |
+| TASK-007 | Replace the placeholder in `frontend/src/buyer/Storefront.tsx` with the category tree, product grid, and Previous/Next links. Use `/catalog?category=<slug>&offset=<offset>` for linkable browse state. Selecting a category starts at offset 0. Keep the chosen category when paging; show loading, empty, and retryable error states. Remove the unused `frontend/src/api/health.ts` helper after verifying it has no other consumers. | ✅ | 2026-12-07 |
+| TASK-008 | Add `frontend/src/buyer/ProductDetail.tsx`. Show the ordered image gallery, shop and category, description, brand when available, and stock state. Share exact VND formatting between cards and detail using Intl.NumberFormat with whole units. Provide a visible fallback for missing or failed image URLs and keep links and gallery controls keyboard accessible. Link from detail to its category, and let browser Back restore the original browse URL. | ✅ | 2026-12-07 |
 
 ### Implementation Phase 4
 
@@ -82,9 +82,9 @@ Category input is 1 to 100 characters using lowercase ASCII letters, digits, and
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-009 | Add isolated PostgreSQL-backed API tests in `tests/test_catalog_api.py`, with pytest and HTTPX in the development dependencies. Use an explicit `TEST_DATABASE_URL` distinct from the development URL. Apply `001_catalog.sql` and `demo_product_catalog.sql` to the isolated database. Use ORM sessions to prepare and inspect fixtures for zero-stock, draft, withdrawn, empty-category, and missing-image cases; leave the development catalog intact. | | |
-| TASK-010 | Run `uv run --locked pytest tests/test_catalog_api.py` and `npm --prefix frontend run build`. Start the FastAPI app and Vite using the README workflow, then verify a parent category, leaf category, pagination, a product deep link, browser Back, narrow-screen layout, and database-unavailable UI. Document the database URL configuration and local verification commands in `README.md`. | | |
-| TASK-011 | Add `scripts/export_openapi.py` and a development YAML dependency. Export `backend.app.main.app.openapi()` deterministically to `docs/e-market/openapi.yaml` without starting the app or connecting to PostgreSQL. Add a `--check` mode that fails if the file is missing or differs from the generated schema. Document both commands in `README.md` and run the check before completing the catalog implementation. | | |
+| TASK-009 | Add isolated PostgreSQL-backed API tests in `tests/test_catalog_api.py`, with pytest and HTTPX in the development dependencies. Use an explicit `TEST_DATABASE_URL` distinct from the development URL. Apply `001_catalog.sql` and `demo_product_catalog.sql` to the isolated database. Use ORM sessions to prepare and inspect fixtures for zero-stock, draft, withdrawn, empty-category, and missing-image cases; leave the development catalog intact. | ✅ | 2026-12-07 |
+| TASK-010 | Run `uv run --locked python -m pytest tests/test_catalog_api.py` and `npm --prefix frontend run build`. Start the FastAPI app and Vite using the README workflow, then verify a parent category, leaf category, pagination, a product deep link, browser Back, narrow-screen layout, and database-unavailable UI. Document the database URL configuration and local verification commands in `README.md`. | ✅ | 2026-12-07 |
+| TASK-011 | Add `scripts/export_openapi.py` and a development YAML dependency. Export `backend.app.main.app.openapi()` deterministically to `docs/e-market/openapi.yaml` without starting the app or connecting to PostgreSQL. Add a `--check` mode that fails if the file is missing or differs from the generated schema. Document both commands in `README.md` and run the check before completing the catalog implementation. | ✅ | 2026-12-07 |
 
 ## 3. Alternatives
 
@@ -110,7 +110,7 @@ Category input is 1 to 100 characters using lowercase ASCII letters, digits, and
 - **TEST-003**: Check the product response against the database for price, available stock state, shop, category, and image order. Change price and stock on an isolated fixture and verify the next request reflects them. A zero-stock active product stays visible; draft and withdrawn products are omitted and return 404 on direct access.
 - **TEST-004**: Verify the API returns the catalog 503 for an unavailable database while `/api/health` still returns 200. Confirm response JSON contains no raw errors or internal import fields.
 - **TEST-005**: Verify the React build and exercise the guest journey in a browser. Check image fallback, loading and error feedback, narrow-screen layout, direct URL refresh, and Back navigation.
-- **TEST-006**: Check that the exported YAML describes all three catalog paths, validates the query and path parameter types, and includes the applicable successful and error responses. Run `uv run --locked python scripts/export_openapi.py --check` with PostgreSQL stopped.
+- **TEST-006**: Check that the exported YAML describes all three catalog paths, validates the query and path parameter types, and includes the applicable successful and error responses. Run `uv run --locked python -m scripts.export_openapi --check` with an unreachable `DATABASE_URL`.
 
 ## 7. Risks & Assumptions
 
