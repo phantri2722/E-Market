@@ -99,8 +99,8 @@ Normalize submitted phrases with Unicode NFKC, case folding, and collapsed white
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-004 | Add the product text embedding migration and ORM mapping. Implement the MiniLM adapter and batch embedding step in `scripts/rebuild_search_index.py`. Precompute English catalog vectors, persist their model version and input hash, and load matching vectors into the search snapshot. Keep the keyword index usable during backfill. | | |
-| TASK-005 | Add exact cosine scoring and reciprocal rank fusion to the existing search path. Apply the same eligible IDs to both retrieval paths. Use the deterministic fake encoder to verify fusion, missing vectors, timeouts, and a busy encoder. Refresh the relevant OpenAPI export with any contract change. | | |
+| TASK-004 | Add the product text embedding migration and ORM mapping. Implement the MiniLM adapter and batch embedding step in `scripts/rebuild_search_index.py`. Precompute English catalog vectors, persist their model version and input hash, and load matching vectors into the search snapshot. Keep the keyword index usable during backfill. | ✅ | 2026-12-07 |
+| TASK-005 | Add exact cosine scoring and reciprocal rank fusion to the existing search path. Apply the same eligible IDs to both retrieval paths. Use the deterministic fake encoder to verify fusion, missing vectors, timeouts, and a busy encoder. Refresh the relevant OpenAPI export with any contract change. | ✅ | 2026-12-07 |
 
 ### Implementation Phase 3
 

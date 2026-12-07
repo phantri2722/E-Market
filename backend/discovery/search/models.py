@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, ForeignKey, SmallInteger, Text
+from sqlalchemy import ARRAY, REAL, BigInteger, ForeignKey, SmallInteger, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.database import Base
@@ -21,3 +21,12 @@ class SearchIndexState(Base):
 
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     generation: Mapped[int] = mapped_column(BigInteger)
+
+
+class ProductTextEmbedding(Base):
+    __tablename__ = "product_text_embeddings"
+
+    product_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("products.id"), primary_key=True)
+    model_version: Mapped[str] = mapped_column(Text, primary_key=True)
+    input_hash: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(ARRAY(REAL))
