@@ -3172,14 +3172,35 @@ WHERE (product.shop_id, product.source, product.source_product_id) =
   AND (product.name, product.description) = (seed.name, seed.description)
   AND (product.name, product.description) IS DISTINCT FROM (english.name, english.description);
 
+CREATE TEMP TABLE demo_catalog_brand_labels ON COMMIT DROP AS
+SELECT *
+FROM (VALUES
+    ('B0B69F13BG', 'マルマン(maruman)', 'maruman'),
+    ('B0B69K8XNX', 'ミドリ(MIDORI)', 'MIDORI'),
+    ('B0B69RLHTZ', 'ゼブラ(ZEBRA)', 'ZEBRA'),
+    ('B0BG2ZRKSD', '三菱鉛筆', 'Mitsubishi')
+) AS label(source_id, previous_brand, brand);
+
+UPDATE products AS product
+SET brand = label.brand, version = product.version + 1
+FROM demo_catalog_products AS seed
+JOIN demo_catalog_brand_labels AS label
+  ON label.source_id = seed.source_id AND label.previous_brand = seed.brand
+WHERE (product.shop_id, product.source, product.source_product_id) =
+      (seed.shop_id, seed.source, seed.source_id)
+  AND product.brand = label.previous_brand;
+
 WITH new_products AS (
     INSERT INTO products (
         shop_id, category_id, name, brand, description, unit_price, status, source, source_product_id
     )
-    SELECT seed.shop_id, seed.category_id, coalesce(english.name, seed.name), seed.brand,
+    SELECT seed.shop_id, seed.category_id, coalesce(english.name, seed.name),
+           coalesce(label.brand, seed.brand),
            coalesce(english.description, seed.description), seed.price, 'active', seed.source, seed.source_id
     FROM demo_catalog_products AS seed
     LEFT JOIN demo_catalog_english AS english USING (source_id)
+    LEFT JOIN demo_catalog_brand_labels AS label
+      ON label.source_id = seed.source_id AND label.previous_brand = seed.brand
     ORDER BY seed.source_id
     ON CONFLICT (shop_id, source, source_product_id) DO NOTHING
     RETURNING id, source_product_id
