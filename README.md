@@ -13,18 +13,41 @@ uv sync --locked
 npm --prefix frontend ci
 ```
 
-Start each process in its own terminal:
+Set up the catalog and keyword index using the database commands below.
+Run each block in its own PowerShell terminal from the repository root.
+Use the same `DATABASE_URL` in both FastAPI terminals.
 
-```sh
-uv run --locked uvicorn backend.app.main:app --port 8000
-uv run --locked uvicorn backend.discovery.search.main:app --port 8001
-npm --prefix frontend run dev
+**Terminal 1 — public API**
+
+```powershell
+$env:DATABASE_URL = 'postgresql+psycopg://emarket:emarket_dev@127.0.0.1:55432/emarket'
+uv run --locked uvicorn backend.app.main:app --port 8000 --no-access-log
+```
+
+**Terminal 2 — internal search**
+
+```powershell
+$env:DATABASE_URL = 'postgresql+psycopg://emarket:emarket_dev@127.0.0.1:55432/emarket'
+uv run --locked uvicorn backend.discovery.search.main:app --host 127.0.0.1 --port 8001 --no-access-log
+```
+
+**Terminal 3 — frontend**
+
+```powershell
+npm.cmd --prefix frontend run dev
 ```
 
 Open http://127.0.0.1:5173. Vite forwards `/api` requests to the public API
 on port 8000. The internal search process exposes `/health` on port 8001.
-Both health endpoints check process availability. Catalog endpoints
-are served by the public API. Search queries and RabbitMQ workers are pending.
+Set `EMARKET_API_PROXY_TARGET` before starting Vite when using another public API port.
+Both health endpoints check process availability. The public API serves catalog
+and keyword search requests. It calls the internal ranking API at
+`http://127.0.0.1:8001` by default. Use `SEARCH_SERVICE_URL` to override that
+address. Disable Uvicorn access logging as shown so search queries stay out of
+request logs.
+
+If a search returns 503 while the search health endpoint returns 200, check
+the internal search terminal's startup logs for database or index setup errors.
 
 ## Local catalog database
 
@@ -39,26 +62,38 @@ Compose initializes the `emarket` PostgreSQL database on the first start of
 its data volume. It listens on `127.0.0.1:55432` with local development
 credentials `emarket` / `emarket_dev`. Set `EMARKET_DB_PORT` to change the
 Compose host port. For an existing empty PostgreSQL database, apply
-[`001_catalog.sql`](database/migrations/001_catalog.sql) before running the seed.
+[`001_catalog.sql`](database/migrations/001_catalog.sql) and
+[`002_search_documents.sql`](database/migrations/002_search_documents.sql) before
+running the seed. If your existing Compose volume already has the catalog but
+is missing the search tables, apply the search migration once:
+
+```sh
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/002_search_documents.sql
+```
 
 The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
 3,000 products. You can rerun it without duplicating products or resetting
 their prices, stock, or status.
 
-Set `DATABASE_URL` in the terminal that starts the public FastAPI app. For
-the local Compose database, use this value in PowerShell:
+Set `DATABASE_URL` in the terminal where you build the index:
 
 ```powershell
 $env:DATABASE_URL = 'postgresql+psycopg://emarket:emarket_dev@127.0.0.1:55432/emarket'
+uv run --locked python -m scripts.rebuild_search_index
 ```
 
-## Verify the buyer catalog
+The rebuild command prepares the search projection. The search service loads
+the BM25 index into memory and refreshes it when a new generation is available.
+Run the rebuild after changing or re-importing catalog text during this phase.
+
+## Verify the buyer catalog and search
 
 Create and seed a separate test database once:
 
 ```sh
 docker compose exec -T postgres createdb -U emarket emarket_catalog_test
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/001_catalog.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/002_search_documents.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/demo_product_catalog.sql
 ```
 
@@ -66,12 +101,13 @@ Run the catalog tests and the frontend build:
 
 ```powershell
 $env:TEST_DATABASE_URL = 'postgresql+psycopg://emarket:emarket_dev@127.0.0.1:55432/emarket_catalog_test'
-uv run --locked python -m pytest tests/test_catalog_api.py
+uv run --locked python -m pytest
 npm.cmd --prefix frontend run build
 ```
 
-After changing the public API contract, update and verify the
-[OpenAPI specification](docs/e-market/openapi.yaml):
+After changing an API contract, update and verify the
+[public OpenAPI specification](docs/e-market/openapi.yaml) and the
+[internal search specification](docs/e-market/openapi-search.yaml):
 
 ```sh
 uv run --locked python -m scripts.export_openapi

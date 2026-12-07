@@ -10,6 +10,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./database/migrations/001_catalog.sql:/docker-entrypoint-initdb.d/001_catalog.sql:ro
+      - ./database/migrations/002_search_documents.sql:/docker-entrypoint-initdb.d/002_search_documents.sql:ro
       - ./database/seeds/demo_product_catalog.sql:/seeds/demo_product_catalog.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U emarket -d emarket"]
