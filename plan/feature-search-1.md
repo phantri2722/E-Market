@@ -4,13 +4,13 @@ version: '1.0'
 date_created: '2026-12-07'
 last_updated: '2026-12-07'
 owner: 'E-Market'
-status: 'In progress'
+status: 'Complete'
 tags: ['feature', 'search', 'rabbitmq']
 ---
 
 # Introduction
 
-![Status: In progress](https://img.shields.io/badge/status-In%20progress-yellow)
+![Status: Complete](https://img.shields.io/badge/status-Complete-green)
 
 This plan covers **Phase 2, TASK-003 and TASK-004** of the [system roadmap](feature-system-1.md). It starts with the public buyer catalog and the 3,000 seeded products. It ends with a shopper submitting a search or choosing a preview, and with a committed catalog change reaching the search index through the PostgreSQL outbox and RabbitMQ.
 
@@ -126,8 +126,10 @@ Normalize submitted phrases with Unicode NFKC, case folding, and collapsed white
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-010 | Run the full API, ranking, PostgreSQL, RabbitMQ, and browser checks and the frontend build. Verify both OpenAPI YAML files against their apps without infrastructure connectivity. Document service startup, initial indexing, and rebuild commands in `README.md`. | | |
-| TASK-011 | Create `tests/fixtures/search_relevance.json` and `scripts/evaluate_search.py`. Use 30 held-out English queries spanning exact titles, brands, paraphrases, partial product names, category/filter combinations, and no-match requests. Pool the top 10 results per method under identical filters and have relevance graded from 0 to 3 without showing the retrieval method. Report NDCG@5 per method, inspect poor cases, and report no-match behavior separately for queries with no relevant candidates. Keep evaluation queries separate from tuning. | | |
+| TASK-010 | Run the full API, ranking, PostgreSQL, RabbitMQ, and browser checks and the frontend build. Verify both OpenAPI YAML files against their apps without infrastructure connectivity. Document service startup, initial indexing, and rebuild commands in `README.md`. | ✅ | 2026-12-07 |
+| TASK-011 | Create `tests/fixtures/search_relevance.json` and `scripts/evaluate_search.py`. Use 30 held-out English queries spanning exact titles, brands, paraphrases, partial product names, category/filter combinations, and no-match requests. Pool the top 10 results per method under identical filters and have relevance graded from 0 to 3 without showing the retrieval method. Report NDCG@5 per method, inspect poor cases, and report no-match behavior separately for queries with no relevant candidates. Keep evaluation queries separate from tuning. | ✅ | 2026-12-07 |
+
+See the [relevance report and acceptance results](../docs/e-market/search-evaluation.md).
 
 ## 3. Alternatives
 

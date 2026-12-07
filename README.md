@@ -170,6 +170,20 @@ uv run --locked python -m scripts.export_openapi
 uv run --locked python -m scripts.export_openapi --check
 ```
 
+## Reproduce the search evaluation
+
+Use the 3,000-product demo database after rebuilding its keyword index and
+MiniLM vectors. Set `DATABASE_URL` as above and run:
+
+```powershell
+uv run --locked python -m scripts.evaluate_search
+```
+
+Add `--details path.json` to inspect the scored top five for each query and
+method. Use `--pool path.json` to export the combined top-ten candidates in
+shuffled order for grading. The evaluator checks that every pooled result has
+a grade before it computes scores. See the [Phase 5 relevance report](docs/e-market/search-evaluation.md).
+
 ## Repository layout
 
 - `frontend/src/` contains buyer, seller, and admin screens and the public API client.
