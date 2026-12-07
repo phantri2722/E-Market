@@ -1,0 +1,11 @@
+flowchart LR
+    React["React frontend"] --> API["FastAPI application"]
+    API -->|"Commerce transactions and discovery reads"| PG[("PostgreSQL")]
+    PG -->|"Pending outbox events"| Relay["Outbox relay"]
+    Relay --> MQ["RabbitMQ"]
+    MQ --> Home["Homepage worker"]
+    MQ --> Search["Search worker"]
+    MQ --> Product["Product-page worker"]
+    Home --> PG
+    Search --> PG
+    Product --> PG

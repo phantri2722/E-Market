@@ -1,0 +1,719 @@
+{
+  "version": "4.0.0",
+  "darkMode": true,
+  "gridEnabling": false,
+  "currentViewName": null,
+  "defaultView": {
+    "detailLevel": "All",
+    "relationshipMode": "All",
+    "tablePositions": [
+      {
+        "name": "USERS",
+        "schemaName": "public",
+        "x": 16,
+        "y": 1400
+      },
+      {
+        "name": "AUTH_IDENTITIES",
+        "schemaName": "public",
+        "x": 480,
+        "y": 1336
+      },
+      {
+        "name": "SESSIONS",
+        "schemaName": "public",
+        "x": 480,
+        "y": 1736
+      },
+      {
+        "name": "SHOPS",
+        "schemaName": "public",
+        "x": 16,
+        "y": 864
+      },
+      {
+        "name": "SHOP_MEMBERS",
+        "schemaName": "public",
+        "x": 480,
+        "y": 912
+      },
+      {
+        "name": "CATEGORIES",
+        "schemaName": "public",
+        "x": 16,
+        "y": 248
+      },
+      {
+        "name": "PRODUCTS",
+        "schemaName": "public",
+        "x": 480,
+        "y": 312
+      },
+      {
+        "name": "INVENTORIES",
+        "schemaName": "public",
+        "x": 1024,
+        "y": 688
+      },
+      {
+        "name": "PRODUCT_IMAGES",
+        "schemaName": "public",
+        "x": 1024,
+        "y": 16
+      },
+      {
+        "name": "CART_ITEMS",
+        "schemaName": "public",
+        "x": 1024,
+        "y": 2192
+      },
+      {
+        "name": "CHECKOUTS",
+        "schemaName": "public",
+        "x": 480,
+        "y": 1088
+      },
+      {
+        "name": "SHOP_ORDERS",
+        "schemaName": "public",
+        "x": 1024,
+        "y": 1112
+      },
+      {
+        "name": "ORDER_ITEMS",
+        "schemaName": "public",
+        "x": 1520,
+        "y": 408
+      },
+      {
+        "name": "PAYMENTS",
+        "schemaName": "public",
+        "x": 1024,
+        "y": 1424
+      },
+      {
+        "name": "PAYMENT_ALLOCATIONS",
+        "schemaName": "public",
+        "x": 1520,
+        "y": 1336
+      },
+      {
+        "name": "REVIEWS",
+        "schemaName": "public",
+        "x": 2032,
+        "y": 2096
+      },
+      {
+        "name": "REVIEW_REPORTS",
+        "schemaName": "public",
+        "x": 2440,
+        "y": 2040
+      },
+      {
+        "name": "PRODUCT_REPORTS",
+        "schemaName": "public",
+        "x": 1024,
+        "y": 1608
+      },
+      {
+        "name": "PRODUCT_ACTIVITY",
+        "schemaName": "public",
+        "x": 1024,
+        "y": 840
+      },
+      {
+        "name": "PRODUCT_TEXT_EMBEDDINGS",
+        "schemaName": "public",
+        "x": 1024,
+        "y": 472
+      },
+      {
+        "name": "PRODUCT_IMAGE_EMBEDDINGS",
+        "schemaName": "public",
+        "x": 1520,
+        "y": 64
+      },
+      {
+        "name": "DAILY_PRODUCT_POPULARITY",
+        "schemaName": "public",
+        "x": 1024,
+        "y": 224
+      },
+      {
+        "name": "SHOPPER_PROFILES",
+        "schemaName": "public",
+        "x": 480,
+        "y": 1520
+      },
+      {
+        "name": "ORDER_PRODUCT_CONTRIBUTIONS",
+        "schemaName": "public",
+        "x": 1520,
+        "y": 688
+      },
+      {
+        "name": "SEARCH_PHRASES",
+        "schemaName": "public",
+        "x": 16,
+        "y": 1992
+      },
+      {
+        "name": "SEARCH_SUBMISSIONS",
+        "schemaName": "public",
+        "x": 480,
+        "y": 1984
+      },
+      {
+        "name": "DAILY_SEARCH_PHRASE_COUNTS",
+        "schemaName": "public",
+        "x": 480,
+        "y": 2192
+      },
+      {
+        "name": "OUTBOX_EVENTS",
+        "schemaName": "public",
+        "x": 16,
+        "y": 1080
+      },
+      {
+        "name": "PROCESSED_EVENTS",
+        "schemaName": "public",
+        "x": 16,
+        "y": 40
+      }
+    ],
+    "tableGroupCollapseStates": [],
+    "stickyNoteLayouts": [],
+    "referencePaths": [
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "USERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "AUTH_IDENTITIES",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "USERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "SESSIONS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "USERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "SHOP_MEMBERS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "SHOPS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "SHOP_MEMBERS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "SHOPS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "PRODUCTS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "CATEGORIES",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "parent_id"
+        ],
+        "secondTableName": "CATEGORIES",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "CATEGORIES",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "category_id"
+        ],
+        "secondTableName": "PRODUCTS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "PRODUCTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "INVENTORIES",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "PRODUCTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "PRODUCT_IMAGES",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "USERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "buyer_id"
+        ],
+        "secondTableName": "CART_ITEMS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "PRODUCTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "CART_ITEMS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "USERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "buyer_id"
+        ],
+        "secondTableName": "CHECKOUTS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "CHECKOUTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "checkout_id"
+        ],
+        "secondTableName": "SHOP_ORDERS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "CHECKOUTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "checkout_id"
+        ],
+        "secondTableName": "PAYMENTS",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "SHOPS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "shop_id"
+        ],
+        "secondTableName": "SHOP_ORDERS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "SHOP_ORDERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "shop_order_id"
+        ],
+        "secondTableName": "ORDER_ITEMS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "PRODUCTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "ORDER_ITEMS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "checkout_id"
+        ],
+        "firstTableName": "PAYMENTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "payment_checkout_id"
+        ],
+        "secondTableName": "PAYMENT_ALLOCATIONS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "SHOP_ORDERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "shop_order_id"
+        ],
+        "secondTableName": "PAYMENT_ALLOCATIONS",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "ORDER_ITEMS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "order_item_id"
+        ],
+        "secondTableName": "REVIEWS",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "order_item_id"
+        ],
+        "firstTableName": "REVIEWS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "order_item_id"
+        ],
+        "secondTableName": "REVIEW_REPORTS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "PRODUCTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "PRODUCT_REPORTS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "USERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "resolved_by"
+        ],
+        "secondTableName": "REVIEW_REPORTS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "USERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "resolved_by"
+        ],
+        "secondTableName": "PRODUCT_REPORTS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "PRODUCTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "PRODUCT_ACTIVITY",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "USERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "shopper_id"
+        ],
+        "secondTableName": "PRODUCT_ACTIVITY",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "PRODUCTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "PRODUCT_TEXT_EMBEDDINGS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "PRODUCT_IMAGES",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "image_id"
+        ],
+        "secondTableName": "PRODUCT_IMAGE_EMBEDDINGS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "PRODUCTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "DAILY_PRODUCT_POPULARITY",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "USERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "shopper_id"
+        ],
+        "secondTableName": "SHOPPER_PROFILES",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "SHOP_ORDERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "shop_order_id"
+        ],
+        "secondTableName": "ORDER_PRODUCT_CONTRIBUTIONS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "PRODUCTS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "product_id"
+        ],
+        "secondTableName": "ORDER_PRODUCT_CONTRIBUTIONS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "USERS",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "shopper_id"
+        ],
+        "secondTableName": "SEARCH_SUBMISSIONS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "SEARCH_PHRASES",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "phrase_id"
+        ],
+        "secondTableName": "SEARCH_SUBMISSIONS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "SEARCH_PHRASES",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "phrase_id"
+        ],
+        "secondTableName": "DAILY_SEARCH_PHRASE_COUNTS",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      }
+    ],
+    "elementPositions": [],
+    "groupCollapseStates": [],
+    "linkPaths": []
+  },
+  "views": {}
+}
