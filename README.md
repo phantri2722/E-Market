@@ -62,29 +62,41 @@ Compose initializes the `emarket` PostgreSQL database on the first start of
 its data volume. It listens on `127.0.0.1:55432` with local development
 credentials `emarket` / `emarket_dev`. Set `EMARKET_DB_PORT` to change the
 Compose host port. For an existing empty PostgreSQL database, apply
-[`001_catalog.sql`](database/migrations/001_catalog.sql) and
-[`002_search_documents.sql`](database/migrations/002_search_documents.sql) before
-running the seed. If your existing Compose volume already has the catalog but
-is missing the search tables, apply the search migration once:
+[`001_catalog.sql`](database/migrations/001_catalog.sql),
+[`002_search_documents.sql`](database/migrations/002_search_documents.sql), and
+[`003_product_text_embeddings.sql`](database/migrations/003_product_text_embeddings.sql)
+before running the seed. On an existing Compose volume, apply only the
+migrations that are missing. The following commands apply the keyword and
+embedding migrations respectively:
 
 ```sh
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/002_search_documents.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/003_product_text_embeddings.sql
 ```
 
 The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
 3,000 products. You can rerun it without duplicating products or resetting
 their prices, stock, or status.
 
-Set `DATABASE_URL` in the terminal where you build the index:
+Set `DATABASE_URL` in the terminal where you build the keyword index and
+precompute product vectors:
 
 ```powershell
 $env:DATABASE_URL = 'postgresql+psycopg://emarket:emarket_dev@127.0.0.1:55432/emarket'
-uv run --locked python -m scripts.rebuild_search_index
+uv run --locked python -m scripts.rebuild_search_index --embeddings
 ```
 
-The rebuild command prepares the search projection. The search service loads
-the BM25 index into memory and refreshes it when a new generation is available.
-Run the rebuild after changing or re-importing catalog text during this phase.
+The first run with `--embeddings` downloads the pinned MiniLM files into
+`.cache/minilm`. Vectors are generated on the local CPU and stored in PostgreSQL.
+Set `EMARKET_MODEL_CACHE` to use a different cache and share the same path with
+the search process. Later runs reuse vectors whose English text is unchanged.
+
+The search service loads the prepared BM25 index and product vectors into memory.
+It embeds each query locally and combines keyword and semantic results. If the
+model is unavailable, busy, or times out, search still returns filtered BM25
+results. Run the rebuild without `--embeddings` for a keyword-only refresh.
+After changing catalog text during this phase, rerun with `--embeddings` to
+update the affected vectors.
 
 ## Verify the buyer catalog and search
 
@@ -94,6 +106,7 @@ Create and seed a separate test database once:
 docker compose exec -T postgres createdb -U emarket emarket_catalog_test
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/001_catalog.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/002_search_documents.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/003_product_text_embeddings.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/demo_product_catalog.sql
 ```
 
