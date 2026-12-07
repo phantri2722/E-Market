@@ -1,4 +1,6 @@
-from sqlalchemy import and_, select
+from dataclasses import dataclass
+
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, aliased, joinedload
 
 from .models import Category, Inventory, Product, ProductImage, Shop
@@ -34,10 +36,8 @@ def product_summary(
     )
 
 
-def list_products(
-    session: Session, *, category: str | None, limit: int, offset: int
-) -> ProductCollection | None:
-    statement = (
+def product_summary_query():
+    return (
         select(Product, Category.slug, Shop, Inventory.quantity, ProductImage.url)
         .join(Product.category)
         .join(Product.shop)
@@ -49,21 +49,82 @@ def list_products(
         .where(Product.status == "active")
     )
 
+
+def category_scope(session: Session, slug: str):
+    category_id = session.scalar(select(Category.id).where(Category.slug == slug))
+    if category_id is None:
+        return None
+    descendants = select(Category.id).where(Category.id == category_id).cte(recursive=True)
+    descendants = descendants.union(
+        select(Category.id).join(descendants, Category.parent_id == descendants.c.id)
+    )
+    return Product.category_id.in_(select(descendants.c.id))
+
+
+def list_products(
+    session: Session, *, category: str | None, limit: int, offset: int
+) -> ProductCollection | None:
+    statement = product_summary_query()
     if category is not None:
-        category_id = session.scalar(select(Category.id).where(Category.slug == category))
-        if category_id is None:
+        scope = category_scope(session, category)
+        if scope is None:
             return None
-        descendants = select(Category.id).where(Category.id == category_id).cte(recursive=True)
-        descendants = descendants.union(
-            select(Category.id).join(descendants, Category.parent_id == descendants.c.id)
-        )
-        statement = statement.where(Product.category_id.in_(select(descendants.c.id)))
+        statement = statement.where(scope)
 
     rows = session.execute(statement.order_by(Product.id).offset(offset).limit(limit + 1)).all()
     return ProductCollection(
         items=[product_summary(*row) for row in rows[:limit]],
         next_offset=offset + limit if len(rows) > limit else None,
     )
+
+
+@dataclass(frozen=True)
+class SearchFilters:
+    category: str | None = None
+    min_price: int | None = None
+    max_price: int | None = None
+    brand: str | None = None
+    province_code: str | None = None
+
+    def conditions(self, session: Session):
+        clauses = []
+        if self.category is not None:
+            scope = category_scope(session, self.category)
+            if scope is None:
+                return None
+            clauses.append(scope)
+        if self.min_price is not None:
+            clauses.append(Product.unit_price >= self.min_price)
+        if self.max_price is not None:
+            clauses.append(Product.unit_price <= self.max_price)
+        if self.brand is not None:
+            clauses.append(func.lower(func.btrim(Product.brand)) == func.lower(self.brand))
+        if self.province_code is not None:
+            clauses.append(Shop.province_code == self.province_code)
+        return clauses
+
+
+def search_candidate_ids(session: Session, filters: SearchFilters) -> list[int] | None:
+    conditions = filters.conditions(session)
+    if conditions is None:
+        return None
+    statement = select(Product.id).join(Product.shop).where(Product.status == "active", *conditions)
+    return list(session.scalars(statement))
+
+
+def search_product_summaries(
+    session: Session, ranked_ids: list[int], filters: SearchFilters
+) -> list[ProductSummary]:
+    if not ranked_ids:
+        return []
+    conditions = filters.conditions(session)
+    if conditions is None:
+        return []
+    records = session.execute(
+        product_summary_query().where(Product.id.in_(ranked_ids), *conditions)
+    )
+    by_id = {row[0].id: product_summary(*row) for row in records}
+    return [by_id[product_id] for product_id in ranked_ids if product_id in by_id]
 
 
 def get_product(session: Session, product_id: int) -> ProductDetail | None:

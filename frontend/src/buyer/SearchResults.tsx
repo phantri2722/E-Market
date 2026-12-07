@@ -1,0 +1,101 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { CatalogRequestError, fetchCategories, type Category, type ProductPage } from "../api/catalog";
+import { fetchSearch, searchFilters, searchUrl, type SearchFilters } from "../api/search";
+import { ProductCard } from "./ProductCard";
+
+const PAGE_SIZE = 24;
+
+function FilterForm({ query, filters, categories }: { query: string; filters: SearchFilters; categories: Category[] }) {
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    new FormData(event.currentTarget).forEach((value, key) => params.set(key, String(value)));
+    window.location.assign(searchUrl(query, searchFilters(params)));
+  }
+
+  return (
+    <form className="search-filters" onSubmit={submit}>
+      <label>Category
+        <select name="category" defaultValue={filters.category ?? ""}>
+          <option value="">All categories</option>
+          {filters.category && !categories.some((category) => category.slug === filters.category) && (
+            <option value={filters.category}>{filters.category}</option>
+          )}
+          {categories.map((category) => <option key={category.slug} value={category.slug}>{category.name}</option>)}
+        </select>
+      </label>
+      <label>Min price (VND)
+        <input name="min_price_vnd" defaultValue={filters.min_price_vnd} inputMode="numeric" pattern="[0-9]{1,19}" />
+      </label>
+      <label>Max price (VND)
+        <input name="max_price_vnd" defaultValue={filters.max_price_vnd} inputMode="numeric" pattern="[0-9]{1,19}" />
+      </label>
+      <label>Brand
+        <input name="brand" defaultValue={filters.brand} maxLength={100} />
+      </label>
+      <label>Seller province code
+        <input name="province_code" defaultValue={filters.province_code} maxLength={16} />
+      </label>
+      <div className="search-filter-actions">
+        <button type="submit">Apply filters</button>
+        <a href={searchUrl(query)}>Clear filters</a>
+      </div>
+    </form>
+  );
+}
+
+export function SearchResults({ query, filters, offset }: { query: string; filters: SearchFilters; offset: number }) {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [page, setPage] = useState<ProductPage>();
+  const [error, setError] = useState<string>();
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    if (!query) return;
+    const controller = new AbortController();
+    const signal = controller.signal;
+
+    fetchCategories(signal).then(({ items }) => {
+      if (!signal.aborted) setCategories(items);
+    }, () => {});
+    fetchSearch(query, filters, offset, signal).then(
+      (result) => { if (!signal.aborted) setPage(result); },
+      (failure: unknown) => {
+        if (signal.aborted) return;
+        const status = failure instanceof CatalogRequestError ? failure.status : undefined;
+        setError(status === 404 ? "Category not found." : status === 422
+          ? "Check your search terms and filters." : "Search is temporarily unavailable.");
+      },
+    );
+    return () => controller.abort();
+  }, [query, filters, offset, retry]);
+
+  if (!query) return <h1>Enter a product to search for</h1>;
+
+  return (
+    <section>
+      <h1>Results for “{query}”</h1>
+      <FilterForm query={query} filters={filters} categories={categories} />
+      {error ? (
+        <div className="notice" role="alert">
+          <p>{error}</p>
+          <button type="button" onClick={() => { setError(undefined); setRetry(retry + 1); }}>Try again</button>
+        </div>
+      ) : !page ? <p role="status">Searching products…</p> : (
+        <>
+          {page.items.length ? (
+            <div className="product-grid">
+              {page.items.map((product) => <ProductCard key={product.id} product={product} />)}
+            </div>
+          ) : <p className="notice">No matching products.</p>}
+          {(offset > 0 || page.next_offset !== null) && (
+            <nav className="pagination" aria-label="Search pages">
+              {offset > 0 && <a href={searchUrl(query, filters, Math.max(0, offset - PAGE_SIZE))}>← Previous</a>}
+              {page.next_offset !== null && <a href={searchUrl(query, filters, page.next_offset)}>Next →</a>}
+            </nav>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

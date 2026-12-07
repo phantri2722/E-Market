@@ -15,7 +15,20 @@ button { font: inherit; }
 :where(a, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .shell { width: calc(100% - 2rem); max-width: 1320px; margin-inline: auto; }
 .site-header { background: var(--surface); border-bottom: 1px solid var(--border); }
-.site-header .shell { padding: 1.15rem 0; }
+.site-header .shell { display: flex; align-items: center; gap: 1.5rem; padding: 1.15rem 0; }
+.search-bar { display: flex; gap: .5rem; flex: 1; max-width: 38rem; min-width: 0; }
+.search-bar input, .search-filters input, .search-filters select {
+  min-width: 0; padding: .55rem .65rem; font: inherit;
+  border: 1px solid var(--border); border-radius: .35rem; background: var(--surface);
+}
+.search-bar input { flex: 1; }
+.search-bar button, .search-filters button {
+  border: 1px solid var(--accent); border-radius: .35rem;
+  background: var(--accent); color: white; padding: .55rem .8rem; cursor: pointer;
+}
+.search-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1.4rem; }
+.search-filters label { display: grid; gap: .25rem; flex: 1 1 9rem; min-width: 0; font-size: .85rem; }
+.search-filter-actions { display: flex; align-items: center; gap: .7rem; font-size: .85rem; }
 .site-name { font-size: 1.4rem; font-weight: 800; letter-spacing: -.035em; text-decoration: none; }
 .storefront { padding-block: 2.5rem 4rem; }
 .catalog-layout { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 2.5rem; }
@@ -77,5 +90,7 @@ h1 { margin: 0 0 1.25rem; font-size: clamp(1.6rem, 4vw, 2.55rem); line-height: 1
 }
 
 @media (max-width: 359px) {
+  .site-header .shell { flex-wrap: wrap; gap: .65rem; }
+  .search-bar { flex-basis: 100%; }
   .category-nav > ul, .product-grid { grid-template-columns: minmax(0, 1fr); }
 }

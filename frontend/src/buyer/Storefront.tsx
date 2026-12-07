@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { CatalogRequestError, fetchCategories, fetchProducts, type Category, type Product } from "../api/catalog";
-import { CatalogImage, StockStatus, catalogUrl, formatPrice } from "./catalogDisplay";
+import { CatalogRequestError, fetchCategories, fetchProducts, type Category } from "../api/catalog";
+import { catalogUrl } from "./catalogDisplay";
+import { ProductCard } from "./ProductCard";
 
 const PAGE_SIZE = 24;
 
@@ -37,24 +38,6 @@ function CategoryLinks({ categories, selected }: { categories: Category[]; selec
       <a href={catalogUrl()} aria-current={selected === null ? "page" : undefined}>All products</a>
       {branch(null)}
     </nav>
-  );
-}
-
-function ProductCard({ product }: { product: Product }) {
-  return (
-    <article className="product-card">
-      <a className="product-link" href={`/products/${product.id}`}>
-        <div className="product-media">
-          <CatalogImage src={product.primary_image_url} alt="" />
-        </div>
-        <div className="product-summary">
-          <h2>{product.name}</h2>
-          <p className="muted">{product.shop.name}</p>
-          <p className="price">{formatPrice(product.unit_price_vnd)}</p>
-          <StockStatus available={product.in_stock} />
-        </div>
-      </a>
-    </article>
   );
 }
 
