@@ -11,33 +11,35 @@ CREATE TEMP TABLE demo_catalog_shops ON COMMIT DROP AS
 SELECT
     slug AS category_slug,
     category_name,
+    previous_category_name,
     'demo-' || slug AS shop_slug,
     shop_name,
+    previous_shop_name,
     province_code,
     'demo.catalog.' || slug || '@example.invalid' AS email
 FROM (VALUES
-    ('dien-tu', 'Điện tử', 'Cửa hàng Điện tử Demo', '01'),
-    ('thoi-trang', 'Thời trang', 'Cửa hàng Thời trang Demo', '79'),
-    ('nha-cua-va-doi-song', 'Nhà cửa và đời sống', 'Cửa hàng Nhà cửa Demo', '48'),
-    ('sach-va-van-phong-pham', 'Sách và văn phòng phẩm', 'Nhà sách Demo', '01')
-) AS shop(slug, category_name, shop_name, province_code);
+    ('dien-tu', 'Electronics', 'Điện tử', 'Demo Electronics Shop', 'Cửa hàng Điện tử Demo', '01'),
+    ('thoi-trang', 'Fashion', 'Thời trang', 'Demo Fashion Shop', 'Cửa hàng Thời trang Demo', '79'),
+    ('nha-cua-va-doi-song', 'Home & Living', 'Nhà cửa và đời sống', 'Demo Home & Living Shop', 'Cửa hàng Nhà cửa Demo', '48'),
+    ('sach-va-van-phong-pham', 'Books & Stationery', 'Sách và văn phòng phẩm', 'Demo Bookshop', 'Nhà sách Demo', '01')
+) AS shop(slug, category_name, previous_category_name, shop_name, previous_shop_name, province_code);
 
 CREATE TEMP TABLE demo_catalog_categories ON COMMIT DROP AS
 SELECT *
 FROM (VALUES
-    ('dien-thoai-va-phu-kien', 'Điện thoại và phụ kiện', 'dien-tu'),
-    ('thiet-bi-am-thanh', 'Thiết bị âm thanh', 'dien-tu'),
-    ('may-tinh-va-phu-kien', 'Máy tính và phụ kiện', 'dien-tu'),
-    ('quan-ao', 'Quần áo', 'thoi-trang'),
-    ('giay-dep', 'Giày dép', 'thoi-trang'),
-    ('tui-va-phu-kien', 'Túi và phụ kiện', 'thoi-trang'),
-    ('do-dung-nha-bep', 'Đồ dùng nhà bếp', 'nha-cua-va-doi-song'),
-    ('trang-tri-nha-cua', 'Trang trí nhà cửa', 'nha-cua-va-doi-song'),
-    ('do-gia-dung', 'Đồ gia dụng', 'nha-cua-va-doi-song'),
-    ('sach', 'Sách', 'sach-va-van-phong-pham'),
-    ('dung-cu-hoc-tap', 'Dụng cụ học tập', 'sach-va-van-phong-pham'),
-    ('van-phong-pham', 'Văn phòng phẩm', 'sach-va-van-phong-pham')
-) AS category(slug, name, parent_slug);
+    ('dien-thoai-va-phu-kien', 'Phones & Accessories', 'Điện thoại và phụ kiện', 'dien-tu'),
+    ('thiet-bi-am-thanh', 'Audio Equipment', 'Thiết bị âm thanh', 'dien-tu'),
+    ('may-tinh-va-phu-kien', 'Computers & Accessories', 'Máy tính và phụ kiện', 'dien-tu'),
+    ('quan-ao', 'Clothing', 'Quần áo', 'thoi-trang'),
+    ('giay-dep', 'Shoes', 'Giày dép', 'thoi-trang'),
+    ('tui-va-phu-kien', 'Bags & Accessories', 'Túi và phụ kiện', 'thoi-trang'),
+    ('do-dung-nha-bep', 'Kitchenware', 'Đồ dùng nhà bếp', 'nha-cua-va-doi-song'),
+    ('trang-tri-nha-cua', 'Home Décor', 'Trang trí nhà cửa', 'nha-cua-va-doi-song'),
+    ('do-gia-dung', 'Household Goods', 'Đồ gia dụng', 'nha-cua-va-doi-song'),
+    ('sach', 'Books', 'Sách', 'sach-va-van-phong-pham'),
+    ('dung-cu-hoc-tap', 'School Supplies', 'Dụng cụ học tập', 'sach-va-van-phong-pham'),
+    ('van-phong-pham', 'Stationery', 'Văn phòng phẩm', 'sach-va-van-phong-pham')
+) AS category(slug, name, previous_name, parent_slug);
 
 INSERT INTO users (email, full_name, role)
 SELECT email, shop_name, 'seller'
@@ -66,6 +68,27 @@ SELECT demo.slug, demo.name, parent.id
 FROM demo_catalog_categories AS demo
 JOIN categories AS parent ON parent.slug = demo.parent_slug
 ON CONFLICT (slug) DO NOTHING;
+
+-- Refresh labels from earlier runs while preserving names changed by the user.
+UPDATE users
+SET full_name = demo.shop_name
+FROM demo_catalog_shops AS demo
+WHERE users.email = demo.email AND users.full_name = demo.previous_shop_name;
+
+UPDATE shops
+SET name = demo.shop_name
+FROM demo_catalog_shops AS demo
+WHERE shops.slug = demo.shop_slug AND shops.name = demo.previous_shop_name;
+
+UPDATE categories AS category
+SET name = labels.name, version = category.version + 1
+FROM (
+    SELECT category_slug, category_name AS name, previous_category_name AS previous_name
+    FROM demo_catalog_shops
+    UNION ALL
+    SELECT slug, name, previous_name FROM demo_catalog_categories
+) AS labels
+WHERE category.slug = labels.category_slug AND category.name = labels.previous_name;
 
 CREATE TEMP TABLE demo_catalog_products (
     source text NOT NULL CHECK (source = 'amazon-reviews-2023'),
@@ -3104,13 +3127,60 @@ BEGIN
 END
 $$;
 
+-- Keep the source snapshot intact and localize the text shown in the storefront.
+CREATE TEMP TABLE demo_catalog_english ON COMMIT DROP AS
+WITH english_paragraphs AS (
+    SELECT source_id,
+           btrim(replace(replace(name, '三洋産業 ', ''), '三菱鉛筆 ', '')) AS name,
+           CASE source_id
+               WHEN 'B09TJTD1ZB' THEN
+                   split_part(description, 'Renacimiento del estilo', 1)
+                   || substring(description FROM strpos(description, E'\n50% Leather/50% Synthetic'))
+               WHEN 'B07RB6WCWJ' THEN
+                   split_part(description, '사무실이나 주말 모두에', 1)
+                   || substring(description FROM strpos(description, E'\nnubuck\n'))
+               WHEN 'B0014806C4' THEN
+                   'The Dunham Windsor Waterproof lace-up has a seam-sealed leather upper that keeps feet dry while allowing them to breathe. The Rollbar support system helps keep the foot in a neutral position to reduce strain on the ankles and knees. A breathable textile lining and foam in the heel and forefoot provide shock absorption, durability, and resistance to compression.'
+                   || substring(description FROM strpos(description, E'\nLooking for a shoe'))
+               WHEN 'B08D7HDQCS' THEN
+                   split_part(description, '.Lounge LTT ', 1) || '.'
+                   || substring(description FROM strpos(description, E'\n100% Cotton'))
+               ELSE description
+           END AS description
+    FROM demo_catalog_products
+    WHERE source_id IN ('B09TJTD1ZB', 'B07RB6WCWJ', 'B0014806C4', 'B08D7HDQCS')
+       OR name ~ '三洋産業|三菱鉛筆'
+       OR description ~ '进口|只能手洗|仅限干洗|防紫外线涂层|丨|٩'
+), english_labels AS (
+    SELECT source_id, name,
+           replace(replace(replace(description, '美国制造或进口', 'Made in the USA or imported'),
+                           '进口', 'Imported'), '只能手洗', 'Hand wash only') AS description
+    FROM english_paragraphs
+)
+SELECT source_id, name,
+       replace(replace(replace(replace(description, '仅限干洗', 'Dry clean only'),
+                               '防紫外线涂层 coating', 'UV protection coating'),
+                       '丨', ' | '), '٩(♡ε♡ )۶٩(♡ε♡ )۶ ', '') AS description
+FROM english_labels;
+
+UPDATE products AS product
+SET name = english.name, description = english.description, version = product.version + 1
+FROM demo_catalog_products AS seed
+JOIN demo_catalog_english AS english USING (source_id)
+WHERE (product.shop_id, product.source, product.source_product_id) =
+      (seed.shop_id, seed.source, seed.source_id)
+  AND (product.name, product.description) = (seed.name, seed.description)
+  AND (product.name, product.description) IS DISTINCT FROM (english.name, english.description);
+
 WITH new_products AS (
     INSERT INTO products (
         shop_id, category_id, name, brand, description, unit_price, status, source, source_product_id
     )
-    SELECT shop_id, category_id, name, brand, description, price, 'active', source, source_id
-    FROM demo_catalog_products
-    ORDER BY source_id
+    SELECT seed.shop_id, seed.category_id, coalesce(english.name, seed.name), seed.brand,
+           coalesce(english.description, seed.description), seed.price, 'active', seed.source, seed.source_id
+    FROM demo_catalog_products AS seed
+    LEFT JOIN demo_catalog_english AS english USING (source_id)
+    ORDER BY seed.source_id
     ON CONFLICT (shop_id, source, source_product_id) DO NOTHING
     RETURNING id, source_product_id
 ), new_inventory AS (
