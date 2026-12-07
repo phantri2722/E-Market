@@ -167,7 +167,7 @@ def test_invalid_catalog_inputs(path, catalog):
 def test_catalog_database_failure_keeps_health_available(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://emarket@127.0.0.1:1/emarket")
     with TestClient(app) as client:
-        assert client.get("/api/health").json() == {"status": "ok"}
+        assert client.get("/api/v1/health").json() == {"status": "ok"}
         unavailable = client.get("/api/v1/products")
         assert unavailable.status_code == 503
         assert unavailable.json() == {"detail": "Catalog temporarily unavailable"}
@@ -184,7 +184,7 @@ def test_missing_database_configuration_preserves_validation(monkeypatch):
 def test_openapi_documents_public_catalog_contract(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     paths = app.openapi()["paths"]
-    assert {"/api/health", "/api/v1/categories", "/api/v1/products", "/api/v1/products/{product_id}"} <= paths.keys()
+    assert {"/api/v1/health", "/api/v1/categories", "/api/v1/products", "/api/v1/products/{product_id}"} <= paths.keys()
     assert {"/api/categories", "/api/products", "/api/products/{product_id}"}.isdisjoint(paths)
     with TestClient(app) as client:
         for path in ("/api/categories", "/api/products", "/api/products/1"):

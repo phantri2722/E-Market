@@ -11,8 +11,8 @@ app = FastAPI(title="E-Market API")
 app.include_router(catalog_router)
 app.include_router(search_router)
 
-SEARCH_READ_PATHS = {"/api/search", "/api/search/previews"}
-SEARCH_PATHS = SEARCH_READ_PATHS | {"/api/search-submissions"}
+SEARCH_READ_PATHS = {"/api/v1/search", "/api/v1/search/previews"}
+SEARCH_PATHS = SEARCH_READ_PATHS | {"/api/v1/search-submissions"}
 
 
 @app.middleware("http")
@@ -29,6 +29,6 @@ async def database_unavailable(request: Request, _error: DatabaseUnavailable) ->
     return JSONResponse(status_code=503, content={"detail": f"{area} temporarily unavailable"})
 
 
-@app.get("/api/health")
+@app.get("/api/v1/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}

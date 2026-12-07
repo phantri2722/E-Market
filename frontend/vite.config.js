@@ -3,7 +3,7 @@ import { createLogger, defineConfig } from "vite";
 const logger = createLogger();
 const logError = logger.error;
 logger.error = (message, options) => {
-  logError(message.replace(/(\/api\/search(?:\/previews)?)\?[^\s\x1b]+/g, "$1"), options);
+  logError(message.replace(/(\/api\/v\d+\/search(?:\/previews)?)\?[^\s\x1b]+/g, "$1"), options);
 };
 
 export default defineConfig({

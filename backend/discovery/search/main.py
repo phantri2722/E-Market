@@ -66,7 +66,7 @@ async def database_unavailable(_request: Request, _error: DatabaseUnavailable) -
     return JSONResponse(status_code=503, content={"detail": "Search temporarily unavailable"})
 
 
-@app.get("/health")
+@app.get("/internal/v1/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
 
@@ -84,7 +84,7 @@ def require_snapshot(session: Session) -> SearchSnapshot:
 
 
 @app.post(
-    "/internal/search",
+    "/internal/v1/search",
     operation_id="rankProducts",
     responses={503: {"model": CatalogError, "description": "Search index unavailable"}},
 )
@@ -99,7 +99,7 @@ def rank_products(
 
 
 @app.post(
-    "/internal/search/previews",
+    "/internal/v1/search/previews",
     operation_id="rankSearchPreviews",
     responses={503: {"model": CatalogError, "description": "Search index unavailable"}},
 )
