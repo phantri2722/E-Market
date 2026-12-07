@@ -6,6 +6,8 @@ import { ProductCard } from "./ProductCard";
 const PAGE_SIZE = 24;
 
 function FilterForm({ query, filters, categories }: { query: string; filters: SearchFilters; categories: Category[] }) {
+  const [category, setCategory] = useState(filters.category ?? "");
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const params = new URLSearchParams();
@@ -16,7 +18,7 @@ function FilterForm({ query, filters, categories }: { query: string; filters: Se
   return (
     <form className="search-filters" onSubmit={submit}>
       <label>Category
-        <select name="category" defaultValue={filters.category ?? ""}>
+        <select name="category" value={category} onChange={(event) => setCategory(event.currentTarget.value)}>
           <option value="">All categories</option>
           {filters.category && !categories.some((category) => category.slug === filters.category) && (
             <option value={filters.category}>{filters.category}</option>
