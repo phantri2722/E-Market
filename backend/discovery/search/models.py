@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import ARRAY, REAL, BigInteger, DateTime, ForeignKey, Identity, SmallInteger, Text, func
+from sqlalchemy import ARRAY, REAL, BigInteger, DateTime, ForeignKey, Identity, SmallInteger, Text, func, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.database import Base
@@ -17,6 +17,7 @@ class SearchDocument(Base):
     description: Mapped[str] = mapped_column(Text)
     product_version: Mapped[int] = mapped_column(BigInteger)
     category_version: Mapped[int] = mapped_column(BigInteger)
+    active: Mapped[bool] = mapped_column(server_default=true())
 
 
 class SearchIndexState(Base):
@@ -51,3 +52,19 @@ class SearchSubmission(Base):
     shopper_id: Mapped[int | None] = mapped_column(BigInteger)
     query: Mapped[str] = mapped_column(Text)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DailySearchPhraseCount(Base):
+    __tablename__ = "daily_search_phrase_counts"
+
+    phrase_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("search_phrases.id"), primary_key=True)
+    utc_day: Mapped[date] = mapped_column(primary_key=True)
+    submissions: Mapped[int]
+
+
+class ProcessedEvent(Base):
+    __tablename__ = "processed_events"
+
+    consumer: Mapped[str] = mapped_column(Text, primary_key=True)
+    event_id: Mapped[UUID] = mapped_column(primary_key=True)
+    processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

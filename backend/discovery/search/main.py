@@ -48,9 +48,9 @@ async def lifespan(app: FastAPI):
             else:
                 logger.warning("Set DATABASE_URL in the terminal that starts the search service.")
         except ProgrammingError as exc:
-            if getattr(exc.orig, "sqlstate", None) != "42P01":
+            if getattr(exc.orig, "sqlstate", None) not in {"42P01", "42703"}:
                 raise
-            logger.warning("Search tables are missing. Apply database/migrations/002_search_documents.sql.")
+            logger.warning("Search schema is incomplete. Apply the search migrations listed in README.md.")
         yield
     finally:
         encoder.close()
@@ -75,7 +75,7 @@ def require_snapshot(session: Session) -> SearchSnapshot:
     try:
         snapshot = index.get(session)
     except ProgrammingError as exc:
-        if getattr(exc.orig, "sqlstate", None) != "42P01":
+        if getattr(exc.orig, "sqlstate", None) not in {"42P01", "42703"}:
             raise
         snapshot = None
     if snapshot is None:
