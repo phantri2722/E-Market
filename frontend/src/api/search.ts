@@ -1,4 +1,4 @@
-import { getCatalogResponse, type ProductPage } from "./catalog";
+import { getCatalogResponse, type Category, type Product, type ProductPage } from "./catalog";
 
 export const SEARCH_FILTERS = ["category", "min_price_vnd", "max_price_vnd", "brand", "province_code"] as const;
 export type SearchFilter = (typeof SEARCH_FILTERS)[number];
@@ -29,4 +29,19 @@ export function searchUrl(query: string, filters: SearchFilters = {}, offset = 0
 
 export function fetchSearch(query: string, filters: SearchFilters, offset: number, signal: AbortSignal) {
   return getCatalogResponse<ProductPage>(`/api/search?${searchQuery(query, filters, offset)}`, signal);
+}
+
+export function fetchSearchPreviews(query: string, category: string | undefined, signal: AbortSignal) {
+  return getCatalogResponse<{ products: Product[]; categories: Category[] }>(
+    `/api/search/previews?${searchQuery(query, { category }, 0)}`, signal,
+  );
+}
+
+export async function captureSearchSubmission(query: string) {
+  await fetch("/api/search-submissions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ submission_id: crypto.randomUUID(), query }),
+    keepalive: true,
+  });
 }
