@@ -12,36 +12,52 @@ from starlette.concurrency import run_in_threadpool
 from backend.app.database import DatabaseUnavailable, get_session
 from backend.commerce.catalog.schemas import CatalogError
 
+from .embeddings import BoundedQueryEncoder
 from .index import SearchIndex
+from .ranking import SearchSnapshot
 from .schemas import RankedProducts, RankRequest
 
 index = SearchIndex()
 logger = logging.getLogger(__name__)
 
 
-def warm_index() -> bool:
+def query_encoder(request: Request) -> BoundedQueryEncoder | None:
+    return request.app.state.query_encoder
+
+
+def warm_index() -> SearchSnapshot | None:
     with contextmanager(get_session)() as session:
-        return index.get(session) is not None
+        return index.get(session)
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(app: FastAPI):
+    encoder = BoundedQueryEncoder()
+    app.state.query_encoder = encoder
     try:
-        if not await run_in_threadpool(warm_index):
-            logger.warning("Keyword index has not been built. Run: uv run --locked python -m scripts.rebuild_search_index")
-    except DatabaseUnavailable:
-        if os.environ.get("DATABASE_URL"):
-            logger.warning("Search could not connect to PostgreSQL. Check DATABASE_URL and database availability.")
-        else:
-            logger.warning("Set DATABASE_URL in the terminal that starts the search service.")
-    except ProgrammingError as exc:
-        if getattr(exc.orig, "sqlstate", None) != "42P01":
-            raise
-        logger.warning("Search tables are missing. Apply database/migrations/002_search_documents.sql.")
-    yield
+        try:
+            snapshot = await run_in_threadpool(warm_index)
+            if snapshot is None:
+                logger.warning("Keyword index has not been built. Run: uv run --locked python -m scripts.rebuild_search_index")
+            elif snapshot.semantic_ids:
+                encoder.warm()
+        except DatabaseUnavailable:
+            if os.environ.get("DATABASE_URL"):
+                logger.warning("Search could not connect to PostgreSQL. Check DATABASE_URL and database availability.")
+            else:
+                logger.warning("Set DATABASE_URL in the terminal that starts the search service.")
+        except ProgrammingError as exc:
+            if getattr(exc.orig, "sqlstate", None) != "42P01":
+                raise
+            logger.warning("Search tables are missing. Apply database/migrations/002_search_documents.sql.")
+        yield
+    finally:
+        encoder.close()
+        app.state.query_encoder = None
 
 
 app = FastAPI(title="E-Market Search", lifespan=lifespan)
+app.state.query_encoder = None
 
 
 @app.exception_handler(DatabaseUnavailable)
@@ -60,7 +76,9 @@ async def health() -> dict[str, str]:
     responses={503: {"model": CatalogError, "description": "Search index unavailable"}},
 )
 def rank_products(
-    request: RankRequest, session: Annotated[Session, Depends(get_session)]
+    request: RankRequest,
+    session: Annotated[Session, Depends(get_session)],
+    encoder: Annotated[BoundedQueryEncoder | None, Depends(query_encoder)],
 ) -> RankedProducts:
     try:
         snapshot = index.get(session)
@@ -70,4 +88,5 @@ def rank_products(
         snapshot = None
     if snapshot is None:
         raise HTTPException(503, "Search index unavailable")
-    return RankedProducts(product_ids=snapshot.rank(request.q, set(request.eligible_ids)))
+    session.rollback()
+    return RankedProducts(product_ids=snapshot.rank(request.q, set(request.eligible_ids), encoder))
