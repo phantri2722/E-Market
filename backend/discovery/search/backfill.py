@@ -18,6 +18,7 @@ def pending_embeddings(sessions: sessionmaker[Session]) -> list[tuple[int, str, 
                 SearchDocument.product_id == ProductTextEmbedding.product_id,
                 ProductTextEmbedding.model_version == MODEL_VERSION,
             ))
+            .where(SearchDocument.active.is_(True))
             .order_by(SearchDocument.product_id)
         )
         pending = []
@@ -37,7 +38,16 @@ def backfill_embeddings(
     *,
     batch_size: int = 32,
 ) -> int:
-    pending = pending_embeddings(sessions)
+    return store_embeddings(sessions, encoder, pending_embeddings(sessions), batch_size=batch_size)
+
+
+def store_embeddings(
+    sessions: sessionmaker[Session],
+    encoder: TextEncoder,
+    pending: list[tuple[int, str, str]],
+    *,
+    batch_size: int = 32,
+) -> int:
     written = 0
     for start in range(0, len(pending), batch_size):
         batch = pending[start:start + batch_size]
@@ -51,7 +61,8 @@ def backfill_embeddings(
             if state is None:
                 raise RuntimeError("Build the keyword search projection before generating embeddings")
             documents = session.scalars(select(SearchDocument).where(
-                SearchDocument.product_id.in_([product_id for product_id, _, _ in batch])
+                SearchDocument.product_id.in_([product_id for product_id, _, _ in batch]),
+                SearchDocument.active.is_(True),
             ))
             current = {doc.product_id: document_text(doc) for doc in documents}
             values = [

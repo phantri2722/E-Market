@@ -1,7 +1,10 @@
+from uuid import uuid4
+
 import httpx
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from backend.app.database import get_session
 from backend.app.main import app
@@ -9,8 +12,12 @@ from backend.commerce.catalog.models import Category, Product
 from backend.discovery.search import index as index_module
 from backend.discovery.search import main as search_service
 from backend.discovery.search import routes as search_routes
+from backend.discovery.search import submissions
 from backend.discovery.search.bm25 import BM25Index
 from backend.discovery.search.index import SearchIndex, rebuild_search_index
+from backend.discovery.search.models import SearchPhrase, SearchSubmission
+from backend.discovery.search.ranking import PREVIEW_SEMANTIC_TIMEOUT, SearchSnapshot
+from backend.messaging.outbox import OutboxEvent
 
 
 @pytest.fixture
@@ -23,8 +30,9 @@ def search(catalog, monkeypatch):
     internal = TestClient(search_service.app)
 
     def forward(url, *, json, **_options):
-        assert url.endswith("/internal/search")
-        return internal.post("/internal/search", json=json)
+        path = httpx.URL(url).path
+        assert path in {"/internal/search", "/internal/search/previews"}
+        return internal.post(path, json=json)
 
     monkeypatch.setattr(httpx, "post", forward)
     try:
@@ -148,3 +156,108 @@ def test_rebuild_refreshes_the_cached_index(catalog, monkeypatch):
     session.commit()
     clock[0] = 2
     assert index.get(session).rank("zyzzyspecialtoken", {product_id}) == [product_id]
+
+
+def test_preview_lengths_scope_and_live_category_order(search):
+    client, session = search
+    root = Category(name="A category", slug="preview-root")
+    child = Category(name="Another category", slug="preview-child", parent=root)
+    session.add_all([
+        child,
+        Category(name="Test CAFÉ tools", slug="preview-later"),
+        Category(name="Café tools", slug="preview-prefix"),
+        Category(name="CAFÉ", slug="preview-exact"),
+    ])
+    shop_id = session.scalar(select(Product.shop_id).limit(1))
+    session.add_all([
+        Product(name="Scarlet Caféster", description="", shop_id=shop_id, unit_price=100,
+                category=child, status="active"),
+        Product(name="Arctic Caféster", description="", shop_id=shop_id, unit_price=100,
+                category=child, status="withdrawn"),
+    ])
+    rebuild_search_index(session)
+    session.commit()
+
+    def get(query, category="preview-root"):
+        response = client.get("/api/search/previews", params={"q": query, "category": category})
+        assert response.status_code == 200, response.text
+        assert response.headers["Cache-Control"] == "no-store"
+        return response.json()
+
+    single = get("c")
+    assert not single["products"] and single["categories"]
+    for query in ("CA", "  cAf  ", "cafe"):
+        assert [product["name"] for product in get(query)["products"]] == ["Scarlet Caféster"]
+    assert [match["slug"] for match in get("cafe")["categories"]][:3] == [
+        "preview-exact", "preview-prefix", "preview-later",
+    ]
+    assert get("caf", "preview-exact")["products"] == []
+    assert client.get("/api/search/previews?q=caf&category=unknown").status_code == 404
+    assert client.get("/api/search/previews?q=%20").status_code == 422
+
+
+def test_preview_fuses_three_paths_and_preserves_best_unfinished_prefix():
+    class Encoder:
+        def embed(self, query, *, timeout):
+            assert query == "caf"
+            assert timeout == PREVIEW_SEMANTIC_TIMEOUT
+            return np.array([1, 0])
+
+    snapshot = SearchSnapshot(
+        BM25Index([(product_id, "caf") for product_id in range(1, 8)]),
+        tuple(range(1, 8)),
+        np.array([[1, 0]] * 7),
+        {8: ("cafeteria",), 9: ("cafeteria",), 10: ("caf",)},
+    )
+    assert snapshot.preview_rank("ca", set(range(1, 9)), Encoder()) == [8]
+    assert snapshot.preview_rank("caf", set(range(1, 9)), Encoder())[:6] == [1, 2, 3, 4, 5, 8]
+    assert snapshot.preview_rank("caf", {*range(1, 8), 10}, Encoder())[:6] == [1, 2, 3, 4, 5, 6]
+
+
+def test_search_submissions_are_idempotent_and_share_normalized_phrases(search):
+    client, session = search
+    first, second = uuid4(), uuid4()
+    before = session.scalar(select(func.count()).select_from(OutboxEvent))
+    payload = {"submission_id": str(first), "query": "  ＣＡＦÉ   Press  "}
+    response = client.post("/api/search-submissions", json=payload)
+    assert response.status_code == 204 and not response.content
+    assert client.post("/api/search-submissions", json={**payload, "query": payload["query"].strip()}).status_code == 204
+    assert client.post("/api/search-submissions", json={**payload, "query": "Unused conflict phrase"}).status_code == 409
+    assert client.post("/api/search-submissions", json={"submission_id": str(second), "query": "café press"}).status_code == 204
+    assert client.post("/api/search-submissions", json={**payload, "query": " "}).status_code == 422
+    assert client.get("/api/search", params={"q": "hat"}).status_code == 200
+    assert client.get("/api/search", params={"q": "hat", "offset": 1}).status_code == 200
+    assert client.get("/api/search/previews", params={"q": "hat"}).status_code == 200
+
+    first_row = session.get(SearchSubmission, first)
+    assert first_row.query == "ＣＡＦÉ   Press"
+    assert first_row.shopper_id is None
+    assert first_row.phrase_id == session.get(SearchSubmission, second).phrase_id
+    assert session.get(SearchPhrase, first_row.phrase_id).normalized_phrase == "café press"
+    assert session.scalar(select(SearchPhrase).where(SearchPhrase.normalized_phrase == "unused conflict phrase")) is None
+    assert session.scalar(select(func.count()).select_from(OutboxEvent)) == before + 2
+    events = session.scalars(
+        select(OutboxEvent).where(OutboxEvent.payload["submission_id"].astext.in_([str(first), str(second)]))
+    ).all()
+    assert {event.payload["submission_id"] for event in events} == {str(first), str(second)}
+    assert all(event.routing_key == "search.submitted" and event.schema_version == 1
+               and event.published_at is None for event in events)
+
+
+def test_submission_rolls_back_if_outbox_cannot_commit(catalog, monkeypatch):
+    client, session = catalog
+    submission_id = uuid4()
+    before = session.scalar(select(func.count()).select_from(OutboxEvent))
+    append = submissions.append_event
+
+    def fail_after_append(request_session, *args):
+        append(request_session, *args)
+        request_session.flush()
+        raise RuntimeError("Simulated transaction failure")
+
+    monkeypatch.setattr(submissions, "append_event", fail_after_append)
+    with pytest.raises(RuntimeError, match="Simulated transaction failure"):
+        client.post("/api/search-submissions", json={"submission_id": str(submission_id), "query": "Rollback fixture"})
+    assert session.get(SearchSubmission, submission_id) is None
+    assert session.scalar(select(SearchPhrase).where(SearchPhrase.normalized_phrase == "rollback fixture")) is None
+    assert session.scalar(select(func.count()).select_from(OutboxEvent)) == before

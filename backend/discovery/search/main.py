@@ -10,12 +10,13 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from backend.app.database import DatabaseUnavailable, get_session
+from backend.commerce.catalog.queries import list_categories
 from backend.commerce.catalog.schemas import CatalogError
 
 from .embeddings import BoundedQueryEncoder
 from .index import SearchIndex
-from .ranking import SearchSnapshot
-from .schemas import RankedProducts, RankRequest
+from .ranking import SearchSnapshot, category_previews
+from .schemas import RankedPreviews, RankedProducts, RankRequest
 
 index = SearchIndex()
 logger = logging.getLogger(__name__)
@@ -47,9 +48,9 @@ async def lifespan(app: FastAPI):
             else:
                 logger.warning("Set DATABASE_URL in the terminal that starts the search service.")
         except ProgrammingError as exc:
-            if getattr(exc.orig, "sqlstate", None) != "42P01":
+            if getattr(exc.orig, "sqlstate", None) not in {"42P01", "42703"}:
                 raise
-            logger.warning("Search tables are missing. Apply database/migrations/002_search_documents.sql.")
+            logger.warning("Search schema is incomplete. Apply the search migrations listed in README.md.")
         yield
     finally:
         encoder.close()
@@ -70,6 +71,18 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def require_snapshot(session: Session) -> SearchSnapshot:
+    try:
+        snapshot = index.get(session)
+    except ProgrammingError as exc:
+        if getattr(exc.orig, "sqlstate", None) not in {"42P01", "42703"}:
+            raise
+        snapshot = None
+    if snapshot is None:
+        raise HTTPException(503, "Search index unavailable")
+    return snapshot
+
+
 @app.post(
     "/internal/search",
     operation_id="rankProducts",
@@ -80,13 +93,25 @@ def rank_products(
     session: Annotated[Session, Depends(get_session)],
     encoder: Annotated[BoundedQueryEncoder | None, Depends(query_encoder)],
 ) -> RankedProducts:
-    try:
-        snapshot = index.get(session)
-    except ProgrammingError as exc:
-        if getattr(exc.orig, "sqlstate", None) != "42P01":
-            raise
-        snapshot = None
-    if snapshot is None:
-        raise HTTPException(503, "Search index unavailable")
+    snapshot = require_snapshot(session)
     session.rollback()
     return RankedProducts(product_ids=snapshot.rank(request.q, set(request.eligible_ids), encoder))
+
+
+@app.post(
+    "/internal/search/previews",
+    operation_id="rankSearchPreviews",
+    responses={503: {"model": CatalogError, "description": "Search index unavailable"}},
+)
+def rank_search_previews(
+    request: RankRequest,
+    session: Annotated[Session, Depends(get_session)],
+    encoder: Annotated[BoundedQueryEncoder | None, Depends(query_encoder)],
+) -> RankedPreviews:
+    snapshot = require_snapshot(session)
+    categories = list_categories(session)
+    session.rollback()
+    return RankedPreviews(
+        product_ids=snapshot.preview_rank(request.q, set(request.eligible_ids), encoder),
+        categories=category_previews(request.q, categories),
+    )

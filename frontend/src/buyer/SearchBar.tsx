@@ -1,31 +1,155 @@
-import type { FormEvent } from "react";
-import { searchUrl, type SearchFilters } from "../api/search";
+import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { captureSearchSubmission, fetchSearchPreviews, searchUrl, type SearchFilters } from "../api/search";
+import { catalogUrl } from "./catalogDisplay";
+
+type Suggestions = Awaited<ReturnType<typeof fetchSearchPreviews>>;
+type PreviewResult = { query: string; category: string | undefined; suggestions: Suggestions };
 
 export function SearchBar({ query, filters }: { query: string; filters: SearchFilters }) {
+  const listId = useId();
+  const [input, setInput] = useState(query);
+  const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState<PreviewResult>();
+  const [active, setActive] = useState(-1);
+  const trimmed = input.trim();
+  const category = filters.category;
+
+  useEffect(() => {
+    if (!open || !trimmed || Array.from(trimmed).length > 200) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetchSearchPreviews(trimmed, category, controller.signal).then(
+        (suggestions) => {
+          if (!controller.signal.aborted) setPreview({ query: trimmed, category, suggestions });
+        },
+        () => { if (!controller.signal.aborted) setPreview(undefined); },
+      );
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, trimmed, category]);
+
+  const suggestions = preview?.query === trimmed && preview.category === category ? preview.suggestions : undefined;
+  const products = suggestions?.products.map((product) => ({
+    href: `/products/${product.id}`, label: product.name,
+  })) ?? [];
+  const categories = suggestions?.categories.map((match) => ({
+    href: catalogUrl(match.slug), label: match.name,
+  })) ?? [];
+  const options = [...products, ...categories];
+  const expanded = open && options.length > 0;
+  const selected = expanded ? options[active] : undefined;
+
+  function closePreviews() {
+    setOpen(false);
+    setPreview(undefined);
+    setActive(-1);
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const input = event.currentTarget.elements.namedItem("q");
-    if (!(input instanceof HTMLInputElement)) return;
-    const value = input.value.trim();
-    if (Array.from(value).length > 200) {
-      input.setCustomValidity("Enter up to 200 characters.");
-      input.reportValidity();
+    if (!trimmed) return;
+    if (Array.from(trimmed).length > 200) {
+      const field = event.currentTarget.elements.namedItem("q");
+      if (field instanceof HTMLInputElement) {
+        field.setCustomValidity("Enter up to 200 characters.");
+        field.reportValidity();
+      }
       return;
     }
-    if (value) window.location.assign(searchUrl(value, filters));
+    void captureSearchSubmission(trimmed).catch(() => {});
+    window.location.assign(searchUrl(trimmed, filters));
+  }
+
+  function handleKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      closePreviews();
+    } else if (event.key === "Enter" && selected) {
+      event.preventDefault();
+      window.location.assign(selected.href);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (!expanded) {
+        setOpen(true);
+        return;
+      }
+      event.preventDefault();
+      const next = event.key === "ArrowDown"
+        ? (active + 1) % options.length
+        : active <= 0 ? options.length - 1 : active - 1;
+      setActive(next);
+      document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function renderOptions(items: typeof options, start: number) {
+    return items.map(({ href, label }, index) => (
+      <a
+        key={href}
+        id={`${listId}-${start + index}`}
+        href={href}
+        role="option"
+        aria-selected={active === start + index}
+        tabIndex={-1}
+        onMouseDown={(event) => event.preventDefault()}
+      >
+        {label}
+      </a>
+    ));
   }
 
   return (
-    <form className="search-bar" role="search" onSubmit={submit}>
+    <form
+      className="search-bar"
+      role="search"
+      onSubmit={submit}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) closePreviews();
+      }}
+    >
       <input
         type="search"
         name="q"
+        role="combobox"
         aria-label="Search products"
+        aria-autocomplete="list"
+        aria-expanded={expanded}
+        aria-controls={listId}
+        aria-activedescendant={selected ? `${listId}-${active}` : undefined}
         placeholder="Search products"
-        defaultValue={query}
-        onInput={(event) => event.currentTarget.setCustomValidity("")}
+        autoComplete="off"
+        value={input}
+        onFocus={() => setOpen(true)}
+        onChange={(event) => {
+          event.currentTarget.setCustomValidity("");
+          const value = event.currentTarget.value;
+          setInput(value);
+          setOpen(true);
+          if (value.trim() !== trimmed) {
+            setPreview(undefined);
+            setActive(-1);
+          }
+        }}
+        onKeyDown={handleKey}
       />
       <button type="submit">Search</button>
+      <div id={listId} className="search-previews" role="listbox" aria-label="Search suggestions" hidden={!expanded}>
+        {products.length > 0 && (
+          <div role="group" aria-label="Products">
+            <span aria-hidden="true">Products</span>
+            {renderOptions(products, 0)}
+          </div>
+        )}
+        {categories.length > 0 && (
+          <div role="group" aria-label="Categories">
+            <span aria-hidden="true">Categories</span>
+            {renderOptions(categories, products.length)}
+          </div>
+        )}
+      </div>
     </form>
   );
 }

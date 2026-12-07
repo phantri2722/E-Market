@@ -46,6 +46,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /internal/search/previews:
+    post:
+      summary: Rank Search Previews
+      operationId: rankSearchPreviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RankRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RankedPreviews'
+        '503':
+          description: Search index unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     CatalogError:
@@ -57,6 +86,25 @@ components:
       required:
       - detail
       title: CatalogError
+    CategorySummary:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        name:
+          type: string
+          title: Name
+        parent_slug:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Parent Slug
+      type: object
+      required:
+      - slug
+      - name
+      - parent_slug
+      title: CategorySummary
     HTTPValidationError:
       properties:
         detail:
@@ -83,6 +131,23 @@ components:
       - q
       - eligible_ids
       title: RankRequest
+    RankedPreviews:
+      properties:
+        product_ids:
+          items:
+            type: integer
+          type: array
+          title: Product Ids
+        categories:
+          items:
+            $ref: '#/components/schemas/CategorySummary'
+          type: array
+          title: Categories
+      type: object
+      required:
+      - product_ids
+      - categories
+      title: RankedPreviews
     RankedProducts:
       properties:
         product_ids:

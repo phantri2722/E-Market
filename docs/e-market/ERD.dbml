@@ -237,9 +237,10 @@ Table SEARCH_PHRASES {
 }
 
 Table SEARCH_SUBMISSIONS {
-  id bigint [pk]
+  id uuid [pk, note: 'Browser-generated submission ID']
   phrase_id bigint [not null]
   shopper_id bigint [note: 'Nullable']
+  query text [not null]
   occurred_at timestamptz
 }
 
@@ -264,6 +265,8 @@ Table OUTBOX_EVENTS {
   payload jsonb
   occurred_at timestamptz
   published_at timestamptz [note: 'Nullable until confirmed and routed']
+  publish_attempts integer [not null, default: 0]
+  next_publish_at timestamptz [not null]
 }
 
 Table PROCESSED_EVENTS {

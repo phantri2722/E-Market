@@ -1,11 +1,15 @@
 import unicodedata
 from typing import Annotated, Self
+from uuid import UUID
 
 from pydantic import BaseModel, BeforeValidator, Field, StringConstraints, model_validator
 
 from backend.commerce.catalog.queries import SearchFilters
+from backend.commerce.catalog.schemas import CategorySummary, ProductSummary
 
 MAX_BIGINT = 9_223_372_036_854_775_807
+PRODUCT_PREVIEW_LIMIT = 6
+CATEGORY_PREVIEW_LIMIT = 5
 
 
 def reject_controls(value: object) -> object:
@@ -21,11 +25,15 @@ def trim_text(value: object) -> object:
 
 SearchText = Annotated[str, StringConstraints(min_length=1, max_length=200), BeforeValidator(trim_text)]
 Price = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,19}$")]
+CategorySlug = Annotated[str, Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
 
 
-class SearchParameters(BaseModel):
+class PreviewParameters(BaseModel):
     q: SearchText
-    category: Annotated[str, Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")] | None = None
+    category: CategorySlug | None = None
+
+
+class SearchParameters(PreviewParameters):
     min_price_vnd: Price | None = None
     max_price_vnd: Price | None = None
     brand: Annotated[str, StringConstraints(min_length=1, max_length=100), BeforeValidator(trim_text)] | None = None
@@ -60,3 +68,17 @@ class RankRequest(BaseModel):
 
 class RankedProducts(BaseModel):
     product_ids: list[int]
+
+
+class RankedPreviews(RankedProducts):
+    categories: list[CategorySummary]
+
+
+class SearchPreviews(BaseModel):
+    products: Annotated[list[ProductSummary], Field(max_length=PRODUCT_PREVIEW_LIMIT)]
+    categories: Annotated[list[CategorySummary], Field(max_length=CATEGORY_PREVIEW_LIMIT)]
+
+
+class SearchSubmissionInput(BaseModel):
+    submission_id: UUID
+    query: SearchText
