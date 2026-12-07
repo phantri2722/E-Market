@@ -16,7 +16,7 @@ from .schemas import (
 )
 from .submissions import record_submission
 
-router = APIRouter(prefix="/api", tags=["Search"])
+router = APIRouter(prefix="/api/v1", tags=["Search"])
 SEARCH_READ_RESPONSES = {
     200: {"headers": {"Cache-Control": {"schema": {"type": "string", "const": "no-store"}}}},
     404: {"model": CatalogError, "description": "Category not found"},
@@ -40,7 +40,7 @@ def request_search[Result: BaseModel](path: str, request: RankRequest, model: ty
 
 
 def request_ranking(request: RankRequest) -> RankedProducts:
-    return request_search("/internal/search", request, RankedProducts)
+    return request_search("/internal/v1/search", request, RankedProducts)
 
 
 @router.get(
@@ -85,7 +85,7 @@ def preview_search(
 
     session.rollback()
     ranking = request_search(
-        "/internal/search/previews", RankRequest(q=params.q, eligible_ids=candidate_ids), RankedPreviews,
+        "/internal/v1/search/previews", RankRequest(q=params.q, eligible_ids=candidate_ids), RankedPreviews,
     )
     products = search_product_summaries(session, ranking.product_ids, filters)
     return SearchPreviews(products=products[:PRODUCT_PREVIEW_LIMIT], categories=ranking.categories)

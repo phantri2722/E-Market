@@ -2,7 +2,7 @@
 goal: 'Implement buyer search, typeahead, and catalog indexing'
 version: '1.0'
 date_created: '2026-12-07'
-last_updated: '2026-12-07'
+last_updated: '2026-12-08'
 owner: 'E-Market'
 status: 'Complete'
 tags: ['feature', 'search', 'rabbitmq']
@@ -35,16 +35,16 @@ The public FastAPI app serves React. A separate, internal FastAPI search process
 
 | Method and path | Input | Success |
 | --- | --- | --- |
-| `GET /api/search` | Required `q` after trimming. Optional `category`, `min_price_vnd`, `max_price_vnd`, `brand`, `province_code`, `limit`, and `offset`. | 200 with `{items: ProductSummary[], next_offset: number or null}` in ranked order. The response shape matches the catalog list. |
-| `GET /api/search/previews` | Required `q` after trimming and optional `category` for product scope. | 200 with `{products: ProductSummary[], categories: CategorySummary[]}`, capped at six products and five categories. Category suggestions search the whole tree. |
-| `POST /api/search-submissions` | JSON `{submission_id: UUID, query: string}` created by the browser at each explicit submission. | 204 after storing the submission and outbox event. An identical retry returns 204. Reusing an ID for a different trimmed query returns 409. |
+| `GET /api/v1/search` | Required `q` after trimming. Optional `category`, `min_price_vnd`, `max_price_vnd`, `brand`, `province_code`, `limit`, and `offset`. | 200 with `{items: ProductSummary[], next_offset: number or null}` in ranked order. The response shape matches the catalog list. |
+| `GET /api/v1/search/previews` | Required `q` after trimming and optional `category` for product scope. | 200 with `{products: ProductSummary[], categories: CategorySummary[]}`, capped at six products and five categories. Category suggestions search the whole tree. |
+| `POST /api/v1/search-submissions` | JSON `{submission_id: UUID, query: string}` created by the browser at each explicit submission. | 204 after storing the submission and outbox event. An identical retry returns 204. Reusing an ID for a different trimmed query returns 409. |
 
 - Use 1–200 Unicode code points for trimmed queries and reject control characters. The frontend sends no request for a blank input. A nonempty query containing only punctuation may return an empty result. Reuse catalog slug validation. A well-formed unknown category returns 404, and an existing category includes all descendants.
 - Price bounds are nonnegative decimal strings within PostgreSQL bigint range and inclusive. A lower bound exceeding the upper returns 422. Brand matches an exact trimmed name ignoring case. A missing brand cannot match a named filter. Province codes are exact strings, preserving leading zeroes. Cap brand and province input lengths at 100 and 16 respectively.
 - Default to 24 results per page and allow 1–60. Accept `offset` from 0 through 400. Start with up to 200 candidates per retrieval path. Apply offset after fusion and current eligibility checks, return the next offset only when another result is available, and return an empty page beyond the result window. Each request sees live catalog data.
 - Active products with zero stock remain visible in search with `in_stock: false`, consistent with catalog browsing. Draft and withdrawn products are omitted. Apply current filters to candidate IDs before ranking and revalidate returned IDs before serializing the public response. Hydrate cards in rank order through the existing catalog code.
 - Public reads include `Cache-Control: no-store`. Invalid parameters return 422. A missing usable index, unavailable search process, or unavailable PostgreSQL returns 503 with a generic detail message. A semantic-only failure stays a successful HTTP response. Submission logging is independent of result fetching.
-- Add internal `POST /internal/search` and `POST /internal/search/previews` to return ranked IDs and category suggestions. Give the public-to-internal client a finite deadline and use the catalog response models at the public boundary.
+- Add internal `POST /internal/v1/search` and `POST /internal/v1/search/previews` to return ranked IDs and category suggestions. Give the public-to-internal client a finite deadline and use the catalog response models at the public boundary.
 
 ### Ranking and preview rules
 
@@ -79,7 +79,7 @@ For the evaluation baseline, rank exact normalized product names first, then mat
 | Search process | Load one immutable snapshot of search documents, BM25 statistics, and matching vectors. Poll the durable generation once per second using a consistent PostgreSQL snapshot for rebuilds. Swap the in-process index only after a complete load. Serve the last usable snapshot if refresh fails while the catalog can still verify eligibility. |
 | Observability | Report unpublished outbox count, oldest unpublished age, queue depth, and relay/worker failures in structured local output. Record index generation, model readiness, semantic fallback counts, and rebuild time. Measure the time from a committed fixture edit to visible search results. |
 
-Normalize submitted phrases with Unicode NFKC, case folding, and collapsed whitespace. Store the trimmed query with its submission record and keep guest identity null in this slice. The worker increments the phrase’s UTC-day count once per unique event. `GET /api/search`, preview requests, a blank submit, page refreshes, pagination, and filter changes produce no submission event. A capture failure does not block results.
+Normalize submitted phrases with Unicode NFKC, case folding, and collapsed whitespace. Store the trimmed query with its submission record and keep guest identity null in this slice. The worker increments the phrase’s UTC-day count once per unique event. `GET /api/v1/search`, preview requests, a blank submit, page refreshes, pagination, and filter changes produce no submission event. A capture failure does not block results.
 
 ## 2. Implementation Steps
 
@@ -90,7 +90,7 @@ Normalize submitted phrases with Unicode NFKC, case folding, and collapsed white
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
 | TASK-001 | Add the search documents and generation migration and ORM mappings in `backend/discovery/search/models.py`. Mount migrations in order for fresh Compose volumes and document applying them with `psql -v ON_ERROR_STOP=1` on existing volumes. Add `scripts/rebuild_search_index.py` to project the seeded catalog into PostgreSQL. Build the in-memory BM25 index at search-service startup and keep scoring on the prepared index. | ✅ | 2026-12-07 |
-| TASK-002 | Implement BM25 and deterministic scoring in `backend/discovery/search/`. Register internal `POST /internal/search` and public `GET /api/search`. Apply current catalog filters to eligible IDs before scoring, hydrate cards in rank order, and paginate the eligible results. Add the initial public and internal OpenAPI exports and check them against both apps. | ✅ | 2026-12-07 |
+| TASK-002 | Implement BM25 and deterministic scoring in `backend/discovery/search/`. Register internal `POST /internal/v1/search` and public `GET /api/v1/search`. Apply current catalog filters to eligible IDs before scoring, hydrate cards in rank order, and paginate the eligible results. Add the initial public and internal OpenAPI exports and check them against both apps. | ✅ | 2026-12-07 |
 | TASK-003 | Add the basic `SearchBar`, `SearchResults`, and client under `frontend/src/`. Connect the shareable `/search?q=…` URL, filters, pagination, and product links. Verify the frontend build, filtered search through the running applications, and product details for a returned result. | ✅ | 2026-12-07 |
 
 ### Implementation Phase 2

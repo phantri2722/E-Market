@@ -31,7 +31,7 @@ def search(catalog, monkeypatch):
 
     def forward(url, *, json, **_options):
         path = httpx.URL(url).path
-        assert path in {"/internal/search", "/internal/search/previews"}
+        assert path in {"/internal/v1/search", "/internal/v1/search/previews"}
         return internal.post(path, json=json)
 
     monkeypatch.setattr(httpx, "post", forward)
@@ -59,31 +59,31 @@ def test_seeded_search_applies_combined_filters_and_opens_product(search):
         "brand": product.brand.lower(),
         "province_code": "01",
     }
-    response = client.get("/api/search", params=params)
+    response = client.get("/api/v1/search", params=params)
     assert response.status_code == 200, response.text
     assert response.headers["Cache-Control"] == "no-store"
     assert str(product.id) in {item["id"] for item in response.json()["items"]}
     assert client.get(f"/api/v1/products/{product.id}").status_code == 200
-    response = client.get("/api/search", params={**params, "province_code": "79"})
+    response = client.get("/api/v1/search", params={**params, "province_code": "79"})
     assert response.json() == {"items": [], "next_offset": None}
-    response = client.get("/api/search", params={**params, "province_code": " 01"})
+    response = client.get("/api/v1/search", params={**params, "province_code": " 01"})
     assert response.json() == {"items": [], "next_offset": None}
 
     product.unit_price += 1
     session.commit()
-    response = client.get("/api/search", params=params)
+    response = client.get("/api/v1/search", params=params)
     assert str(product.id) not in {item["id"] for item in response.json()["items"]}
 
 
 def test_one_character_search_and_paging(search):
     client, _ = search
-    first = client.get("/api/search", params={"q": "a", "limit": 1}).json()
+    first = client.get("/api/v1/search", params={"q": "a", "limit": 1}).json()
     assert len(first["items"]) == 1 and first["next_offset"] == 1
-    second = client.get("/api/search", params={"q": "a", "limit": 1, "offset": 1}).json()
+    second = client.get("/api/v1/search", params={"q": "a", "limit": 1, "offset": 1}).json()
     assert len(second["items"]) == 1
     assert first["items"][0]["id"] != second["items"][0]["id"]
-    assert client.get("/api/search?q=wireless&category=missing-category").status_code == 404
-    assert client.get("/api/search?q=...").json() == {"items": [], "next_offset": None}
+    assert client.get("/api/v1/search?q=wireless&category=missing-category").status_code == 404
+    assert client.get("/api/v1/search?q=...").json() == {"items": [], "next_offset": None}
 
 
 def test_product_withdrawn_after_ranking_is_not_returned(search, monkeypatch):
@@ -100,7 +100,7 @@ def test_product_withdrawn_after_ranking_is_not_returned(search, monkeypatch):
         return result
 
     monkeypatch.setattr(search_routes, "request_ranking", withdraw_after_ranking)
-    response = client.get("/api/search?q=Samsung+Galaxy+Note+5+N920T")
+    response = client.get("/api/v1/search?q=Samsung+Galaxy+Note+5+N920T")
     assert response.status_code == 200
     assert str(product_id) not in {item["id"] for item in response.json()["items"]}
 
@@ -111,7 +111,7 @@ def test_product_withdrawn_after_ranking_is_not_returned(search, monkeypatch):
 ])
 def test_invalid_search_parameters(query):
     with TestClient(app) as client:
-        response = client.get(f"/api/search?{query}")
+        response = client.get(f"/api/v1/search?{query}")
         assert response.status_code == 422
         assert response.headers["Cache-Control"] == "no-store"
 
@@ -123,7 +123,7 @@ def test_search_service_failure_returns_generic_503(catalog, monkeypatch):
         raise httpx.ConnectError("private connection details")
 
     monkeypatch.setattr(httpx, "post", fail)
-    response = client.get("/api/search?q=phone")
+    response = client.get("/api/v1/search?q=phone")
     assert response.status_code == 503
     assert response.json() == {"detail": "Search temporarily unavailable"}
     assert response.headers["Cache-Control"] == "no-store"
@@ -133,10 +133,25 @@ def test_search_startup_reports_missing_database_url(monkeypatch, caplog):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setattr(search_service, "index", SearchIndex())
     with TestClient(search_service.app) as client:
-        assert client.get("/health").status_code == 200
-        response = client.post("/internal/search", json={"q": "hat", "eligible_ids": [1]})
+        assert client.get("/internal/v1/health").status_code == 200
+        response = client.post("/internal/v1/search", json={"q": "hat", "eligible_ids": [1]})
         assert response.status_code == 503
     assert "Set DATABASE_URL in the terminal that starts the search service." in caplog.text
+
+
+def test_public_and_internal_api_paths_are_versioned(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert all(path.startswith("/api/v1/") for path in app.openapi()["paths"])
+    assert all(path.startswith("/internal/v1/") for path in search_service.app.openapi()["paths"])
+
+    with TestClient(app) as public, TestClient(search_service.app) as internal:
+        assert public.get("/api/health").status_code == 404
+        assert public.get("/api/search").status_code == 404
+        assert public.get("/api/search/previews").status_code == 404
+        assert public.post("/api/search-submissions").status_code == 404
+        assert internal.get("/health").status_code == 404
+        assert internal.post("/internal/search").status_code == 404
+        assert internal.post("/internal/search/previews").status_code == 404
 
 
 def test_rebuild_refreshes_the_cached_index(catalog, monkeypatch):
@@ -179,7 +194,7 @@ def test_preview_lengths_scope_and_live_category_order(search):
     session.commit()
 
     def get(query, category="preview-root"):
-        response = client.get("/api/search/previews", params={"q": query, "category": category})
+        response = client.get("/api/v1/search/previews", params={"q": query, "category": category})
         assert response.status_code == 200, response.text
         assert response.headers["Cache-Control"] == "no-store"
         return response.json()
@@ -192,8 +207,8 @@ def test_preview_lengths_scope_and_live_category_order(search):
         "preview-exact", "preview-prefix", "preview-later",
     ]
     assert get("caf", "preview-exact")["products"] == []
-    assert client.get("/api/search/previews?q=caf&category=unknown").status_code == 404
-    assert client.get("/api/search/previews?q=%20").status_code == 422
+    assert client.get("/api/v1/search/previews?q=caf&category=unknown").status_code == 404
+    assert client.get("/api/v1/search/previews?q=%20").status_code == 422
 
 
 def test_preview_fuses_three_paths_and_preserves_best_unfinished_prefix():
@@ -219,15 +234,15 @@ def test_search_submissions_are_idempotent_and_share_normalized_phrases(search):
     first, second = uuid4(), uuid4()
     before = session.scalar(select(func.count()).select_from(OutboxEvent))
     payload = {"submission_id": str(first), "query": "  ＣＡＦÉ   Press  "}
-    response = client.post("/api/search-submissions", json=payload)
+    response = client.post("/api/v1/search-submissions", json=payload)
     assert response.status_code == 204 and not response.content
-    assert client.post("/api/search-submissions", json={**payload, "query": payload["query"].strip()}).status_code == 204
-    assert client.post("/api/search-submissions", json={**payload, "query": "Unused conflict phrase"}).status_code == 409
-    assert client.post("/api/search-submissions", json={"submission_id": str(second), "query": "café press"}).status_code == 204
-    assert client.post("/api/search-submissions", json={**payload, "query": " "}).status_code == 422
-    assert client.get("/api/search", params={"q": "hat"}).status_code == 200
-    assert client.get("/api/search", params={"q": "hat", "offset": 1}).status_code == 200
-    assert client.get("/api/search/previews", params={"q": "hat"}).status_code == 200
+    assert client.post("/api/v1/search-submissions", json={**payload, "query": payload["query"].strip()}).status_code == 204
+    assert client.post("/api/v1/search-submissions", json={**payload, "query": "Unused conflict phrase"}).status_code == 409
+    assert client.post("/api/v1/search-submissions", json={"submission_id": str(second), "query": "café press"}).status_code == 204
+    assert client.post("/api/v1/search-submissions", json={**payload, "query": " "}).status_code == 422
+    assert client.get("/api/v1/search", params={"q": "hat"}).status_code == 200
+    assert client.get("/api/v1/search", params={"q": "hat", "offset": 1}).status_code == 200
+    assert client.get("/api/v1/search/previews", params={"q": "hat"}).status_code == 200
 
     first_row = session.get(SearchSubmission, first)
     assert first_row.query == "ＣＡＦÉ   Press"
@@ -257,7 +272,7 @@ def test_submission_rolls_back_if_outbox_cannot_commit(catalog, monkeypatch):
 
     monkeypatch.setattr(submissions, "append_event", fail_after_append)
     with pytest.raises(RuntimeError, match="Simulated transaction failure"):
-        client.post("/api/search-submissions", json={"submission_id": str(submission_id), "query": "Rollback fixture"})
+        client.post("/api/v1/search-submissions", json={"submission_id": str(submission_id), "query": "Rollback fixture"})
     assert session.get(SearchSubmission, submission_id) is None
     assert session.scalar(select(SearchPhrase).where(SearchPhrase.normalized_phrase == "rollback fixture")) is None
     assert session.scalar(select(func.count()).select_from(OutboxEvent)) == before

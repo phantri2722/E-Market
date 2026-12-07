@@ -28,17 +28,17 @@ export function searchUrl(query: string, filters: SearchFilters = {}, offset = 0
 }
 
 export function fetchSearch(query: string, filters: SearchFilters, offset: number, signal: AbortSignal) {
-  return getCatalogResponse<ProductPage>(`/api/search?${searchQuery(query, filters, offset)}`, signal);
+  return getCatalogResponse<ProductPage>(`/api/v1/search?${searchQuery(query, filters, offset)}`, signal);
 }
 
 export function fetchSearchPreviews(query: string, category: string | undefined, signal: AbortSignal) {
   return getCatalogResponse<{ products: Product[]; categories: Category[] }>(
-    `/api/search/previews?${searchQuery(query, { category }, 0)}`, signal,
+    `/api/v1/search/previews?${searchQuery(query, { category }, 0)}`, signal,
   );
 }
 
 export async function captureSearchSubmission(query: string) {
-  await fetch("/api/search-submissions", {
+  await fetch("/api/v1/search-submissions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ submission_id: crypto.randomUUID(), query }),

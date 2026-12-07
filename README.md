@@ -37,14 +37,13 @@ uv run --locked uvicorn backend.discovery.search.main:app --host 127.0.0.1 --por
 npm.cmd --prefix frontend run dev
 ```
 
-Open http://127.0.0.1:5173. Vite forwards `/api` requests to the public API
-on port 8000. The internal search process exposes `/health` on port 8001.
-Set `EMARKET_API_PROXY_TARGET` before starting Vite when using another public API port.
-Both health endpoints check process availability. The public API serves catalog
-requests under `/api/v1` and serves keyword search requests. It calls the internal ranking API at
-`http://127.0.0.1:8001` by default. Use `SEARCH_SERVICE_URL` to override that
-address. Disable Uvicorn access logging as shown so search queries stay out of
-request logs.
+Open http://127.0.0.1:5173. Vite forwards `/api/v1` requests to the public API
+on port 8000. Set `EMARKET_API_PROXY_TARGET` before starting Vite when using
+another public API port. The public API exposes `/api/v1/health` and calls
+the ranking endpoints under `/internal/v1` on port 8001. The search service
+exposes `/internal/v1/health`. Both health endpoints check process availability.
+Set `SEARCH_SERVICE_URL` to override the internal service address.
+Disable Uvicorn access logging as shown so search queries stay out of request logs.
 
 **Terminal 4 — outbox relay**
 
