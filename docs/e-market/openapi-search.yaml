@@ -3,10 +3,10 @@ info:
   title: E-Market Search
   version: 0.1.0
 paths:
-  /health:
+  /internal/v1/health:
     get:
       summary: Health
-      operationId: health_health_get
+      operationId: health_internal_v1_health_get
       responses:
         '200':
           description: Successful Response
@@ -16,8 +16,8 @@ paths:
                 additionalProperties:
                   type: string
                 type: object
-                title: Response Health Health Get
-  /internal/search:
+                title: Response Health Internal V1 Health Get
+  /internal/v1/search:
     post:
       summary: Rank Products
       operationId: rankProducts
@@ -46,7 +46,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /internal/search/previews:
+  /internal/v1/search/previews:
     post:
       summary: Rank Search Previews
       operationId: rankSearchPreviews

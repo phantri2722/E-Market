@@ -3,7 +3,7 @@ info:
   title: E-Market API
   version: 0.1.0
 paths:
-  /api/categories:
+  /api/v1/categories:
     get:
       tags:
       - Catalog
@@ -29,7 +29,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
-  /api/products:
+  /api/v1/products:
     get:
       tags:
       - Catalog
@@ -97,7 +97,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/products/{product_id}:
+  /api/v1/products/{product_id}:
     get:
       tags:
       - Catalog
@@ -145,7 +145,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/search:
+  /api/v1/search:
     get:
       tags:
       - Search
@@ -257,7 +257,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/search/previews:
+  /api/v1/search/previews:
     get:
       tags:
       - Search
@@ -315,7 +315,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/search-submissions:
+  /api/v1/search-submissions:
     post:
       tags:
       - Search
@@ -350,10 +350,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/health:
+  /api/v1/health:
     get:
       summary: Health
-      operationId: health_api_health_get
+      operationId: health_api_v1_health_get
       responses:
         '200':
           description: Successful Response
@@ -363,7 +363,7 @@ paths:
                 additionalProperties:
                   type: string
                 type: object
-                title: Response Health Api Health Get
+                title: Response Health Api V1 Health Get
 components:
   schemas:
     CatalogError:

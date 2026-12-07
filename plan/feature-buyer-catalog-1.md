@@ -32,9 +32,9 @@ Responses use snake_case JSON keys. Successful catalog responses include `Cache-
 
 | Method and path | Request and behavior | Success shape |
 | --- | --- | --- |
-| `GET /api/categories` | Public. Return category nodes, ordered by name then slug, for the client to assemble using `parent_slug`. A root has a null parent slug. | `{ "items": [Category] }` |
-| `GET /api/products` | Public. Optional exact `category` slug, including all descendants. A well-formed unknown slug returns 404. Use `limit` from 1 to 60, default 24, and `offset` from 0 to 9,007,199,254,740,991, default 0. Order by product ID ascending. A known category or valid offset with no matching products returns an empty page. | `{ "items": [ProductSummary], "next_offset": number or null }` |
-| `GET /api/products/{product_id}` | Public. Read one active product by its positive int64 ID. Return 404 for unknown, draft, or withdrawn products. | `ProductDetail` |
+| `GET /api/v1/categories` | Public. Return category nodes, ordered by name then slug, for the client to assemble using `parent_slug`. A root has a null parent slug. | `{ "items": [Category] }` |
+| `GET /api/v1/products` | Public. Optional exact `category` slug, including all descendants. A well-formed unknown slug returns 404. Use `limit` from 1 to 60, default 24, and `offset` from 0 to 9,007,199,254,740,991, default 0. Order by product ID ascending. A known category or valid offset with no matching products returns an empty page. | `{ "items": [ProductSummary], "next_offset": number or null }` |
+| `GET /api/v1/products/{product_id}` | Public. Read one active product by its positive int64 ID. Return 404 for unknown, draft, or withdrawn products. | `ProductDetail` |
 
 | Shape | Fields |
 | --- | --- |
@@ -72,7 +72,7 @@ Category input is 1 to 100 characters using lowercase ASCII letters, digits, and
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-006 | Add `fetchCategories`, `fetchProducts`, and `fetchProduct` and their TypeScript types to `frontend/src/api/catalog.ts`. Use relative `/api/…` URLs, URLSearchParams for query values, and AbortSignal for request cleanup. Route browser paths in `frontend/src/main.tsx`: `/` and `/catalog` render the catalog and `/products/{id}` renders product detail. Use links for navigation and a storefront not-found view for other paths. | ✅ | 2026-12-07 |
+| TASK-006 | Add `fetchCategories`, `fetchProducts`, and `fetchProduct` and their TypeScript types to `frontend/src/api/catalog.ts`. Use relative `/api/v1/…` URLs, URLSearchParams for query values, and AbortSignal for request cleanup. Route browser paths in `frontend/src/main.tsx`: `/` and `/catalog` render the catalog and `/products/{id}` renders product detail. Use links for navigation and a storefront not-found view for other paths. | ✅ | 2026-12-07 |
 | TASK-007 | Replace the placeholder in `frontend/src/buyer/Storefront.tsx` with the category tree, product grid, and Previous/Next links. Use `/catalog?category=<slug>&offset=<offset>` for linkable browse state. Selecting a category starts at offset 0. Keep the chosen category when paging; show loading, empty, and retryable error states. Remove the unused `frontend/src/api/health.ts` helper after verifying it has no other consumers. | ✅ | 2026-12-07 |
 | TASK-008 | Add `frontend/src/buyer/ProductDetail.tsx`. Show the ordered image gallery, shop and category, description, brand when available, and stock state. Share exact VND formatting between cards and detail using Intl.NumberFormat with whole units. Provide a visible fallback for missing or failed image URLs and keep links and gallery controls keyboard accessible. Link from detail to its category, and let browser Back restore the original browse URL. | ✅ | 2026-12-07 |
 
@@ -108,7 +108,7 @@ Category input is 1 to 100 characters using lowercase ASCII letters, digits, and
 - **TEST-001**: Confirm four root and 12 leaf categories on the unmodified seed. Verify parent browsing includes its descendants and excludes unrelated categories. A known empty category returns 200 with empty items; an unknown category returns 404.
 - **TEST-002**: With stable data, follow pagination without overlapping IDs. Test the default and maximum size, the last and beyond-last pages, and invalid size, offset, slug, and product ID inputs.
 - **TEST-003**: Check the product response against the database for price, available stock state, shop, category, and image order. Change price and stock on an isolated fixture and verify the next request reflects them. A zero-stock active product stays visible; draft and withdrawn products are omitted and return 404 on direct access.
-- **TEST-004**: Verify the API returns the catalog 503 for an unavailable database while `/api/health` still returns 200. Confirm response JSON contains no raw errors or internal import fields.
+- **TEST-004**: Verify the API returns the catalog 503 for an unavailable database while `/api/v1/health` still returns 200. Confirm response JSON contains no raw errors or internal import fields.
 - **TEST-005**: Verify the React build and exercise the guest journey in a browser. Check image fallback, loading and error feedback, narrow-screen layout, direct URL refresh, and Back navigation.
 - **TEST-006**: Check that the exported YAML describes all three catalog paths, validates the query and path parameter types, and includes the applicable successful and error responses. Run `uv run --locked python -m scripts.export_openapi --check` with an unreachable `DATABASE_URL`.
 
