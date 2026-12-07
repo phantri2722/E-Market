@@ -1,0 +1,365 @@
+openapi: 3.1.0
+info:
+  title: E-Market API
+  version: 0.1.0
+paths:
+  /api/categories:
+    get:
+      tags:
+      - Catalog
+      summary: List Categories
+      operationId: listCategories
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryCollection'
+        '500':
+          description: Unexpected server error
+        '503':
+          description: Catalog temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+  /api/products:
+    get:
+      tags:
+      - Catalog
+      summary: List Products
+      operationId: listProducts
+      parameters:
+      - name: category
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          - type: 'null'
+          title: Category
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 60
+          minimum: 1
+          default: 24
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCollection'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: Unexpected server error
+        '503':
+          description: Catalog temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/products/{product_id}:
+    get:
+      tags:
+      - Catalog
+      summary: Get Product
+      operationId: getProduct
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          description: A positive int64 as a decimal string.
+          title: Product Id
+        description: A positive int64 as a decimal string.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: Unexpected server error
+        '503':
+          description: Catalog temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/health:
+    get:
+      summary: Health
+      operationId: health_api_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Api Health Get
+components:
+  schemas:
+    CatalogError:
+      properties:
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: CatalogError
+    CategoryCollection:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CategorySummary'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: CategoryCollection
+    CategorySummary:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        name:
+          type: string
+          title: Name
+        parent_slug:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Parent Slug
+      type: object
+      required:
+      - slug
+      - name
+      - parent_slug
+      title: CategorySummary
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ProductCollection:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+          type: array
+          title: Items
+        next_offset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next Offset
+      type: object
+      required:
+      - items
+      - next_offset
+      title: ProductCollection
+    ProductDetail:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        name:
+          type: string
+          title: Name
+        brand:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Brand
+        category_slug:
+          type: string
+          title: Category Slug
+        shop:
+          $ref: '#/components/schemas/ShopSummary'
+        unit_price_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Unit Price Vnd
+        in_stock:
+          type: boolean
+          title: In Stock
+        primary_image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Image Url
+        description:
+          type: string
+          title: Description
+        category_name:
+          type: string
+          title: Category Name
+        image_urls:
+          items:
+            type: string
+          type: array
+          title: Image Urls
+      type: object
+      required:
+      - id
+      - name
+      - brand
+      - category_slug
+      - shop
+      - unit_price_vnd
+      - in_stock
+      - primary_image_url
+      - description
+      - category_name
+      - image_urls
+      title: ProductDetail
+    ProductSummary:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        name:
+          type: string
+          title: Name
+        brand:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Brand
+        category_slug:
+          type: string
+          title: Category Slug
+        shop:
+          $ref: '#/components/schemas/ShopSummary'
+        unit_price_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Unit Price Vnd
+        in_stock:
+          type: boolean
+          title: In Stock
+        primary_image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Image Url
+      type: object
+      required:
+      - id
+      - name
+      - brand
+      - category_slug
+      - shop
+      - unit_price_vnd
+      - in_stock
+      - primary_image_url
+      title: ProductSummary
+    ShopSummary:
+      properties:
+        name:
+          type: string
+          title: Name
+        province_code:
+          type: string
+          title: Province Code
+      type: object
+      required:
+      - name
+      - province_code
+      title: ShopSummary
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
