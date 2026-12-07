@@ -4,17 +4,17 @@ version: '1.0'
 date_created: '2026-12-07'
 last_updated: '2026-12-07'
 owner: 'E-Market'
-status: 'Planned'
+status: 'In progress'
 tags: ['feature', 'search', 'rabbitmq']
 ---
 
 # Introduction
 
-![Status: Planned](https://img.shields.io/badge/status-Planned-blue)
+![Status: In progress](https://img.shields.io/badge/status-In%20progress-yellow)
 
 This plan covers **Phase 2, TASK-003 and TASK-004** of the [system roadmap](feature-system-1.md). It starts with the public buyer catalog and the 3,000 seeded products. It ends with a shopper submitting a search or choosing a preview, and with a committed catalog change reaching the search index through the PostgreSQL outbox and RabbitMQ.
 
-The public FastAPI app serves React. A separate, internal FastAPI search process ranks products. A relay publishes outbox records, and a search worker owns both the rebuildable catalog index and the shared, durable MiniLM embeddings.
+The public FastAPI app serves React. A separate, internal FastAPI search process ranks products. Build and verify keyword search end to end first. Then add semantic ranking, typeahead and submission tracking, and RabbitMQ-driven updates. Finish with integration and relevance checks.
 
 ## 1. Requirements & Constraints
 
@@ -28,6 +28,7 @@ The public FastAPI app serves React. A separate, internal FastAPI search process
 - **CON-002**: Implement retrieval and fusion in our own service. Use pretrained `sentence-transformers/all-MiniLM-L6-v2` with English embedding inputs under ASM-24. Pin the model revision and input format in implementation. Exact cosine scoring is the initial approach for this catalog size.
 - **CON-003**: This branch adds search reads and event infrastructure. Seller/admin write endpoints are scheduled later. Exercise the catalog-to-index flow with a test transaction that edits the product or category and writes its outbox event together. Reuse that event helper when the production write endpoints are added.
 - **CON-004**: This slice uses a generic search hint. Personalized hints, Trending, popularity production, recommendations, image similarity, and ratings stay on their roadmap phases. Preview ties use existing popularity scores if available and zero until that data is produced. The shopping assistant remains deferred.
+- **CON-005**: Update the public and internal OpenAPI YAML in the same change as each endpoint addition or contract change.
 - **SEC-001**: Leave RabbitMQ, PostgreSQL, and the search service on internal or loopback interfaces. Expose the public search routes through the existing FastAPI app. Bound query length, pagination, inference concurrency, and broker timeouts. Keep raw queries and credentials out of application logs and use parameter binding for lookups.
 
 ### Public API contract
@@ -69,7 +70,7 @@ For the evaluation baseline, rank exact normalized product names first, then mat
 
 | Data or process | Responsibility |
 | --- | --- |
-| PostgreSQL migration | Add `outbox_events`, `processed_events`, `search_phrases`, `search_submissions`, `daily_search_phrase_counts`, and `product_text_embeddings`, following the system ERD. Add a rebuildable `search_documents` projection and one search generation row. Store a unique submission UUID. Use UTC dates for phrase counts. |
+| PostgreSQL migrations | Add the rebuildable `search_documents` projection and search generation row in milestone 1. Add `product_text_embeddings` in milestone 2. Add `search_phrases`, `search_submissions`, and `outbox_events` in milestone 3, with a unique submission UUID. Add `processed_events` and `daily_search_phrase_counts` in milestone 4, using UTC dates for phrase counts. Use the next migration numbers after the catalog schema. |
 | Outbox producers | Add `append_event(session, ...)` under `backend/messaging/`. Flush the source record and outbox row in the same transaction. Keep the existing routing keys `listing.created`, `listing.updated`, and `listing.withdrawn` on the wire. Carry `product_id` and source version in their payloads. Category events carry category ID and version. `search.submitted` carries submission ID. |
 | Relay | Publish persistent messages to `discovery.events` using mandatory routing and publisher confirms. Mark published only after confirmation and successful routing. Keep returned, uncertain, and failed entries pending, with the same event ID. Run a single relay locally. Use bounded polling and a broker timeout so a stalled publish does not tie up a database transaction indefinitely. |
 | Topology and worker | Declare durable `search.events` for product/category events and submitted searches. Define homepage and product-page bindings in topology and enable their queues when their workers can consume them. In search, acknowledge after the durable update and the `(consumer, event_id)` receipt commit. Retries keep the same event ID and use bounded backoff. Start with five total processing attempts and a search dead-letter queue with confirmed routing. |
@@ -84,41 +85,49 @@ Normalize submitted phrases with Unicode NFKC, case folding, and collapsed white
 
 ### Implementation Phase 1
 
-- **GOAL-001**: A seeded database can accept a search submission and deliver its event reliably.
+- **GOAL-001**: Keyword search works end to end. A buyer can search the 3,000-product English catalog in React, combine category, price, brand, and seller-province filters, and open a result.
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-001 | Create the next database migration for search and messaging and add ORM mappings in `backend/messaging/models.py` and `backend/discovery/search/models.py`. Use the next migration number after the catalog changes are available. Mount the migration in order for fresh Compose volumes and document applying it once with `psql -v ON_ERROR_STOP=1` on existing volumes. Add a Compose RabbitMQ service and record AMQP and model runtime dependencies in `pyproject.toml` and `uv.lock`. | | |
-| TASK-002 | Implement `append_event`, queue bindings, and the relay under `backend/messaging/`. Implement confirm and mandatory-route handling, retry and dead-letter policy, and backlog/failure reporting. Verify PostgreSQL rollback and broker outage behavior before adding rankers. | | |
-| TASK-003 | Implement `record_submission` and the phrase-count worker handler under `backend/discovery/search/`. Persist the submission and event atomically, validate UUID reuse, and verify duplicates and UTC counts. | | |
+| TASK-001 | Add the search documents and generation migration and ORM mappings in `backend/discovery/search/models.py`. Mount migrations in order for fresh Compose volumes and document applying them with `psql -v ON_ERROR_STOP=1` on existing volumes. Add `scripts/rebuild_search_index.py` to project the seeded catalog into PostgreSQL. Build the in-memory BM25 index at search-service startup and keep scoring on the prepared index. | ✅ | 2026-12-07 |
+| TASK-002 | Implement BM25 and deterministic scoring in `backend/discovery/search/`. Register internal `POST /internal/search` and public `GET /api/search`. Apply current catalog filters to eligible IDs before scoring, hydrate cards in rank order, and paginate the eligible results. Add the initial public and internal OpenAPI exports and check them against both apps. | ✅ | 2026-12-07 |
+| TASK-003 | Add the basic `SearchBar`, `SearchResults`, and client under `frontend/src/`. Connect the shareable `/search?q=…` URL, filters, pagination, and product links. Verify the frontend build, filtered search through the running applications, and product details for a returned result. | ✅ | 2026-12-07 |
 
 ### Implementation Phase 2
 
-- **GOAL-002**: Search can rank the seed, follow catalog changes, and rebuild its index.
+- **GOAL-002**: Hybrid search works with a fallback. The service uses precomputed product vectors, embeds only the query at search time, and still returns filtered BM25 results when inference fails or times out.
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-004 | Add `scripts/rebuild_search_index.py`, search projection logic, and a search worker entry point. Bootstrap from the seeded catalog after the English category and brand labels from `feat/catalog` are available. Wire product create, edit, withdrawal, category rename, and category move handlers. Keep version and input checks in PostgreSQL, and expose a durable index generation for the read process. | | |
-| TASK-005 | Implement BM25, prefix ranking, category matching, exact cosine scoring, and rank fusion under `backend/discovery/search/`. Add a MiniLM adapter with bounded execution and a deterministic fake encoder for tests. Bootstrap keyword ranking before all embeddings are ready. | | |
-| TASK-006 | Implement the internal routes in `backend/discovery/search/main.py` and the public routes in `backend/discovery/search/routes.py`. Register the public router in `backend/app/main.py`. Reuse an ORM catalog operation to hydrate ranked product IDs and recheck current filters. Connect the submission route to TASK-003. | | |
+| TASK-004 | Add the product text embedding migration and ORM mapping. Implement the MiniLM adapter and batch embedding step in `scripts/rebuild_search_index.py`. Precompute English catalog vectors, persist their model version and input hash, and load matching vectors into the search snapshot. Keep the keyword index usable during backfill. | | |
+| TASK-005 | Add exact cosine scoring and reciprocal rank fusion to the existing search path. Apply the same eligible IDs to both retrieval paths. Use the deterministic fake encoder to verify fusion, missing vectors, timeouts, and a busy encoder. Refresh the relevant OpenAPI export with any contract change. | | |
 
 ### Implementation Phase 3
 
-- **GOAL-003**: Shoppers can use submitted search and typeahead through React, with current API specifications.
+- **GOAL-003**: Typeahead and search tracking work. Previews reflect the latest input after the 250 ms pause, and each explicit search submission records one durable submission.
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-007 | Add `frontend/src/api/search.ts`, `frontend/src/buyer/SearchBar.tsx`, and `frontend/src/buyer/SearchResults.tsx`. Add a shareable `/search?q=…` URL, filters and paged results. Use a placeholder for the generic hint. Send one submission POST on Enter or Search, debounce previews by 250 ms, cancel stale requests, and prevent late responses from replacing results for newer input. Open product previews at their detail URL and category previews at their browse URL. Support keyboard selection and dismissal. | | |
-| TASK-008 | Generate the updated public `docs/e-market/openapi.yaml` and a separate `docs/e-market/openapi-search.yaml` for the internal service using `scripts/export_openapi.py`. Check both files against their apps without PostgreSQL or RabbitMQ connectivity. Document service startup, indexing, and rebuild commands in `README.md`. | | |
+| TASK-006 | Add internal and public preview routes and implement title-prefix retrieval and category matching. Connect React’s 250 ms debounce, stale-response suppression, keyboard controls, and links to products and categories. Verify the one-, two-, and three-character preview rules. | | |
+| TASK-007 | Add submission, phrase, and outbox persistence. Implement `append_event` and `record_submission` to save both rows in one transaction. Add the submission POST and send a UUID per explicit Enter or Search action. Verify retries, conflicting UUIDs, and that blank input, typing, refresh, and paging produce no submission. Keep outbox rows available for milestone 4. Regenerate both OpenAPI specs alongside their routes. | | |
 
 ### Implementation Phase 4
 
-- **GOAL-004**: Search passes integration, fallback, recovery, and relevance checks.
+- **GOAL-004**: Catalog changes reach the index. A committed change reaches the worker through RabbitMQ. Rebuild and recovery work, and replay neither duplicates counts nor restores withdrawn products.
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-009 | Add ranking tests, PostgreSQL/RabbitMQ integration tests, and buyer-flow verification. Test the full search path from the seed, a committed catalog change and replay, a cold or timed-out semantic backend, and a broker outage with eventual recovery. Run the frontend build and both OpenAPI checks. | | |
-| TASK-010 | Create `tests/fixtures/search_relevance.json` and `scripts/evaluate_search.py`. Use 30 held-out English queries spanning exact titles, brands, paraphrases, partial product names, category/filter combinations, and no-match requests. Pool the top 10 results per method under identical filters and have relevance graded from 0 to 3 without showing the retrieval method. Report NDCG@5 per method and inspect poor cases. Report no-match behavior separately for queries with no relevant candidates. Keep evaluation queries separate from tuning. | | |
+| TASK-008 | Add RabbitMQ to Compose, the AMQP dependency, and a relay under `backend/messaging/`. Publish pending outbox rows with mandatory routing and confirms. Configure retry and dead-letter behavior and expose backlog and failures. Verify broker downtime and unroutable publication leave pending events recoverable. | | |
+| TASK-009 | Add processed-event receipts and daily phrase counts. Wire the search worker to reconcile current products and categories, schedule missing or changed vectors, and count submitted phrases idempotently. Advance the search generation after durable writes so the read process refreshes. Verify committed fixture edits, duplicate and out-of-order delivery, withdrawals, rebuilds, and broker recovery against PostgreSQL and RabbitMQ. | | |
+
+### Implementation Phase 5
+
+- **GOAL-005**: Search passes acceptance checks. Browser and API checks pass, both OpenAPI files match their routes, and the four retrieval methods have a relevance report.
+
+| Task | Description | Completed | Date |
+| ---- | ----------- | --------- | ---- |
+| TASK-010 | Run the full API, ranking, PostgreSQL, RabbitMQ, and browser checks and the frontend build. Verify both OpenAPI YAML files against their apps without infrastructure connectivity. Document service startup, initial indexing, and rebuild commands in `README.md`. | | |
+| TASK-011 | Create `tests/fixtures/search_relevance.json` and `scripts/evaluate_search.py`. Use 30 held-out English queries spanning exact titles, brands, paraphrases, partial product names, category/filter combinations, and no-match requests. Pool the top 10 results per method under identical filters and have relevance graded from 0 to 3 without showing the retrieval method. Report NDCG@5 per method, inspect poor cases, and report no-match behavior separately for queries with no relevant candidates. Keep evaluation queries separate from tuning. | | |
 
 ## 3. Alternatives
 
@@ -128,13 +137,13 @@ Normalize submitted phrases with Unicode NFKC, case folding, and collapsed white
 ## 4. Dependencies
 
 - **DEP-001**: Reuse the completed [buyer catalog](feature-buyer-catalog-1.md), [catalog migration](../database/migrations/001_catalog.sql), [demo seed](../database/seeds/demo_product_catalog.sql), and public API startup.
-- **DEP-002**: TASK-002 and TASK-003 depend on TASK-001. TASK-004 depends on the schema and event contract. Ranking work in TASK-005 can start against fixtures while TASK-004 is underway. API integration requires TASK-003 through TASK-005. The React work can start from the contract, and OpenAPI export follows route registration.
+- **DEP-002**: Build keyword retrieval and its API before adding hybrid ranking. Previews reuse both retrieval paths. The search worker and relay consume the outbox records defined in milestone 3. Complete each milestone’s checks before advancing, then run the combined acceptance checks in milestone 5.
 - **DEP-003**: Full verification requires an isolated PostgreSQL database and RabbitMQ. The deterministic encoder covers failure paths, and the real pretrained model is required for the final relevance report.
-- **DEP-004**: Wait for the English category and brand work on `feat/catalog` before starting implementation. Use the resulting catalog and migration order for search setup and verification.
+- **DEP-004**: Use the English catalog from `feat/catalog` as the input for search setup and verification.
 
 ## 5. Files
 
-- **FILE-001**: `compose.yaml`, the new search migration in `database/migrations/`, `pyproject.toml`, `uv.lock`, and `backend/messaging/` own local infrastructure, search persistence, and message delivery.
+- **FILE-001**: `compose.yaml`, the search migrations in `database/migrations/`, `pyproject.toml`, `uv.lock`, and `backend/messaging/` own local infrastructure, search persistence, and message delivery.
 - **FILE-002**: `backend/discovery/search/`, `backend/commerce/catalog/queries.py`, and `backend/app/main.py` own the search worker, ranking, catalog hydration, and route registration.
 - **FILE-003**: `frontend/src/api/search.ts`, `frontend/src/buyer/`, and `frontend/src/main.tsx` own search form, previews, results, and navigation.
 - **FILE-004**: `scripts/rebuild_search_index.py`, `scripts/evaluate_search.py`, `scripts/export_openapi.py`, `tests/`, `README.md`, and both OpenAPI files support operation and verification.

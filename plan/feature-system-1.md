@@ -42,8 +42,8 @@ E-Market starts from the existing React and FastAPI scaffold. The first delivera
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-003 | Connect the PostgreSQL outbox, RabbitMQ relay, and search worker. Build the initial index from the seeded catalog and update it when product or category changes commit. | | |
-| TASK-004 | Connect keyword and semantic search, filters, and previews to the storefront. Complete the phase when a committed product edit appears in search and filtered keyword search works during a semantic failure. | | |
+| TASK-003 | Build BM25 search from the English catalog and connect filtered results to React. Add precomputed MiniLM product embeddings and hybrid ranking with a filtered BM25 fallback. | | |
+| TASK-004 | Add typeahead and submission tracking, then connect the PostgreSQL outbox, RabbitMQ relay, and search worker. Complete the phase when search passes the relevance and recovery checks in the [search implementation plan](feature-search-1.md). | | |
 
 ### Implementation Phase 3
 
