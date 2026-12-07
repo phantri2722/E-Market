@@ -46,14 +46,32 @@ def test_seeded_categories_and_parent_browsing(catalog):
     categories = response.json()["items"]
     assert sum(category["parent_slug"] is None for category in categories) == 4
     assert sum(category["parent_slug"] is not None for category in categories) == 12
+    assert {category["name"] for category in categories if category["parent_slug"] is None} == {
+        "Electronics", "Fashion", "Home & Living", "Books & Stationery",
+    }
 
     children = {item["slug"] for item in categories if item["parent_slug"] == "dien-tu"}
     assert len(children) == 3
     parent_page = client.get("/api/products", params={"category": "dien-tu"}).json()
     assert len(parent_page["items"]) == 24
     assert {item["category_slug"] for item in parent_page["items"]} <= children
+    assert {item["shop"]["name"] for item in parent_page["items"]} == {"Demo Electronics Shop"}
     leaf = client.get("/api/products", params={"category": "dien-thoai-va-phu-kien"}).json()
     assert {item["category_slug"] for item in leaf["items"]} == {"dien-thoai-va-phu-kien"}
+
+
+def test_seeded_product_text_is_localized(catalog):
+    client, session = catalog
+    shoe = session.scalar(
+        select(Product).where(Product.source_product_id == "B0014806C4")
+    )
+    detail = client.get(f"/api/products/{shoe.id}").json()
+    assert detail["description"].startswith("The Dunham Windsor Waterproof lace-up")
+    assert "Rollbar support system" in detail["description"]
+    assert detail["shop"]["name"] == "Demo Fashion Shop"
+
+    pen = session.scalar(select(Product).where(Product.source_product_id == "B0BG2ZRKSD"))
+    assert client.get(f"/api/products/{pen.id}").json()["name"].startswith("Mitsubishi Pencil")
 
 
 def test_category_descendants_empty_and_unknown(catalog):

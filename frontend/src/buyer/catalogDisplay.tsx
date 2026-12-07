@@ -1,8 +1,9 @@
 import { useState } from "react";
 
-const priceFormat = new Intl.NumberFormat("vi-VN", {
+const priceFormat = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "VND",
+  currencyDisplay: "code",
   maximumFractionDigits: 0,
 });
 
