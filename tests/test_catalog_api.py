@@ -73,6 +73,20 @@ def test_seeded_product_text_is_localized(catalog):
     pen = session.scalar(select(Product).where(Product.source_product_id == "B0BG2ZRKSD"))
     assert client.get(f"/api/products/{pen.id}").json()["name"].startswith("Mitsubishi Pencil")
 
+    expected_brands = {
+        "B0B69F13BG": "maruman",
+        "B0B69K8XNX": "MIDORI",
+        "B0B69RLHTZ": "ZEBRA",
+        "B0BG2ZRKSD": "Mitsubishi",
+    }
+    products = session.scalars(
+        select(Product).where(Product.source_product_id.in_(expected_brands))
+    ).all()
+    assert {
+        product.source_product_id: client.get(f"/api/products/{product.id}").json()["brand"]
+        for product in products
+    } == expected_brands
+
 
 def test_category_descendants_empty_and_unknown(catalog):
     client, session = catalog
