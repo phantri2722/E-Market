@@ -11,18 +11,21 @@ app = FastAPI(title="E-Market API")
 app.include_router(catalog_router)
 app.include_router(search_router)
 
+SEARCH_READ_PATHS = {"/api/search", "/api/search/previews"}
+SEARCH_PATHS = SEARCH_READ_PATHS | {"/api/search-submissions"}
+
 
 @app.middleware("http")
 async def disable_search_caching(request: Request, call_next: RequestResponseEndpoint) -> Response:
     response = await call_next(request)
-    if request.url.path.rstrip("/") == "/api/search":
+    if request.url.path.rstrip("/") in SEARCH_READ_PATHS:
         response.headers["Cache-Control"] = "no-store"
     return response
 
 
 @app.exception_handler(DatabaseUnavailable)
 async def database_unavailable(request: Request, _error: DatabaseUnavailable) -> JSONResponse:
-    area = "Search" if request.url.path == "/api/search" else "Catalog"
+    area = "Search" if request.url.path.rstrip("/") in SEARCH_PATHS else "Catalog"
     return JSONResponse(status_code=503, content={"detail": f"{area} temporarily unavailable"})
 
 

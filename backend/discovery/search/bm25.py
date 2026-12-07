@@ -9,10 +9,13 @@ B = 0.75
 CANDIDATE_LIMIT = 200
 
 
-def tokenize(text: str) -> list[str]:
+def normalize_lexical_text(text: str) -> str:
     normalized = unicodedata.normalize("NFKD", text.casefold().replace("đ", "d"))
-    unaccented = "".join(char for char in normalized if not unicodedata.combining(char))
-    return re.findall(r"[^\W_]+", unaccented)
+    return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+def tokenize(text: str) -> list[str]:
+    return re.findall(r"[^\W_]+", normalize_lexical_text(text))
 
 
 class BM25Index:

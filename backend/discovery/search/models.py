@@ -1,4 +1,7 @@
-from sqlalchemy import ARRAY, REAL, BigInteger, ForeignKey, SmallInteger, Text
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import ARRAY, REAL, BigInteger, DateTime, ForeignKey, Identity, SmallInteger, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.database import Base
@@ -30,3 +33,21 @@ class ProductTextEmbedding(Base):
     model_version: Mapped[str] = mapped_column(Text, primary_key=True)
     input_hash: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float]] = mapped_column(ARRAY(REAL))
+
+
+class SearchPhrase(Base):
+    __tablename__ = "search_phrases"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    normalized_phrase: Mapped[str] = mapped_column(Text, unique=True)
+
+
+class SearchSubmission(Base):
+    __tablename__ = "search_submissions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    phrase_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("search_phrases.id"))
+    # Account tables are created by the catalog migration.
+    shopper_id: Mapped[int | None] = mapped_column(BigInteger)
+    query: Mapped[str] = mapped_column(Text)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

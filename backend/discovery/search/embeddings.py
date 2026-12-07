@@ -121,7 +121,7 @@ class BoundedQueryEncoder:
         self._retry_after = monotonic() + 5
         logger.warning("Query embedding unavailable (%s). Using keyword ranking.", type(exc).__name__)
 
-    def embed(self, query: str) -> VectorBatch | None:
+    def embed(self, query: str, *, timeout: float | None = None) -> VectorBatch | None:
         with self._lock:
             if self._pending is not None and not self._pending.done():
                 return None
@@ -139,7 +139,7 @@ class BoundedQueryEncoder:
             task = self._executor.submit(self._encode, encoder, query)
             self._pending = task
         try:
-            return task.result(timeout=self._timeout)
+            return task.result(timeout=self._timeout if timeout is None else timeout)
         except TimeoutError:
             # The inference thread still owns the slot until it finishes.
             return None
