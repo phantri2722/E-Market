@@ -1,0 +1,241 @@
+erDiagram
+    direction LR
+
+    %% Accounts and catalog
+    USERS ||--o{ AUTH_IDENTITIES : links
+    USERS ||--o{ SESSIONS : opens
+    USERS ||--o{ SHOP_MEMBERS : joins
+    SHOPS ||--o{ SHOP_MEMBERS : authorizes
+    SHOPS ||--o{ PRODUCTS : sells
+    CATEGORIES |o--o{ CATEGORIES : parents
+    CATEGORIES ||--o{ PRODUCTS : classifies
+    PRODUCTS ||--|| INVENTORIES : tracks
+    PRODUCTS ||--o{ PRODUCT_IMAGES : displays
+
+    USERS {
+        bigint id PK
+        text email UK "Normalized"
+        text full_name
+        text role "Buyer, seller, or admin"
+        text password_hash "Nullable for demo accounts"
+    }
+    AUTH_IDENTITIES {
+        text provider PK
+        text provider_subject PK
+        bigint user_id FK
+    }
+    SESSIONS {
+        bigint id PK
+        bigint user_id FK
+        text token_hash UK
+        timestamptz expires_at
+        timestamptz revoked_at "Nullable"
+    }
+    SHOPS {
+        bigint id PK
+        text slug UK
+        text name
+        text province_code
+    }
+    SHOP_MEMBERS {
+        bigint shop_id PK, FK
+        bigint user_id PK, FK
+    }
+    CATEGORIES {
+        bigint id PK
+        bigint parent_id FK "Nullable for roots"
+        text slug UK
+        text name
+        bigint version
+    }
+    PRODUCTS {
+        bigint id PK
+        bigint shop_id FK
+        bigint category_id FK
+        text name
+        text brand "Nullable"
+        text description
+        bigint unit_price "Whole VND, positive"
+        text status "Draft, active, or withdrawn"
+        text source "Optional import provenance"
+        text source_product_id "Amazon parent ASIN for seed data"
+        bigint version
+    }
+    INVENTORIES {
+        bigint product_id PK, FK
+        integer quantity "Nonnegative"
+    }
+    PRODUCT_IMAGES {
+        bigint id PK
+        bigint product_id FK
+        text url
+        smallint position "Zero is primary, unique per product"
+    }
+
+    %% Cart, checkout, and fulfillment
+    USERS ||--o{ CART_ITEMS : saves
+    PRODUCTS ||--o{ CART_ITEMS : appears_in
+    USERS ||--o{ CHECKOUTS : confirms
+    CHECKOUTS ||--|{ SHOP_ORDERS : creates
+    CHECKOUTS ||--|| PAYMENTS : records
+    SHOPS ||--o{ SHOP_ORDERS : fulfills
+    SHOP_ORDERS ||--|{ ORDER_ITEMS : contains
+    PRODUCTS ||--o{ ORDER_ITEMS : referenced_by
+    PAYMENTS ||--|{ PAYMENT_ALLOCATIONS : splits_into
+    SHOP_ORDERS ||--|| PAYMENT_ALLOCATIONS : receives
+
+    CART_ITEMS {
+        bigint buyer_id PK, FK
+        bigint product_id PK, FK
+        integer quantity "Positive"
+    }
+    CHECKOUTS {
+        bigint id PK
+        bigint buyer_id FK
+        uuid confirmation_key "Unique per buyer"
+        text confirmation_fingerprint
+        timestamptz confirmed_at
+    }
+    SHOP_ORDERS {
+        bigint id PK
+        bigint checkout_id FK
+        bigint shop_id FK "Unique per checkout"
+        text status "Paid, shipping, completed, or cancelled"
+        timestamptz dispatched_at "Nullable"
+        timestamptz delivered_at "Nullable"
+        timestamptz cancelled_at "Nullable"
+    }
+    ORDER_ITEMS {
+        bigint id PK
+        bigint shop_order_id FK
+        bigint product_id FK
+        text purchased_name
+        bigint purchased_unit_price "Whole VND"
+        integer quantity "Positive"
+    }
+    PAYMENTS {
+        bigint checkout_id PK, FK
+        bigint amount "Original simulated payment total"
+        timestamptz paid_at
+    }
+    PAYMENT_ALLOCATIONS {
+        bigint shop_order_id PK, FK
+        bigint payment_checkout_id FK
+        bigint amount "Original shop amount"
+        timestamptz reversed_at "Nullable"
+    }
+
+    %% Reviews and moderation
+    ORDER_ITEMS ||--o| REVIEWS : qualifies_for
+    REVIEWS ||--o{ REVIEW_REPORTS : receives
+    PRODUCTS ||--o{ PRODUCT_REPORTS : receives
+    USERS |o--o{ REVIEW_REPORTS : resolves
+    USERS |o--o{ PRODUCT_REPORTS : resolves
+
+    REVIEWS {
+        bigint order_item_id PK, FK
+        smallint rating "1 through 5"
+        text body
+        text status "Published or removed"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    REVIEW_REPORTS {
+        bigint id PK
+        bigint order_item_id FK
+        text reason
+        text decision "Nullable, retained or removed"
+        bigint resolved_by FK "Nullable"
+        timestamptz resolved_at "Nullable"
+    }
+    PRODUCT_REPORTS {
+        bigint id PK
+        bigint product_id FK
+        text reason
+        text decision "Nullable, retained or withdrawn"
+        bigint resolved_by FK "Nullable"
+        timestamptz resolved_at "Nullable"
+    }
+
+    %% Discovery source events and durable derived data
+    PRODUCTS ||--o{ PRODUCT_ACTIVITY : attracts
+    USERS |o--o{ PRODUCT_ACTIVITY : generates
+    PRODUCTS ||--o{ PRODUCT_TEXT_EMBEDDINGS : represents
+    PRODUCT_IMAGES ||--o{ PRODUCT_IMAGE_EMBEDDINGS : represents
+    PRODUCTS ||--o{ DAILY_PRODUCT_POPULARITY : summarizes
+    USERS ||--o| SHOPPER_PROFILES : personalizes
+    SHOP_ORDERS ||--o{ ORDER_PRODUCT_CONTRIBUTIONS : contributes
+    PRODUCTS ||--o{ ORDER_PRODUCT_CONTRIBUTIONS : receives
+    USERS |o--o{ SEARCH_SUBMISSIONS : submits
+    SEARCH_PHRASES ||--o{ SEARCH_SUBMISSIONS : normalizes
+    SEARCH_PHRASES ||--o{ DAILY_SEARCH_PHRASE_COUNTS : summarizes
+
+    PRODUCT_ACTIVITY {
+        bigint id PK
+        bigint product_id FK
+        bigint shopper_id FK "Nullable for guest views"
+        uuid guest_session_id "Server issued, guest views only"
+        text action "View or cart addition"
+        timestamptz occurred_at
+    }
+    PRODUCT_TEXT_EMBEDDINGS {
+        bigint product_id PK, FK
+        text model_version PK
+        text input_hash "Title, category name, brand, description"
+        real_array embedding
+    }
+    PRODUCT_IMAGE_EMBEDDINGS {
+        bigint image_id PK, FK
+        text model_version PK
+        text input_hash
+        real_array embedding
+    }
+    DAILY_PRODUCT_POPULARITY {
+        bigint product_id PK, FK
+        date utc_day PK
+        integer unique_viewers
+        integer unique_cart_adders
+        integer valid_paid_orders
+    }
+    SHOPPER_PROFILES {
+        bigint shopper_id PK, FK
+        text text_model_version
+        real_array interest_embedding "Nullable until usable"
+        timestamptz calculated_at
+    }
+    ORDER_PRODUCT_CONTRIBUTIONS {
+        bigint shop_order_id PK, FK
+        bigint product_id PK, FK
+        date paid_utc_day
+    }
+    SEARCH_PHRASES {
+        bigint id PK
+        text normalized_phrase UK
+    }
+    SEARCH_SUBMISSIONS {
+        bigint id PK
+        bigint phrase_id FK
+        bigint shopper_id FK "Nullable"
+        timestamptz occurred_at
+    }
+    DAILY_SEARCH_PHRASE_COUNTS {
+        bigint phrase_id PK, FK
+        date utc_day PK
+        integer submissions
+    }
+
+    %% The broker and rebuildable search index are outside the relational model.
+    %% The outbox and worker receipts have independent retention lifecycles.
+    OUTBOX_EVENTS {
+        uuid event_id PK
+        text routing_key
+        integer schema_version
+        jsonb payload
+        timestamptz occurred_at
+        timestamptz published_at "Nullable until confirmed and routed"
+    }
+    PROCESSED_EVENTS {
+        text consumer PK
+        uuid event_id PK
+        timestamptz processed_at
+    }

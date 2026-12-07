@@ -1,0 +1,323 @@
+// Accounts and catalog
+
+Table USERS {
+  id bigint [pk]
+  email text [unique, note: 'Normalized']
+  full_name text
+  role text [note: 'Buyer, seller, or admin']
+  password_hash text [note: 'Nullable for demo accounts']
+}
+
+Table AUTH_IDENTITIES {
+  provider text
+  provider_subject text
+  user_id bigint [not null]
+
+  indexes {
+    (provider, provider_subject) [pk]
+  }
+}
+
+Table SESSIONS {
+  id bigint [pk]
+  user_id bigint [not null]
+  token_hash text [unique]
+  expires_at timestamptz
+  revoked_at timestamptz [note: 'Nullable']
+}
+
+Table SHOPS {
+  id bigint [pk]
+  slug text [unique]
+  name text
+  province_code text
+}
+
+Table SHOP_MEMBERS {
+  shop_id bigint [not null]
+  user_id bigint [not null]
+
+  indexes {
+    (shop_id, user_id) [pk]
+  }
+}
+
+Table CATEGORIES {
+  id bigint [pk]
+  parent_id bigint [note: 'Nullable for roots']
+  slug text [unique]
+  name text
+  version bigint
+}
+
+Table PRODUCTS {
+  id bigint [pk]
+  shop_id bigint [not null]
+  category_id bigint [not null]
+  name text
+  brand text [note: 'Nullable']
+  description text
+  unit_price bigint [note: 'Whole VND, positive']
+  status text [note: 'Draft, active, or withdrawn']
+  source text [note: 'Optional import provenance']
+  source_product_id text [note: 'Amazon parent ASIN for seed data']
+  version bigint
+}
+
+Table INVENTORIES {
+  product_id bigint [pk]
+  quantity integer [note: 'Nonnegative']
+}
+
+Table PRODUCT_IMAGES {
+  id bigint [pk]
+  product_id bigint [not null]
+  url text
+  position smallint [note: 'Zero is primary, unique per product']
+
+  indexes {
+    (product_id, position) [unique]
+  }
+}
+
+// Cart, checkout, and fulfillment
+
+Table CART_ITEMS {
+  buyer_id bigint [not null]
+  product_id bigint [not null]
+  quantity integer [note: 'Positive']
+
+  indexes {
+    (buyer_id, product_id) [pk]
+  }
+}
+
+Table CHECKOUTS {
+  id bigint [pk]
+  buyer_id bigint [not null]
+  confirmation_key uuid [note: 'Unique per buyer']
+  confirmation_fingerprint text
+  confirmed_at timestamptz
+
+  indexes {
+    (buyer_id, confirmation_key) [unique]
+  }
+}
+
+Table SHOP_ORDERS {
+  id bigint [pk]
+  checkout_id bigint [not null]
+  shop_id bigint [not null, note: 'Unique per checkout']
+  status text [note: 'Paid, shipping, completed, or cancelled']
+  dispatched_at timestamptz [note: 'Nullable']
+  delivered_at timestamptz [note: 'Nullable']
+  cancelled_at timestamptz [note: 'Nullable']
+
+  indexes {
+    (checkout_id, shop_id) [unique]
+  }
+}
+
+Table ORDER_ITEMS {
+  id bigint [pk]
+  shop_order_id bigint [not null]
+  product_id bigint [not null]
+  purchased_name text
+  purchased_unit_price bigint [note: 'Whole VND']
+  quantity integer [note: 'Positive']
+}
+
+Table PAYMENTS {
+  checkout_id bigint [pk]
+  amount bigint [note: 'Original simulated payment total']
+  paid_at timestamptz
+}
+
+Table PAYMENT_ALLOCATIONS {
+  shop_order_id bigint [pk]
+  payment_checkout_id bigint [not null]
+  amount bigint [note: 'Original shop amount']
+  reversed_at timestamptz [note: 'Nullable']
+}
+
+// Reviews and moderation
+
+Table REVIEWS {
+  order_item_id bigint [pk]
+  rating smallint [note: '1 through 5']
+  body text
+  status text [note: 'Published or removed']
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table REVIEW_REPORTS {
+  id bigint [pk]
+  order_item_id bigint [not null]
+  reason text
+  decision text [note: 'Nullable, retained or removed']
+  resolved_by bigint [note: 'Nullable']
+  resolved_at timestamptz [note: 'Nullable']
+}
+
+Table PRODUCT_REPORTS {
+  id bigint [pk]
+  product_id bigint [not null]
+  reason text
+  decision text [note: 'Nullable, retained or withdrawn']
+  resolved_by bigint [note: 'Nullable']
+  resolved_at timestamptz [note: 'Nullable']
+}
+
+// Discovery source events and durable derived data
+
+Table PRODUCT_ACTIVITY {
+  id bigint [pk]
+  product_id bigint [not null]
+  shopper_id bigint [note: 'Nullable for guest views']
+  guest_session_id uuid [note: 'Server issued, guest views only']
+  action text [note: 'View or cart addition']
+  occurred_at timestamptz
+}
+
+Table PRODUCT_TEXT_EMBEDDINGS {
+  product_id bigint [not null]
+  model_version text
+  input_hash text [note: 'Title, category name, brand, description']
+  embedding real_array
+
+  indexes {
+    (product_id, model_version) [pk]
+  }
+}
+
+Table PRODUCT_IMAGE_EMBEDDINGS {
+  image_id bigint [not null]
+  model_version text
+  input_hash text
+  embedding real_array
+
+  indexes {
+    (image_id, model_version) [pk]
+  }
+}
+
+Table DAILY_PRODUCT_POPULARITY {
+  product_id bigint [not null]
+  utc_day date
+  unique_viewers integer
+  unique_cart_adders integer
+  valid_paid_orders integer
+
+  indexes {
+    (product_id, utc_day) [pk]
+  }
+}
+
+Table SHOPPER_PROFILES {
+  shopper_id bigint [pk]
+  text_model_version text
+  interest_embedding real_array [note: 'Nullable until usable']
+  calculated_at timestamptz
+}
+
+Table ORDER_PRODUCT_CONTRIBUTIONS {
+  shop_order_id bigint [not null]
+  product_id bigint [not null]
+  paid_utc_day date
+
+  indexes {
+    (shop_order_id, product_id) [pk]
+  }
+}
+
+Table SEARCH_PHRASES {
+  id bigint [pk]
+  normalized_phrase text [unique]
+}
+
+Table SEARCH_SUBMISSIONS {
+  id bigint [pk]
+  phrase_id bigint [not null]
+  shopper_id bigint [note: 'Nullable']
+  occurred_at timestamptz
+}
+
+Table DAILY_SEARCH_PHRASE_COUNTS {
+  phrase_id bigint [not null]
+  utc_day date
+  submissions integer
+
+  indexes {
+    (phrase_id, utc_day) [pk]
+  }
+}
+
+// The broker and rebuildable search index are outside the relational model.
+
+// The outbox and worker receipts have independent retention lifecycles.
+
+Table OUTBOX_EVENTS {
+  event_id uuid [pk]
+  routing_key text
+  schema_version integer
+  payload jsonb
+  occurred_at timestamptz
+  published_at timestamptz [note: 'Nullable until confirmed and routed']
+}
+
+Table PROCESSED_EVENTS {
+  consumer text
+  event_id uuid
+  processed_at timestamptz
+
+  indexes {
+    (consumer, event_id) [pk]
+  }
+}
+
+// Relationships
+// The Mermaid ERD requires at least one child for the following relationships.
+// These minimums describe the business rules and are not enforced by foreign keys.
+// PRODUCTS tracks INVENTORIES (exactly one).
+// CHECKOUTS creates SHOP_ORDERS (one or more).
+// CHECKOUTS records PAYMENTS (exactly one).
+// SHOP_ORDERS contains ORDER_ITEMS (one or more).
+// PAYMENTS splits_into PAYMENT_ALLOCATIONS (one or more).
+// SHOP_ORDERS receives PAYMENT_ALLOCATIONS (exactly one).
+
+Ref auth_identities_user_id_links: USERS.id < AUTH_IDENTITIES.user_id
+Ref sessions_user_id_opens: USERS.id < SESSIONS.user_id
+Ref shop_members_user_id_joins: USERS.id < SHOP_MEMBERS.user_id
+Ref shop_members_shop_id_authorizes: SHOPS.id < SHOP_MEMBERS.shop_id
+Ref products_shop_id_sells: SHOPS.id < PRODUCTS.shop_id
+Ref categories_parent_id_parents: CATEGORIES.id < CATEGORIES.parent_id
+Ref products_category_id_classifies: CATEGORIES.id < PRODUCTS.category_id
+Ref inventories_product_id_tracks: PRODUCTS.id - INVENTORIES.product_id
+Ref product_images_product_id_displays: PRODUCTS.id < PRODUCT_IMAGES.product_id
+Ref cart_items_buyer_id_saves: USERS.id < CART_ITEMS.buyer_id
+Ref cart_items_product_id_appears_in: PRODUCTS.id < CART_ITEMS.product_id
+Ref checkouts_buyer_id_confirms: USERS.id < CHECKOUTS.buyer_id
+Ref shop_orders_checkout_id_creates: CHECKOUTS.id < SHOP_ORDERS.checkout_id
+Ref payments_checkout_id_records: CHECKOUTS.id - PAYMENTS.checkout_id
+Ref shop_orders_shop_id_fulfills: SHOPS.id < SHOP_ORDERS.shop_id
+Ref order_items_shop_order_id_contains: SHOP_ORDERS.id < ORDER_ITEMS.shop_order_id
+Ref order_items_product_id_referenced_by: PRODUCTS.id < ORDER_ITEMS.product_id
+Ref payment_allocations_payment_checkout_id_splits_into: PAYMENTS.checkout_id < PAYMENT_ALLOCATIONS.payment_checkout_id
+Ref payment_allocations_shop_order_id_receives: SHOP_ORDERS.id - PAYMENT_ALLOCATIONS.shop_order_id
+Ref reviews_order_item_id_qualifies_for: ORDER_ITEMS.id - REVIEWS.order_item_id
+Ref review_reports_order_item_id_receives: REVIEWS.order_item_id < REVIEW_REPORTS.order_item_id
+Ref product_reports_product_id_receives: PRODUCTS.id < PRODUCT_REPORTS.product_id
+Ref review_reports_resolved_by_resolves: USERS.id < REVIEW_REPORTS.resolved_by
+Ref product_reports_resolved_by_resolves: USERS.id < PRODUCT_REPORTS.resolved_by
+Ref product_activity_product_id_attracts: PRODUCTS.id < PRODUCT_ACTIVITY.product_id
+Ref product_activity_shopper_id_generates: USERS.id < PRODUCT_ACTIVITY.shopper_id
+Ref product_text_embeddings_product_id_represents: PRODUCTS.id < PRODUCT_TEXT_EMBEDDINGS.product_id
+Ref product_image_embeddings_image_id_represents: PRODUCT_IMAGES.id < PRODUCT_IMAGE_EMBEDDINGS.image_id
+Ref daily_product_popularity_product_id_summarizes: PRODUCTS.id < DAILY_PRODUCT_POPULARITY.product_id
+Ref shopper_profiles_shopper_id_personalizes: USERS.id - SHOPPER_PROFILES.shopper_id
+Ref order_product_contributions_shop_order_id_contributes: SHOP_ORDERS.id < ORDER_PRODUCT_CONTRIBUTIONS.shop_order_id
+Ref order_product_contributions_product_id_receives: PRODUCTS.id < ORDER_PRODUCT_CONTRIBUTIONS.product_id
+Ref search_submissions_shopper_id_submits: USERS.id < SEARCH_SUBMISSIONS.shopper_id
+Ref search_submissions_phrase_id_normalizes: SEARCH_PHRASES.id < SEARCH_SUBMISSIONS.phrase_id
+Ref daily_search_phrase_counts_phrase_id_summarizes: SEARCH_PHRASES.id < DAILY_SEARCH_PHRASE_COUNTS.phrase_id

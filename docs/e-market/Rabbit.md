@@ -1,0 +1,52 @@
+# RabbitMQ discovery events
+
+**Status** — Proposed V1 rebuild. This document describes the discovery pipeline in the [marketplace architecture](architecture.md) and [RabbitMQ diagram](rabbitmq-architecture.md).
+
+## 1. Producers
+
+A producer creates an event when a marketplace change or activity is recorded. It writes the event to the PostgreSQL `outbox` table in the same transaction as the source record. A rollback discards both.
+
+| Producer | What it records |
+| --- | --- |
+| Catalog | Listing creation, edits, and withdrawal, plus category creation, renames, and moves. Listing edits include brand and category assignment. |
+| Shopper activity | A product view by an authenticated shopper or a guest with a server-issued session ID. |
+| Cart | A shopper adds a product to their cart. |
+| Checkout | Successful simulated payment. Creates one event for each paid shop order in the checkout transaction. |
+| Orders | Cancellation of a paid shop order. Creates the event in the same transaction as the status change, stock restoration, and allocation reversal. |
+| Search | A submitted, nonempty search query. Search previews and placeholder display do not produce this event. |
+
+## 2. Publishers
+
+The **outbox relay** publishes discovery events to the RabbitMQ topic exchange `discovery.events`. It reads committed, pending outbox rows and publishes each message using its routing key. It marks the row published after positive broker confirmation and successful routing. A failed, unroutable, or uncertain publish leaves the row pending for retry with the same event ID.
+
+Catalog changes and checkout can commit while RabbitMQ is unavailable. A relay crash between broker confirmation and the outbox update can lead to redelivery, so consumers must handle repeat delivery safely.
+
+## 3. Consumers
+
+| Consumer | Queue | Work |
+| --- | --- | --- |
+| Homepage worker | `homepage.events` | Updates daily popularity counts and shopper interest profiles. Reads shared product text embeddings. Reconciles paid and canceled orders from their current committed status. |
+| Search worker | `search.events` | Owns versioned shared product text embeddings, updates product and category search data, and counts submitted searches for phrase popularity. |
+| Product-page worker | `product-page.events` | Owns primary-image embeddings and refreshes data for similar products using the shared text embeddings and image embeddings. |
+
+Each worker acknowledges after a durable update. An incremental PostgreSQL update and its `processed_events` marker, keyed by consumer and event ID, commit in one transaction. Version-aware index writes and deletions allow safe replay. The homepage worker retries profile updates that need a temporarily unavailable text vector independently of unrelated work. See [SPEC-28–31](Specifications.md).
+
+## 4. Events
+
+The event envelope carries a stable `event_id`, `routing_key`, `occurred_at`, `schema_version`, and `payload`. The listing and category routing keys below are proposed names, as are the activity, cart, and search keys. Payloads identify the source record or entity so workers can read current data as needed.
+
+| Routing key | Published when | Key payload fields | Queues |
+| --- | --- | --- | --- |
+| `listing.created` | A listing is published. | Listing ID, source version | Homepage, Search, Product page |
+| `listing.updated` | A listing changes, including its brand, category assignment, or primary image. | Listing ID, source version | Homepage, Search, Product page |
+| `listing.withdrawn` | A listing is withdrawn. | Listing ID, source version | Homepage, Search, Product page |
+| `category.created` | An admin creates a category. Search updates category navigation and previews. | Category ID, source version | Homepage, Search, Product page |
+| `category.renamed` | An admin changes a category's name. The search worker refreshes text vectors for directly assigned listings. | Category ID, source version | Homepage, Search, Product page |
+| `category.moved` | An admin changes a category's parent. Search updates hierarchy and scope. Text embeddings depend on the assigned name, so unchanged text can reuse its vector. | Category ID, source version | Homepage, Search, Product page |
+| `product.viewed` | A product view is recorded. | Product ID and shopper ID or server-issued guest session ID | Homepage |
+| `cart.item_added` | A cart addition is recorded. | Shopper ID, product ID | Homepage |
+| `order.paid` | Successful checkout commits a shop order as `paid`. | Shop order ID | Homepage |
+| `order.cancelled` | A paid shop order is canceled. | Shop order ID | Homepage |
+| `search.submitted` | A shopper submits a nonempty query. | Search activity ID | Search |
+
+Both order events cause the homepage worker to reconcile the shop order's contribution by order and product. A canceled order contributes zero to Popular and Recommended, even if its paid event arrives later. Recorded delivery completes fulfillment and establishes review eligibility.
