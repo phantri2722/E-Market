@@ -108,8 +108,8 @@ Normalize submitted phrases with Unicode NFKC, case folding, and collapsed white
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-006 | Add internal and public preview routes and implement title-prefix retrieval and category matching. Connect React’s 250 ms debounce, stale-response suppression, keyboard controls, and links to products and categories. Verify the one-, two-, and three-character preview rules. | | |
-| TASK-007 | Add submission, phrase, and outbox persistence. Implement `append_event` and `record_submission` to save both rows in one transaction. Add the submission POST and send a UUID per explicit Enter or Search action. Verify retries, conflicting UUIDs, and that blank input, typing, refresh, and paging produce no submission. Keep outbox rows available for milestone 4. Regenerate both OpenAPI specs alongside their routes. | | |
+| TASK-006 | Add internal and public preview routes and implement title-prefix retrieval and category matching. Connect React’s 250 ms debounce, stale-response suppression, keyboard controls, and links to products and categories. Verify the one-, two-, and three-character preview rules. | ✅ | 2026-12-07 |
+| TASK-007 | Add submission, phrase, and outbox persistence. Implement `append_event` and `record_submission` to save both rows in one transaction. Add the submission POST and send a UUID per explicit Enter or Search action. Verify retries, conflicting UUIDs, and that blank input, typing, refresh, and paging produce no submission. Keep outbox rows available for milestone 4. Regenerate both OpenAPI specs alongside their routes. | ✅ | 2026-12-07 |
 
 ### Implementation Phase 4
 
