@@ -1,10 +1,10 @@
 # RabbitMQ discovery events
 
-**Status** — Proposed V1 rebuild. This document describes the discovery pipeline in the [marketplace architecture](architecture.md) and [RabbitMQ diagram](rabbitmq-architecture.md).
+The search relay and worker are implemented. This document also describes the planned producers and consumers in the [marketplace architecture](architecture.md) and [RabbitMQ diagram](rabbitmq-architecture.md).
 
 ## 1. Producers
 
-A producer creates an event when a marketplace change or activity is recorded. It writes the event to the PostgreSQL `outbox` table in the same transaction as the source record. A rollback discards both.
+A producer creates an event when a marketplace change or activity is recorded. It writes the event to the PostgreSQL `outbox_events` table in the same transaction as the source record. A rollback discards both.
 
 | Producer | What it records |
 | --- | --- |
@@ -21,6 +21,8 @@ The **outbox relay** publishes discovery events to the RabbitMQ topic exchange `
 
 Catalog changes and checkout can commit while RabbitMQ is unavailable. A relay crash between broker confirmation and the outbox update can lead to redelivery, so consumers must handle repeat delivery safely.
 
+Run one relay locally. It waits up to five seconds for a confirmation. An uncertain confirmation triggers a reconnect, and a rejected or unroutable event stays pending with a bounded retry delay.
+
 ## 3. Consumers
 
 | Consumer | Queue | Work |
@@ -31,18 +33,20 @@ Catalog changes and checkout can commit while RabbitMQ is unavailable. A relay c
 
 Each worker acknowledges after a durable update. An incremental PostgreSQL update and its `processed_events` marker, keyed by consumer and event ID, commit in one transaction. Version-aware index writes and deletions allow safe replay. The homepage worker retries profile updates that need a temporarily unavailable text vector independently of unrelated work. See [SPEC-28–31](Specifications.md).
 
+The search worker retries failed processing after one, two, four, and eight seconds. It confirms each retry or final handoff to `search.events.dead` before acknowledging the original delivery. The current setup declares the search queues and includes bindings for future homepage and product-page workers.
+
 ## 4. Events
 
 The event envelope carries a stable `event_id`, `routing_key`, `occurred_at`, `schema_version`, and `payload`. The listing and category routing keys below are proposed names, as are the activity, cart, and search keys. Payloads identify the source record or entity so workers can read current data as needed.
 
 | Routing key | Published when | Key payload fields | Queues |
 | --- | --- | --- | --- |
-| `listing.created` | A listing is published. | Listing ID, source version | Homepage, Search, Product page |
-| `listing.updated` | A listing changes, including its brand, category assignment, or primary image. | Listing ID, source version | Homepage, Search, Product page |
-| `listing.withdrawn` | A listing is withdrawn. | Listing ID, source version | Homepage, Search, Product page |
-| `category.created` | An admin creates a category. Search updates category navigation and previews. | Category ID, source version | Homepage, Search, Product page |
-| `category.renamed` | An admin changes a category's name. The search worker refreshes text vectors for directly assigned listings. | Category ID, source version | Homepage, Search, Product page |
-| `category.moved` | An admin changes a category's parent. Search updates hierarchy and scope. Text embeddings depend on the assigned name, so unchanged text can reuse its vector. | Category ID, source version | Homepage, Search, Product page |
+| `listing.created` | A product is published. | `product_id`, `source_version` | Homepage, Search, Product page |
+| `listing.updated` | A product changes, including its brand, category assignment, or primary image. | `product_id`, `source_version` | Homepage, Search, Product page |
+| `listing.withdrawn` | A product is withdrawn. | `product_id`, `source_version` | Homepage, Search, Product page |
+| `category.created` | An admin creates a category. Search updates category navigation and previews. | `category_id`, `source_version` | Homepage, Search, Product page |
+| `category.renamed` | An admin changes a category's name. The search worker refreshes text vectors for directly assigned products. | `category_id`, `source_version` | Homepage, Search, Product page |
+| `category.moved` | An admin changes a category's parent. Search updates hierarchy and scope. Text embeddings depend on the assigned name, so unchanged text can reuse its vector. | `category_id`, `source_version` | Homepage, Search, Product page |
 | `product.viewed` | A product view is recorded. | Product ID and shopper ID or server-issued guest session ID | Homepage |
 | `cart.item_added` | A cart addition is recorded. | Shopper ID, product ID | Homepage |
 | `order.paid` | Successful checkout commits a shop order as `paid`. | Shop order ID | Homepage |

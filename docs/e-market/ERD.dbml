@@ -265,6 +265,8 @@ Table OUTBOX_EVENTS {
   payload jsonb
   occurred_at timestamptz
   published_at timestamptz [note: 'Nullable until confirmed and routed']
+  publish_attempts integer [not null, default: 0]
+  next_publish_at timestamptz [not null]
 }
 
 Table PROCESSED_EVENTS {
