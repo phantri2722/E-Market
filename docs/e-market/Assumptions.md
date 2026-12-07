@@ -27,6 +27,7 @@ An assumption is a condition the marketplace relies on about its users, business
 | ASM-21 | For the rebuild, personalization is always permitted. The marketplace can use signed-in shoppers' activity to personalize discovery, and shoppers do not need to manage a personalization setting. | B03, B04, B12, B13 |
 | ASM-22 | Every published product listing has a primary product image that the marketplace can use for visual similarity. | B14, S01 |
 | ASM-23 | V1 uses PostgreSQL for durable discovery data, including daily counts, order contributions, shopper profiles, product embeddings, and processed-event records. Any separate search index can be rebuilt from durable data. | B02, B03, B11–B14 |
+| ASM-24 | Shoppers use the marketplace interface and enter product search queries in English. Category names, demo shop names, product titles, and descriptions are displayed in English. Use official brand spellings and preserve product model identifiers. Display prices using English number formatting and the VND currency code. The text embedding model receives English queries and catalog text. | B02, B03, B05, B06, B12–B14 |
 
 ### V2 — Shopping assistant, reviews, and moderation
 
