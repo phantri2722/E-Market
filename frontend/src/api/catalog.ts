@@ -21,7 +21,7 @@ export type ProductDetail = Product & {
   image_urls: string[];
 };
 
-type ProductPage = { items: Product[]; next_offset: number | null };
+export type ProductPage = { items: Product[]; next_offset: number | null };
 
 export class CatalogRequestError extends Error {
   constructor(readonly status: number) {
@@ -29,7 +29,7 @@ export class CatalogRequestError extends Error {
   }
 }
 
-async function get<T>(path: string, signal: AbortSignal): Promise<T> {
+export async function getCatalogResponse<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(path, { signal });
   if (!response.ok) {
     throw new CatalogRequestError(response.status);
@@ -38,15 +38,15 @@ async function get<T>(path: string, signal: AbortSignal): Promise<T> {
 }
 
 export function fetchCategories(signal: AbortSignal) {
-  return get<{ items: Category[] }>("/api/categories", signal);
+  return getCatalogResponse<{ items: Category[] }>("/api/categories", signal);
 }
 
 export function fetchProducts(category: string | null, offset: number, signal: AbortSignal) {
   const params = new URLSearchParams({ offset: String(offset) });
   if (category !== null) params.set("category", category);
-  return get<ProductPage>(`/api/products?${params}`, signal);
+  return getCatalogResponse<ProductPage>(`/api/products?${params}`, signal);
 }
 
 export function fetchProduct(id: string, signal: AbortSignal) {
-  return get<ProductDetail>(`/api/products/${encodeURIComponent(id)}`, signal);
+  return getCatalogResponse<ProductDetail>(`/api/products/${encodeURIComponent(id)}`, signal);
 }
