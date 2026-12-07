@@ -12,6 +12,7 @@ services:
       - ./database/migrations/001_catalog.sql:/docker-entrypoint-initdb.d/001_catalog.sql:ro
       - ./database/migrations/002_search_documents.sql:/docker-entrypoint-initdb.d/002_search_documents.sql:ro
       - ./database/migrations/003_product_text_embeddings.sql:/docker-entrypoint-initdb.d/003_product_text_embeddings.sql:ro
+      - ./database/migrations/004_search_submissions.sql:/docker-entrypoint-initdb.d/004_search_submissions.sql:ro
       - ./database/seeds/demo_product_catalog.sql:/seeds/demo_product_catalog.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U emarket -d emarket"]

@@ -63,15 +63,16 @@ its data volume. It listens on `127.0.0.1:55432` with local development
 credentials `emarket` / `emarket_dev`. Set `EMARKET_DB_PORT` to change the
 Compose host port. For an existing empty PostgreSQL database, apply
 [`001_catalog.sql`](database/migrations/001_catalog.sql),
-[`002_search_documents.sql`](database/migrations/002_search_documents.sql), and
-[`003_product_text_embeddings.sql`](database/migrations/003_product_text_embeddings.sql)
+[`002_search_documents.sql`](database/migrations/002_search_documents.sql),
+[`003_product_text_embeddings.sql`](database/migrations/003_product_text_embeddings.sql), and
+[`004_search_submissions.sql`](database/migrations/004_search_submissions.sql)
 before running the seed. On an existing Compose volume, apply only the
-migrations that are missing. The following commands apply the keyword and
-embedding migrations respectively:
+migrations that are missing. These commands apply the three search migrations in order:
 
 ```sh
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/002_search_documents.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/003_product_text_embeddings.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/004_search_submissions.sql
 ```
 
 The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
@@ -98,6 +99,12 @@ results. Run the rebuild without `--embeddings` for a keyword-only refresh.
 After changing catalog text during this phase, rerun with `--embeddings` to
 update the affected vectors.
 
+The search bar shows product and category suggestions after a 250 ms pause.
+Enter and the Search button save submitted queries and their pending
+`search.submitted` outbox events in PostgreSQL. Preview links open the
+selected product or category directly. RabbitMQ publishing starts in the next
+search milestone.
+
 ## Verify the buyer catalog and search
 
 Create and seed a separate test database once:
@@ -107,6 +114,7 @@ docker compose exec -T postgres createdb -U emarket emarket_catalog_test
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/001_catalog.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/002_search_documents.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/003_product_text_embeddings.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/004_search_submissions.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/demo_product_catalog.sql
 ```
 
