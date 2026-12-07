@@ -23,8 +23,27 @@ npm --prefix frontend run dev
 
 Open http://127.0.0.1:5173. Vite forwards `/api` requests to the public API
 on port 8000. The internal search process exposes `/health` on port 8001.
-Both health endpoints check process availability. The catalog, search
-queries, database migrations, and RabbitMQ workers are pending.
+Both health endpoints check process availability. Catalog endpoints,
+search queries, and RabbitMQ workers are pending.
+
+## Local catalog database
+
+Start Docker Desktop, then run these commands from the repository root:
+
+```sh
+docker compose up -d --wait postgres
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /seeds/demo_product_catalog.sql
+```
+
+Compose initializes the `emarket` PostgreSQL database on the first start of
+its data volume. It listens on `127.0.0.1:55432` with local development
+credentials `emarket` / `emarket_dev`. Set `EMARKET_DB_PORT` to change the
+Compose host port. For an existing empty PostgreSQL database, apply
+[`001_catalog.sql`](database/migrations/001_catalog.sql) before running the seed.
+
+The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
+3,000 products. You can rerun it without duplicating products or resetting
+their prices, stock, or status.
 
 ## Repository layout
 
@@ -33,8 +52,5 @@ queries, database migrations, and RabbitMQ workers are pending.
 - `backend/commerce/` owns accounts, catalog, orders, and reviews.
 - `backend/discovery/` contains the search, homepage, similar-product, and shopping assistant modules.
 - `backend/messaging/` is where event definitions and the outbox relay belong.
-- `database/migrations/` and `database/seeds/` are reserved for the new schema and seed import.
+- `database/migrations/` contains schema migrations, and `database/seeds/` contains the catalog SQL seed.
 - `tests/` is for repository tests, and `docs/` holds system requirements and database designs.
-
-The [3,000-product snapshot](008_amazon_demo_product_catalog.sql) is the
-source for the new seed import. Its SQL targets an earlier schema.

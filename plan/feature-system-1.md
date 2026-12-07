@@ -91,7 +91,7 @@ E-Market starts from the existing React and FastAPI scaffold. The first delivera
 ## 5. Files
 
 - **FILE-001**: `backend/`, `frontend/`, and `database/` are the implementation areas for the existing scaffold.
-- **FILE-002**: `database/seeds/008_amazon_demo_product_catalog.sql` is the source catalog data for the new import.
+- **FILE-002**: `database/seeds/demo_product_catalog.sql` loads the supplied product catalog.
 
 ## 6. Testing
 
@@ -100,7 +100,7 @@ E-Market starts from the existing React and FastAPI scaffold. The first delivera
 
 ## 7. Risks & Assumptions
 
-- **RISK-001**: The seed SQL expects an older schema. The new import must map the embedded data into the fresh schema.
+- **RISK-001**: The catalog seed depends on the catalog migration. Apply the migration before importing.
 - **RISK-002**: Discovery updates may lag. Product eligibility and checkout must use current commerce data, and the pipeline must be replayable.
 - **ASSUMPTION-001**: The roadmap shows build order and exit criteria. Module implementation plans will be written separately as work reaches them.
 
