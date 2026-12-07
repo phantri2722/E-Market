@@ -3,7 +3,7 @@ info:
   title: E-Market API
   version: 0.1.0
 paths:
-  /api/categories:
+  /api/v1/categories:
     get:
       tags:
       - Catalog
@@ -29,7 +29,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
-  /api/products:
+  /api/v1/products:
     get:
       tags:
       - Catalog
@@ -97,7 +97,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/products/{product_id}:
+  /api/v1/products/{product_id}:
     get:
       tags:
       - Catalog

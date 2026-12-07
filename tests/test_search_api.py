@@ -63,7 +63,7 @@ def test_seeded_search_applies_combined_filters_and_opens_product(search):
     assert response.status_code == 200, response.text
     assert response.headers["Cache-Control"] == "no-store"
     assert str(product.id) in {item["id"] for item in response.json()["items"]}
-    assert client.get(f"/api/products/{product.id}").status_code == 200
+    assert client.get(f"/api/v1/products/{product.id}").status_code == 200
     response = client.get("/api/search", params={**params, "province_code": "79"})
     assert response.json() == {"items": [], "next_offset": None}
     response = client.get("/api/search", params={**params, "province_code": " 01"})

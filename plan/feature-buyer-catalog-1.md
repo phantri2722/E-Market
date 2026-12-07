@@ -32,9 +32,9 @@ Responses use snake_case JSON keys. Successful catalog responses include `Cache-
 
 | Method and path | Request and behavior | Success shape |
 | --- | --- | --- |
-| `GET /api/categories` | Public. Return category nodes, ordered by name then slug, for the client to assemble using `parent_slug`. A root has a null parent slug. | `{ "items": [Category] }` |
-| `GET /api/products` | Public. Optional exact `category` slug, including all descendants. A well-formed unknown slug returns 404. Use `limit` from 1 to 60, default 24, and `offset` from 0 to 9,007,199,254,740,991, default 0. Order by product ID ascending. A known category or valid offset with no matching products returns an empty page. | `{ "items": [ProductSummary], "next_offset": number or null }` |
-| `GET /api/products/{product_id}` | Public. Read one active product by its positive int64 ID. Return 404 for unknown, draft, or withdrawn products. | `ProductDetail` |
+| `GET /api/v1/categories` | Public. Return category nodes, ordered by name then slug, for the client to assemble using `parent_slug`. A root has a null parent slug. | `{ "items": [Category] }` |
+| `GET /api/v1/products` | Public. Optional exact `category` slug, including all descendants. A well-formed unknown slug returns 404. Use `limit` from 1 to 60, default 24, and `offset` from 0 to 9,007,199,254,740,991, default 0. Order by product ID ascending. A known category or valid offset with no matching products returns an empty page. | `{ "items": [ProductSummary], "next_offset": number or null }` |
+| `GET /api/v1/products/{product_id}` | Public. Read one active product by its positive int64 ID. Return 404 for unknown, draft, or withdrawn products. | `ProductDetail` |
 
 | Shape | Fields |
 | --- | --- |
