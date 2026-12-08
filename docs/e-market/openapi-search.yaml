@@ -17,6 +17,22 @@ paths:
                   type: string
                 type: object
                 title: Response Health Internal V1 Health Get
+  /internal/v1/metrics:
+    get:
+      summary: Metrics
+      description: 'Query-encoder counters since start: semantic fallbacks mean a
+        search used keyword ranking only.'
+      operationId: metrics_internal_v1_metrics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: integer
+                type: object
+                title: Response Metrics Internal V1 Metrics Get
   /internal/v1/embeddings/query:
     post:
       summary: Embed Search Query

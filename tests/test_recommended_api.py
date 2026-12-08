@@ -33,8 +33,8 @@ def test_search_submission_attribution_and_replay(checkout_db):
         assert invalid.status_code == 422 and "private words" not in invalid.text
         assert client.post(path, json=body | {"submission_id": str(uuid4())}).status_code == 204
         spec = client.get("/openapi.json").json()["paths"]
-        assert spec[path]["post"]["security"] == [{"BuyerAccessToken": []}, {}]
-        assert spec["/api/v1/recommended"]["get"]["security"] == [{"BuyerAccessToken": []}]
+        assert spec[path]["post"]["security"] == [{"AccessToken": []}, {}]
+        assert spec["/api/v1/recommended"]["get"]["security"] == [{"AccessToken": []}]
     with sessions() as session:
         submissions = session.scalars(select(SearchSubmission).order_by(SearchSubmission.occurred_at)).all()
         assert [(row.query, row.shopper_id) for row in submissions] == [("boots", buyer), ("boots", None)]

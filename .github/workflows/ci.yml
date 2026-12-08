@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: emarket_catalog_test
+          POSTGRES_USER: emarket
+          POSTGRES_PASSWORD: emarket_dev
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U emarket -d emarket_catalog_test"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+      rabbitmq:
+        image: rabbitmq:4.2-management
+        env:
+          RABBITMQ_DEFAULT_USER: emarket
+          RABBITMQ_DEFAULT_PASS: emarket_dev
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://emarket:emarket_dev@127.0.0.1:5432/emarket_catalog_test
+      TEST_AMQP_URL: amqp://emarket:emarket_dev@127.0.0.1:5672/emarket_test
+      EMARKET_JWT_SIGNING_KEY: ci-only-signing-key-not-a-secret-0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Apply migrations and the demo catalog seed
+        env:
+          PGPASSWORD: emarket_dev
+        run: |
+          for file in database/migrations/*.sql database/seeds/demo_product_catalog.sql; do
+            psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U emarket -d emarket_catalog_test -f "$file"
+          done
+      - name: Create the isolated RabbitMQ virtual host
+        run: |
+          docker exec ${{ job.services.rabbitmq.id }} rabbitmqctl add_vhost emarket_test
+          docker exec ${{ job.services.rabbitmq.id }} rabbitmqctl set_permissions -p emarket_test emarket ".*" ".*" ".*"
+      - name: Tests with coverage
+        run: uv run --locked --with pytest-cov python -m pytest tests --cov=backend --cov-report=term --junitxml=pytest-junit.xml
+      - name: OpenAPI specification is up to date
+        run: uv run --locked python -m scripts.export_openapi --check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pytest-report
+          path: pytest-junit.xml
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build

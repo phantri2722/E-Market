@@ -4,12 +4,12 @@ import { canCheckout, fetchBuyerCart, type Cart } from "../api/cart";
 import { checkoutConflict, checkoutStorageKey, confirmCheckout, fetchCheckoutReceipt, type CheckoutConfirmation,
   type CheckoutReceipt as Receipt } from "../api/checkout";
 import type { AccountState } from "./BuyerAccount";
-import { formatPrice } from "./catalogDisplay";
+import { PageTitle, formatPrice } from "./catalogDisplay";
 
 export function BuyerCheckout({ account, checkoutId }: { account: AccountState; checkoutId?: string }) {
   return (
     <>
-      <h1>{checkoutId ? "Checkout receipt" : "Review your checkout"}</h1>
+      <PageTitle icon={checkoutId ? "check" : "shield"} title={checkoutId ? "Checkout receipt" : "Review your checkout"} subtitle={checkoutId ? undefined : "One simulated payment, split into one order per shop."} />
       {account.status === "loading" && <p role="status">Loading your session...</p>}
       {account.status === "guest" && <p><a href="/sign-in">Sign in</a> to continue.</p>}
       {account.status === "error" && <p role="alert">Your session could not load. Reload the page to try again.</p>}

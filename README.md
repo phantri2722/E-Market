@@ -1,6 +1,41 @@
 # E-Market
 A multi-shop marketplace built with React, FastAPI, PostgreSQL, and RabbitMQ.
 
+Buyers browse, search, chat with a shopping assistant, check out across shops, and review delivered
+items. Sellers manage listings and fulfill orders in the seller center. Admins manage categories,
+staff, shops, and moderation in the admin console.
+
+| Document | Purpose |
+| --- | --- |
+| [API quickstart and integration guide](docs/course/04-API-Guide.md) | Authentication, conventions, examples, integration workflow |
+| [OpenAPI 1.3.0](docs/e-market/openapi.yaml) | Contract; Swagger UI at `http://127.0.0.1:8000/docs` |
+| [Postman collection](docs/postman/E-Market.postman_collection.json) | End-to-end flow and security checks (newman) |
+| [Course deliverables](docs/course/README.md) | Brief, architecture, patterns, tests, performance, security, lifecycle, final report |
+| [CHANGELOG](CHANGELOG.md) | Release history and deprecations |
+
+## Quick demo
+
+With Docker running and dependencies installed (next section), this restores a known demo state:
+schema, 3,000 products, and demo accounts for every role.
+
+```sh
+docker compose up -d --wait postgres rabbitmq
+cp .env.example .env    # then set EMARKET_JWT_SIGNING_KEY (see below)
+uv run --locked --env-file .env python -m scripts.reset_demo --yes
+uv run --locked --env-file .env python -m scripts.rebuild_search_index --embeddings
+```
+
+`reset_demo` refuses databases other than `emarket`, `*_demo`, and `*_test`. Demo accounts use the
+password in `EMARKET_DEMO_PASSWORD` (default `emarket-demo-2026`, local use only):
+
+| Role | Email | Opens |
+| --- | --- | --- |
+| Admin | `admin@example.com` | `/admin` |
+| Buyer | `buyer@example.com`, `buyer2@example.com` | storefront |
+| Seller | `demo.catalog.<shop-slug>@example.invalid`, e.g. `demo.catalog.dien-tu@example.invalid` | `/seller` |
+
+To refresh only the accounts on an existing database, run `python -m scripts.seed_demo_accounts`.
+
 ## Local development
 
 Install [uv](https://docs.astral.sh/uv/), Python 3.12 or newer, and Node.js
@@ -207,6 +242,69 @@ without an outbox event, rerun the backfill command. Use `--retry-failed` after
 resolving a media or connectivity failure. The worker logs pending and failed
 image jobs and the ready and dead-letter queue depths.
 
+## Seller center
+
+Sign in as a seller to open `/seller`. Pick a shop (sellers see only the shops an admin added them to).
+**Orders** lists shop orders by status; open a paid order and select **Mark as dispatched**, then
+**Mark as delivered**. Repeating a step is harmless. **Listings** creates, edits, and withdraws
+products. Edits send the listing's `ETag` in `If-Match`; if someone else changed it meanwhile the page
+reloads the latest version instead of overwriting it. A listing withdrawn by an admin stays locked until
+an admin lifts the moderation hold. Listing changes reach search and discovery through the outbox.
+
+```powershell
+uv run --locked python -m pytest tests/test_seller_center.py
+```
+
+## Reviews and moderation
+
+After the seller records delivery, the buyer opens the order and rates each item (1–5 stars, optional
+text), and can edit or remove the review later. Product pages show the average, the star distribution,
+and published reviews with the author shortened to first name and last initial. Signed-in buyers can
+report a review or a listing. Search accepts a minimum rating; unrated products are excluded when a
+minimum is set.
+
+## Admin console
+
+Create the first admin from a terminal; the password is read from `EMARKET_STAFF_PASSWORD` or prompted
+without echo:
+
+```powershell
+uv run --locked --env-file .env python -m scripts.create_staff_account --role admin --email admin@example.com --name "Marketplace Admin"
+uv run --locked --env-file .env python -m scripts.create_staff_account --role seller --email seller@example.com --name "Shop Owner" --shop demo-dien-tu
+```
+
+Admins open `/admin` for system status (outbox backlog, open reports, per-route request counts, error
+counts, and latency), `/admin/categories` to create, rename, or move categories (cycles are rejected),
+`/admin/users` to create seller and admin accounts, `/admin/shops` to create shops and manage members,
+and `/admin/reports` to retain or remove reported reviews and retain or withdraw reported listings.
+Admin and seller changes are written to the `audit_events` table.
+
+```powershell
+uv run --locked python -m pytest tests/test_admin_console.py tests/test_reviews_and_moderation.py
+```
+
+## Shopping assistant
+
+Open `/assistant` and describe a need and budget in Vietnamese or English, such as
+`Tôi cần tai nghe bluetooth dưới 500k`. The assistant asks a clarifying question when a budget could be
+per item or a total, searches with the same hybrid ranking as the search page, keeps only active,
+in-stock listings within the per-item budget, and explains each suggestion with listing facts. It says
+so when no listing confirms a requested feature. Conversations are not stored on the server.
+
+The built-in rule interpreter needs no external service. To use Claude for interpreting messages instead,
+install the `anthropic` package in the environment and set `EMARKET_ASSISTANT_PROVIDER=anthropic` and
+`ANTHROPIC_API_KEY` (optionally `EMARKET_ASSISTANT_MODEL`); any failure falls back to the rules.
+
+```powershell
+uv run --locked python -m pytest tests/test_shopping_assistant.py
+```
+
+## API versions
+
+`/api/v2/products` returns a structured price, availability, rating, cursor paging (`after`), and a
+`fields` mask. The v1 catalog reads still work but send `Deprecation`, `Sunset` (30 June 2027), and a
+`successor-version` link. See the [lifecycle plan](docs/course/08-API-Lifecycle.md).
+
 ## Local catalog database
 
 Start Docker Desktop, then run these commands from the repository root:
@@ -228,8 +326,9 @@ Compose host port. For an existing empty PostgreSQL database, apply
 [`006_cart_items.sql`](database/migrations/006_cart_items.sql),
 [`007_checkout.sql`](database/migrations/007_checkout.sql),
 [`008_popularity.sql`](database/migrations/008_popularity.sql),
-[`009_recommended.sql`](database/migrations/009_recommended.sql), and
-[`010_similar_products.sql`](database/migrations/010_similar_products.sql)
+[`009_recommended.sql`](database/migrations/009_recommended.sql),
+[`010_similar_products.sql`](database/migrations/010_similar_products.sql), and
+[`011_marketplace_operations.sql`](database/migrations/011_marketplace_operations.sql)
 before running the seed. On an existing Compose volume, apply only the
 migrations that are missing, in the order shown below:
 
@@ -243,7 +342,12 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/008_popularity.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/009_recommended.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/010_similar_products.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/011_marketplace_operations.sql
 ```
+
+Compose mounts migration files when the container is created. If `011_marketplace_operations.sql` is
+missing inside an older container, run `docker compose up -d --force-recreate postgres` first (the data
+volume is kept).
 
 The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
 3,000 products. You can rerun it without duplicating products or resetting
@@ -300,6 +404,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/008_popularity.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/009_recommended.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/010_similar_products.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/011_marketplace_operations.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/demo_product_catalog.sql
 ```
 
@@ -318,6 +423,40 @@ $env:TEST_AMQP_URL = 'amqp://emarket:emarket_dev@127.0.0.1:5672/emarket_test'
 uv run --locked python -m pytest tests
 npm.cmd --prefix frontend run build
 ```
+
+Measure coverage with the same environment:
+
+```sh
+uv run --locked --with pytest-cov python -m pytest tests --cov=backend --cov-report=term
+```
+
+GitHub Actions ([ci.yml](.github/workflows/ci.yml)) runs the same steps on every push and pull request
+with PostgreSQL and RabbitMQ service containers, checks that the OpenAPI files match the code, and
+builds the frontend.
+
+## API, end-to-end, and load tests
+
+With the stack running on a freshly reset demo database, run the Postman collection (67 requests,
+131 assertions: discovery, accounts, seller listings with ETag, checkout idempotency, fulfillment,
+reviews, moderation, admin, and security checks). Each run creates its own listing and category.
+The listing is withdrawn at the end, but the API has no way to delete a category, so each run leaves
+a top-level category named `Postman renamed <runId>` in the storefront. Run `scripts.reset_demo`
+afterwards to restore a clean demo before showing the site.
+
+```sh
+npx newman run docs/postman/E-Market.postman_collection.json -e docs/postman/E-Market.local.postman_environment.json
+```
+
+The [Locust load test](perf/locustfile.py) simulates anonymous shoppers and signed-in buyers:
+
+```sh
+locust -f perf/locustfile.py --host http://127.0.0.1:8000 --headless -u 50 -r 10 -t 3m --csv load
+```
+
+Results and the analysis are in the [performance report](docs/course/06-Performance-Report.md). The
+search service exposes query-encoder counters at `http://127.0.0.1:8001/internal/v1/metrics`
+(`semantic_fallbacks` counts searches served by keyword ranking only). Repeated queries reuse a cached
+vector; set `EMARKET_QUERY_CACHE_SIZE=0` to disable the cache.
 
 After changing an API contract, update and verify the
 [public OpenAPI specification](docs/e-market/openapi.yaml) and the
@@ -344,10 +483,12 @@ a grade before it computes scores. See the [Phase 5 relevance report](docs/e-mar
 
 ## Repository layout
 
-- `frontend/src/` contains buyer, seller, and admin screens and the public API client.
-- `backend/app/` exposes the public FastAPI interface.
-- `backend/commerce/` owns accounts, catalog, orders, and reviews.
+- `frontend/src/` contains buyer (`buyer/`), seller (`seller/`), and admin (`admin/`) screens and the API clients (`api/`).
+- `backend/app/` exposes the public FastAPI interface, the error contract, rate limiting, and observability middleware.
+- `backend/commerce/` owns accounts, catalog (v1 and v2), cart, orders, sellers, reviews, admin, and the audit log.
 - `backend/discovery/` contains the search, homepage, similar-product, and shopping assistant modules.
 - `backend/messaging/` is where event definitions and the outbox relay belong.
 - `database/migrations/` contains schema migrations, and `database/seeds/` contains the catalog SQL seed.
-- `tests/` is for repository tests, and `docs/` holds system requirements and database designs.
+- `scripts/` holds operator commands: demo reset, demo accounts, staff accounts, index rebuilds, evaluation.
+- `perf/` holds the Locust load test, and `docs/postman/` the Postman collection and environment.
+- `tests/` is for repository tests, and `docs/` holds system requirements, database designs, and course deliverables.

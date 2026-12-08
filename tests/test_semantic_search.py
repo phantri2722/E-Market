@@ -161,3 +161,29 @@ def test_backfill_skips_current_vectors_and_excludes_stale_input(catalog):
     assert snapshot.semantic_ids == (product_ids[1],)
     assert snapshot.keyword.rank(title, {product_ids[0]}) == [product_ids[0]]
     assert backfill_embeddings(sessions, fake) == 0
+
+
+def test_query_vectors_are_cached_and_counted():
+    fake = FakeEncoder()
+    snapshot = SearchSnapshot(BM25Index([(1, "hat"), (2, "shoe")]), (1, 2), np.stack([axis(0), axis(1)]))
+    encoder = BoundedQueryEncoder(lambda: fake, timeout=1, cache_size=1)
+    try:
+        encoder.warm().result(timeout=1)
+        first = snapshot.rank("hat", {1, 2}, encoder)
+        assert snapshot.rank("hat", {1, 2}, encoder) == first
+        assert fake.batches == [["hat"]]
+        snapshot.rank("shoe", {1, 2}, encoder)
+        snapshot.rank("hat", {1, 2}, encoder)
+        assert fake.batches == [["hat"], ["shoe"], ["hat"]]
+        assert encoder.stats() == {"queries": 4, "cache_hits": 1, "semantic_fallbacks": 0, "cache_entries": 1,
+                                   "cache_size": 1}
+    finally:
+        encoder.close()
+    disabled = BoundedQueryEncoder(lambda: fake, timeout=1, cache_size=0)
+    try:
+        disabled.warm().result(timeout=1)
+        disabled.embed("hat")
+        disabled.embed("hat")
+        assert disabled.stats()["cache_hits"] == 0
+    finally:
+        disabled.close()

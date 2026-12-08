@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy import BigInteger, ForeignKey, Identity, Integer, SmallInteger, Text
+from datetime import datetime
+
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, Integer, SmallInteger, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.database import Base
@@ -13,6 +15,13 @@ class Shop(Base):
     slug: Mapped[str] = mapped_column(Text, unique=True)
     name: Mapped[str] = mapped_column(Text)
     province_code: Mapped[str] = mapped_column(Text)
+
+
+class ShopMember(Base):
+    __tablename__ = "shop_members"
+
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
 
 
 class Category(Base):
@@ -41,6 +50,7 @@ class Product(Base):
     source: Mapped[str | None] = mapped_column(Text)
     source_product_id: Mapped[str | None] = mapped_column(Text)
     version: Mapped[int] = mapped_column(BigInteger, server_default="1")
+    moderated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     shop: Mapped[Shop] = relationship()
     category: Mapped[Category] = relationship()

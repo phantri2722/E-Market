@@ -46,6 +46,9 @@ class ProductDetail(ProductSummary):
     description: str
     category_name: str
     image_urls: list[str]
+    rating_average: str | None = Field(default=None, description="Mean of published ratings, two decimals; "
+                                       "null when the product has no published rating.", examples=["4.50"])
+    rating_count: int = 0
 
 
 class CatalogError(BaseModel):

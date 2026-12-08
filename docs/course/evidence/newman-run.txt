@@ -1,0 +1,364 @@
+newman
+
+E-Market API v1.3 – end-to-end
+
+❏ 01 Public discovery
+↳ Liveness
+  GET http://127.0.0.1:8000/api/v1/health [200 OK, 343B, 54ms]
+  ✓  status is 200
+  ✓  has request id
+
+↳ Readiness (database)
+  GET http://127.0.0.1:8000/api/v1/health/ready [200 OK, 386B, 12ms]
+  ✓  status is 200
+  ✓  ready
+
+↳ Category tree
+  GET http://127.0.0.1:8000/api/v1/categories [200 OK, 1.68kB, 11ms]
+  ✓  status is 200
+  ✓  has categories
+
+↳ v1 product list (deprecated)
+  GET http://127.0.0.1:8000/api/v1/products?limit=3 [200 OK, 1.5kB, 14ms]
+  ✓  status is 200
+  ✓  Deprecation header
+  ✓  Sunset header
+  ✓  successor link
+
+↳ v2 product list with field mask
+  GET http://127.0.0.1:8000/api/v2/products?limit=3&fields=name,price [200 OK, 781B, 12ms]
+  ✓  status is 200
+  ✓  masked fields only
+  ✓  money object
+  ✓  no deprecation on v2
+
+↳ v2 next page by cursor
+  GET http://127.0.0.1:8000/api/v2/products?limit=3&after=cDoz [200 OK, 1.56kB, 13ms]
+  ✓  status is 200
+  ✓  page has data
+
+↳ v2 invalid field mask
+  GET http://127.0.0.1:8000/api/v2/products?fields=name,secret [400 Bad Request, 463B, 8ms]
+  ✓  status is 400
+
+↳ Search (keyword + semantic)
+  GET http://127.0.0.1:8000/api/v1/search?q=tai%20nghe%20bluetooth [200 OK, 10.06kB, 2.2s]
+  ✓  status is 200
+  ✓  results
+
+↳ Search with filters
+  GET http://127.0.0.1:8000/api/v1/search?q=ao&max_price_vnd=500000&min_rating=4 [200 OK, 384B, 72ms]
+  ✓  status is 200
+  ✓  price cap respected
+
+↳ Search previews
+  GET http://127.0.0.1:8000/api/v1/search/previews?q=gi [200 OK, 2.23kB, 98ms]
+  ✓  status is 200
+
+↳ Popular products
+  GET http://127.0.0.1:8000/api/v1/popular [200 OK, 7.85kB, 32ms]
+  ✓  status is 200
+
+↳ Shopping assistant
+  POST http://127.0.0.1:8000/api/v1/assistant/replies [200 OK, 3.71kB, 135ms]
+  ✓  status is 200
+  ✓  budget parsed
+  ✓  suggestions within budget
+  ✓  grounded reasons
+
+↳ Assistant asks to clarify a total budget
+  POST http://127.0.0.1:8000/api/v1/assistant/replies [200 OK, 559B, 11ms]
+  ✓  status is 200
+  ✓  needs clarification
+
+❏ 02 Authentication
+↳ Wrong password is rejected
+  POST http://127.0.0.1:8000/api/v1/auth/sessions [401 Unauthorized, 432B, 86ms]
+  ✓  status is 401
+
+↳ Sign in admin
+  POST http://127.0.0.1:8000/api/v1/auth/sessions [201 Created, 910B, 157ms]
+  ✓  status is 201
+  ✓  returns a bearer token
+  ✓  role is admin
+
+↳ Sign in seller
+  POST http://127.0.0.1:8000/api/v1/auth/sessions [201 Created, 941B, 101ms]
+  ✓  status is 201
+  ✓  returns a bearer token
+  ✓  role is seller
+
+↳ Sign in buyer
+  POST http://127.0.0.1:8000/api/v1/auth/sessions [201 Created, 910B, 82ms]
+  ✓  status is 201
+  ✓  returns a bearer token
+  ✓  role is buyer
+
+↳ Sign in second buyer
+  POST http://127.0.0.1:8000/api/v1/auth/sessions [201 Created, 913B, 71ms]
+  ✓  status is 201
+  ✓  returns a bearer token
+  ✓  role is buyer
+
+↳ Current user (buyer)
+  GET http://127.0.0.1:8000/api/v1/users/me [200 OK, 454B, 14ms]
+  ✓  status is 200
+  ✓  email matches
+  ✓  no-store cache
+
+❏ 03 Seller listings
+↳ My shops
+  GET http://127.0.0.1:8000/api/v1/users/me/shops [200 OK, 449B, 11ms]
+  ✓  status is 200
+  ✓  member of a shop
+
+↳ Create listing
+  POST http://127.0.0.1:8000/api/v1/shops/1/products [201 Created, 727B, 42ms]
+  ✓  status is 201
+  ✓  Location header
+  ✓  ETag is the version
+
+↳ Read listing with ETag
+  GET http://127.0.0.1:8000/api/v1/shops/1/products/3002 [200 OK, 681B, 16ms]
+  ✓  status is 200
+  ✓  ETag present
+
+↳ Update price (JSON Merge Patch + If-Match)
+  PATCH http://127.0.0.1:8000/api/v1/shops/1/products/3002 [200 OK, 681B, 33ms]
+  ✓  status is 200
+  ✓  price changed
+  ✓  new ETag
+
+↳ Stale If-Match is rejected (412)
+  PATCH http://127.0.0.1:8000/api/v1/shops/1/products/3002 [412 Precondition Failed, 467B, 12ms]
+  ✓  status is 412
+  ✓  error code
+
+↳ Listing is public in the catalog
+  GET http://127.0.0.1:8000/api/v1/products/3002 [200 OK, 969B, 11ms]
+  ✓  status is 200
+  ✓  current price
+
+❏ 04 Buyer purchase
+↳ Add listing to cart
+  POST http://127.0.0.1:8000/api/v1/cart/items [200 OK, 732B, 24ms]
+  ✓  status is 200
+
+↳ Read cart
+  GET http://127.0.0.1:8000/api/v1/cart [200 OK, 732B, 15ms]
+  ✓  status is 200
+  ✓  contains listing
+
+↳ Confirm checkout (idempotency key)
+  POST http://127.0.0.1:8000/api/v1/checkouts [201 Created, 750B, 35ms]
+  ✓  status is 201
+  ✓  one shop order
+
+↳ Retry with the same key returns the original receipt
+  POST http://127.0.0.1:8000/api/v1/checkouts [200 OK, 745B, 19ms]
+  ✓  status is 200
+  ✓  same checkout
+
+↳ Order history
+  GET http://127.0.0.1:8000/api/v1/orders [200 OK, 836B, 13ms]
+  ✓  status is 200
+  ✓  new order listed
+
+↳ Review before delivery is refused
+  POST http://127.0.0.1:8000/api/v1/reviews [409 Conflict, 454B, 12ms]
+  ✓  status is 409
+  ✓  error code
+
+❏ 05 Seller fulfilment
+↳ Paid orders for the shop
+  GET http://127.0.0.1:8000/api/v1/shops/1/orders?status=paid [200 OK, 548B, 16ms]
+  ✓  status is 200
+  ✓  order waiting for dispatch
+
+↳ Dispatch (custom method)
+  POST http://127.0.0.1:8000/api/v1/shops/1/orders/2/dispatch [200 OK, 747B, 27ms]
+  ✓  status is 200
+  ✓  shipping
+
+↳ Dispatch again is idempotent
+  POST http://127.0.0.1:8000/api/v1/shops/1/orders/2/dispatch [200 OK, 747B, 22ms]
+  ✓  status is 200
+  ✓  still shipping
+
+↳ Buyer can no longer cancel
+  POST http://127.0.0.1:8000/api/v1/orders/2/cancel [409 Conflict, 441B, 15ms]
+  ✓  status is 409
+
+↳ Deliver (custom method)
+  POST http://127.0.0.1:8000/api/v1/shops/1/orders/2/deliver [200 OK, 773B, 43ms]
+  ✓  status is 200
+  ✓  completed
+  ✓  delivered timestamp
+
+❏ 06 Reviews and reports
+↳ Post a review
+  POST http://127.0.0.1:8000/api/v1/reviews [201 Created, 586B, 16ms]
+  ✓  status is 201
+
+↳ Second review for the same item is refused
+  POST http://127.0.0.1:8000/api/v1/reviews [409 Conflict, 462B, 15ms]
+  ✓  status is 409
+  ✓  error code
+
+↳ Edit the review
+  PATCH http://127.0.0.1:8000/api/v1/reviews/3 [200 OK, 552B, 17ms]
+  ✓  status is 200
+  ✓  rating updated
+
+↳ Public reviews and rating summary
+  GET http://127.0.0.1:8000/api/v1/products/3002/reviews [200 OK, 618B, 15ms]
+  ✓  status is 200
+  ✓  one review
+  ✓  average
+  ✓  author name is masked
+
+↳ Product detail shows the rating
+  GET http://127.0.0.1:8000/api/v1/products/3002 [200 OK, 971B, 14ms]
+  ✓  status is 200
+  ✓  rating count
+
+↳ Another buyer reports the review
+  POST http://127.0.0.1:8000/api/v1/reviews/3/reports [201 Created, 427B, 17ms]
+  ✓  status is 201
+  ✓  open
+
+↳ Duplicate report is refused
+  POST http://127.0.0.1:8000/api/v1/reviews/3/reports [409 Conflict, 431B, 16ms]
+  ✓  status is 409
+
+↳ Another buyer reports the listing
+  POST http://127.0.0.1:8000/api/v1/products/3002/reports [201 Created, 427B, 15ms]
+  ✓  status is 201
+
+❏ 07 Admin console
+↳ System status
+  GET http://127.0.0.1:8000/api/v1/admin/system/status [200 OK, 6.38kB, 15ms]
+  ✓  status is 200
+  ✓  database ok
+  ✓  open reports counted
+
+↳ Open review reports
+  GET http://127.0.0.1:8000/api/v1/admin/review-reports?status=open [200 OK, 697B, 14ms]
+  ✓  status is 200
+  ✓  report is queued
+
+↳ Retain the review
+  POST http://127.0.0.1:8000/api/v1/admin/review-reports/3/resolve [200 OK, 685B, 19ms]
+  ✓  status is 200
+  ✓  retained
+
+↳ Resolving twice is refused
+  POST http://127.0.0.1:8000/api/v1/admin/review-reports/3/resolve [409 Conflict, 450B, 11ms]
+  ✓  status is 409
+
+↳ Open listing reports
+  GET http://127.0.0.1:8000/api/v1/admin/product-reports?status=open [200 OK, 687B, 13ms]
+  ✓  status is 200
+  ✓  report is queued
+
+↳ Withdraw the listing
+  POST http://127.0.0.1:8000/api/v1/admin/product-reports/2/resolve [200 OK, 679B, 24ms]
+  ✓  status is 200
+  ✓  withdrawn
+
+↳ Seller cannot republish a moderated listing
+  PATCH http://127.0.0.1:8000/api/v1/shops/1/products/3002 [409 Conflict, 469B, 16ms]
+  ✓  status is 409
+  ✓  error code
+
+↳ Lift moderation
+  POST http://127.0.0.1:8000/api/v1/admin/products/3002/lift-moderation [204 No Content, 309B, 15ms]
+  ✓  status is 204
+
+↳ Create category
+  POST http://127.0.0.1:8000/api/v1/admin/categories [201 Created, 508B, 15ms]
+  ✓  status is 201
+
+↳ Rename category
+  PATCH http://127.0.0.1:8000/api/v1/admin/categories/18 [200 OK, 472B, 17ms]
+  ✓  status is 200
+  ✓  renamed
+
+↳ Sellers
+  GET http://127.0.0.1:8000/api/v1/admin/users?role=seller&limit=10 [200 OK, 941B, 9ms]
+  ✓  status is 200
+  ✓  only sellers
+
+↳ Shops
+  GET http://127.0.0.1:8000/api/v1/admin/shops [200 OK, 874B, 11ms]
+  ✓  status is 200
+
+❏ 08 Security checks
+↳ No token: 401
+  GET http://127.0.0.1:8000/api/v1/admin/categories [401 Unauthorized, 421B, 5ms]
+  ✓  status is 401
+  ✓  JSON error
+
+↳ Buyer on admin API: 403
+  GET http://127.0.0.1:8000/api/v1/admin/categories [403 Forbidden, 394B, 9ms]
+  ✓  status is 403
+
+↳ Buyer on seller API: 403
+  GET http://127.0.0.1:8000/api/v1/users/me/shops [403 Forbidden, 395B, 7ms]
+  ✓  status is 403
+
+↳ Seller on another shop: 403
+  GET http://127.0.0.1:8000/api/v1/shops/2/orders [403 Forbidden, 400B, 10ms]
+  ✓  status is 403
+
+↳ Another buyer's order: 404
+  GET http://127.0.0.1:8000/api/v1/orders/2 [404 Not Found, 388B, 11ms]
+  ✓  status is 404
+
+↳ Mutation without storefront Origin: 403
+  POST http://127.0.0.1:8000/api/v1/cart/items [403 Forbidden, 402B, 2ms]
+  ✓  status is 403
+
+↳ Invalid body: 422
+  POST http://127.0.0.1:8000/api/v1/checkouts [422 Unprocessable Entity, 662B, 17ms]
+  ✓  status is 422
+
+↳ Tampered token: 401
+  GET http://127.0.0.1:8000/api/v1/users/me [401 Unauthorized, 421B, 5ms]
+  ✓  status is 401
+
+↳ Security headers
+  GET http://127.0.0.1:8000/api/v1/categories [200 OK, 1.76kB, 9ms]
+  ✓  nosniff
+  ✓  frame deny
+  ✓  CSP
+
+❏ 09 Cleanup
+↳ Withdraw the test listing
+  POST http://127.0.0.1:8000/api/v1/shops/1/products/3002/withdraw [200 OK, 684B, 18ms]
+  ✓  status is 200
+  ✓  withdrawn
+
+↳ Sign out buyer
+  DELETE http://127.0.0.1:8000/api/v1/auth/sessions/current [204 No Content, 434B, 16ms]
+  ✓  signed out
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                67 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                67 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 2 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │               131 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 5.4s                                       │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 46.25kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 59ms [min: 2ms, max: 2.2s, s.d.: 271ms] │
+└────────────────────────────────────────────────────────────────┘

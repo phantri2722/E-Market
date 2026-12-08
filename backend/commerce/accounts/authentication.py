@@ -30,8 +30,15 @@ JWT_TYPE = "emarket-access+jwt"
 REFRESH_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{64}")
 ID_PATTERN = re.compile(r"[1-9][0-9]{0,18}")
 SESSION = Annotated[Session, Depends(get_session)]
-bearer_auth = HTTPBearer(auto_error=False, bearerFormat="JWT", scheme_name="BuyerAccessToken")
-refresh_auth = APIKeyCookie(name=REFRESH_COOKIE, auto_error=False, scheme_name="BuyerRefreshCookie")
+bearer_auth = HTTPBearer(
+    auto_error=False, bearerFormat="JWT", scheme_name="AccessToken",
+    description="Short-lived access JWT returned by POST /api/v1/auth/sessions. Buyer, seller, and admin "
+                "accounts use the same token; each operation checks the account role and resource ownership.",
+)
+refresh_auth = APIKeyCookie(
+    name=REFRESH_COOKIE, auto_error=False, scheme_name="RefreshCookie",
+    description="HttpOnly rotating refresh token scoped to /api/v1/auth.",
+)
 BEARER_CREDENTIALS = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_auth)]
 REFRESH_TOKEN = Annotated[str | None, Depends(refresh_auth)]
 logger = logging.getLogger(__name__)
@@ -129,22 +136,53 @@ class CurrentBuyer:
     session_id: int
 
 
-def get_current_buyer(
-    credentials: BEARER_CREDENTIALS,
-    session: SESSION,
-) -> CurrentBuyer:
+@dataclass(frozen=True)
+class CurrentUser:
+    user_id: int
+    session_id: int
+    role: str
+
+
+def get_current_user(credentials: BEARER_CREDENTIALS, session: SESSION) -> CurrentUser:
+    """Authenticate any account. Logout and password changes revoke the session row, so the
+    JWT alone never grants access after its session ends."""
     if credentials is None:
         raise unauthorized()
     user_id, session_id = verify_access_token(credentials.credentials, jwt_signing_key())
     user = get_active_session(session, user_id, session_id)
     if user is None:
         raise unauthorized()
+    return CurrentUser(user_id, session_id, user.role)
+
+
+def get_current_buyer(
+    credentials: BEARER_CREDENTIALS,
+    session: SESSION,
+) -> CurrentBuyer:
+    user = get_current_user(credentials, session)
     if user.role != "buyer":
         raise HTTPException(403, "Buyer access required")
-    return CurrentBuyer(user_id, session_id)
+    return CurrentBuyer(user.user_id, user.session_id)
+
+
+def get_current_seller(credentials: BEARER_CREDENTIALS, session: SESSION) -> CurrentUser:
+    user = get_current_user(credentials, session)
+    if user.role != "seller":
+        raise HTTPException(403, "Seller access required")
+    return user
+
+
+def get_current_admin(credentials: BEARER_CREDENTIALS, session: SESSION) -> CurrentUser:
+    user = get_current_user(credentials, session)
+    if user.role != "admin":
+        raise HTTPException(403, "Admin access required")
+    return user
 
 
 BUYER = Annotated[CurrentBuyer, Depends(get_current_buyer)]
+USER = Annotated[CurrentUser, Depends(get_current_user)]
+SELLER = Annotated[CurrentUser, Depends(get_current_seller)]
+ADMIN = Annotated[CurrentUser, Depends(get_current_admin)]
 
 
 def valid_storefront_origin(request: Request) -> bool:

@@ -1,8 +1,10 @@
+export type UserRole = "buyer" | "seller" | "admin";
+
 export type BuyerProfile = {
   id: string;
   email: string;
   full_name: string;
-  role: "buyer";
+  role: UserRole;
   google_linked: boolean;
 };
 
@@ -30,13 +32,17 @@ async function withSessionLock<T>(operation: () => Promise<T>): Promise<T> {
   return navigator.locks ? await navigator.locks.request("emarket-account-session", operation) : operation();
 }
 
-async function request<T>(path: string, method = "GET", body?: object, bearer?: string, keepalive = false): Promise<T> {
-  const headers = new Headers();
+async function request<T>(
+  path: string, method = "GET", body?: object, bearer?: string, keepalive = false, extra?: Record<string, string>,
+  onHeaders?: (headers: Headers) => void,
+): Promise<T> {
+  const headers = new Headers(extra);
   if (body) headers.set("Content-Type", "application/json");
   if (bearer) headers.set("Authorization", `Bearer ${bearer}`);
   const response = await fetch(`/api/v1${path}`, {
     method, headers, body: body && JSON.stringify(body), credentials: "same-origin", keepalive,
   });
+  onHeaders?.(response.headers);
   if (!response.ok) {
     const error = await response.json().catch(() => null);
     throw new AccountRequestError(
@@ -106,6 +112,19 @@ export function requestForBuyer<T>(buyerId: string, path: string, method = "GET"
       throw new AccountRequestError(401, "Your session has ended or changed. Reload the page to continue.");
     }
     return request<T>(path, method, body, await freshBuyerToken(method !== "GET"));
+  });
+}
+
+/** Authenticated request for any role that also returns the ETag (optimistic concurrency). */
+export function requestWithEtag<T>(userId: string, path: string, method = "GET", body?: object, ifMatch?: string) {
+  return withSessionLock(async () => {
+    if (activeBuyerId !== userId) {
+      throw new AccountRequestError(401, "Your session has ended or changed. Reload the page to continue.");
+    }
+    let etag: string | null = null;
+    const data = await request<T>(path, method, body, await freshBuyerToken(method !== "GET"), false,
+      ifMatch ? { "If-Match": ifMatch } : undefined, (headers) => { etag = headers.get("ETag"); });
+    return { data, etag: etag as string | null };
   });
 }
 

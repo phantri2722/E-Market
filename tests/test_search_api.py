@@ -141,7 +141,7 @@ def test_search_startup_reports_missing_database_url(monkeypatch, caplog):
 
 def test_public_and_internal_api_paths_are_versioned(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
-    assert all(path.startswith("/api/v1/") for path in app.openapi()["paths"])
+    assert all(path.startswith(("/api/v1/", "/api/v2/")) for path in app.openapi()["paths"])
     assert all(path.startswith("/internal/v1/") for path in search_service.app.openapi()["paths"])
 
     with TestClient(app) as public, TestClient(search_service.app) as internal:

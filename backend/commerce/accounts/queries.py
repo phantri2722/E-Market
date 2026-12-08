@@ -14,8 +14,15 @@ def add_buyer(session: Session, email: str, full_name: str, password_hash: str) 
     )
 
 
-def get_buyer_by_email(session: Session, email: str) -> User | None:
-    return session.scalar(select(User).where(User.email == email, User.role == "buyer"))
+def get_user_by_email(session: Session, email: str) -> User | None:
+    return session.scalar(select(User).where(User.email == email))
+
+
+def add_staff_user(session: Session, email: str, full_name: str, role: str, password_hash: str) -> User | None:
+    return session.scalar(
+        insert(User).values(email=email, full_name=full_name, password_hash=password_hash, role=role)
+        .on_conflict_do_nothing(index_elements=[User.email]).returning(User)
+    )
 
 
 def get_active_session(session: Session, user_id: int, session_id: int, *, lock: bool = False) -> User | None:
@@ -44,8 +51,7 @@ def rotate_refresh_token(session: Session, old_hash: str, new_hash: str) -> Sess
     return session.scalar(
         update(SessionRecord)
         .where(SessionRecord.token_hash == old_hash,
-               SessionRecord.revoked_at.is_(None), SessionRecord.expires_at > func.now(),
-               exists().where(User.id == SessionRecord.user_id, User.role == "buyer"))
+               SessionRecord.revoked_at.is_(None), SessionRecord.expires_at > func.now())
         .values(token_hash=new_hash).returning(SessionRecord)
     )
 
@@ -57,7 +63,7 @@ def revoke_session(session: Session, token_hash: str) -> None:
     )
 
 
-def revoke_buyer_sessions(session: Session, user_id: int) -> None:
+def revoke_user_sessions(session: Session, user_id: int) -> None:
     session.execute(
         update(SessionRecord).where(SessionRecord.user_id == user_id, SessionRecord.revoked_at.is_(None))
         .values(revoked_at=func.now())

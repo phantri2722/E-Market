@@ -1,8 +1,11 @@
 flowchart LR
-    React["React frontend"] --> API["FastAPI application"]
-    API -->|"Commerce transactions and discovery reads"| PG[("PostgreSQL")]
+    React["React frontend<br/>storefront · seller center · admin console"] --> API["FastAPI application<br/>/api/v1, /api/v2"]
+    API -->|"Commerce transactions, outbox, discovery reads"| PG[("PostgreSQL")]
+    API -->|"Rank and embed queries"| SearchSvc["Search service<br/>BM25 + MiniLM"]
+    SearchSvc --> PG
+    API -.->|"Optional assistant interpreter"| Claude["Claude API"]
     PG -->|"Pending outbox events"| Relay["Outbox relay"]
-    Relay --> MQ["RabbitMQ"]
+    Relay --> MQ["RabbitMQ<br/>discovery.events"]
     MQ --> Home["Homepage worker"]
     MQ --> Search["Search worker"]
     MQ --> Product["Product-page worker"]

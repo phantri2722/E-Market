@@ -3,7 +3,8 @@ import { AccountRequestError } from "../api/accounts";
 import { cancelBuyerOrder, fetchBuyerOrder, fetchBuyerOrders, type BuyerOrderDetail, type BuyerOrderPage,
   type BuyerOrderSummary } from "../api/orders";
 import type { AccountState } from "./BuyerAccount";
-import { formatPrice } from "./catalogDisplay";
+import { OrderReviews } from "./OrderReviews";
+import { PageTitle, formatPrice } from "./catalogDisplay";
 
 const statuses: Record<BuyerOrderSummary["status"], string> = {
   paid: "Paid", shipping: "Shipped", completed: "Delivered", cancelled: "Cancelled",
@@ -24,7 +25,7 @@ export function BuyerOrders({ account, orderId, beforeOrderId }: {
 
   return (
     <>
-      <h1>{orderId ? `Order #${orderId}` : "My orders"}</h1>
+      <PageTitle icon="receipt" title={orderId ? `Order #${orderId}` : "My orders"} subtitle={orderId ? undefined : "Track every shop order from payment to delivery."} />
       {account.status === "loading" && <p role="status">Loading your session...</p>}
       {account.status === "guest" && <p><a href="/sign-in">Sign in</a> to view your orders.</p>}
       {account.status === "error" && <p role="alert">Could not load your session. Reload the page to try again.</p>}
@@ -64,7 +65,7 @@ function OrderHistory({ buyerId, beforeOrderId }: { buyerId: string; beforeOrder
                 <p>{order.shop.name} · <OrderDate value={order.placed_at} /></p>
               </div>
               <div>
-                <p className="order-status">{statuses[order.status]}</p>
+                <p className="order-status"><span className={`badge badge-${order.status}`}>{statuses[order.status]}</span></p>
                 <p>{formatPrice(order.allocation.amount_vnd)}{order.allocation.reversed_at && " · Reversed"}</p>
               </div>
             </li>
@@ -148,7 +149,7 @@ function OrderDetail({ buyerId, orderId }: { buyerId: string; orderId: string })
         <>
           <section className="cart-group order-detail">
             <h2>{order.shop.name}</h2>
-            <p className="order-status" role="status">{statuses[order.status]}</p>
+            <p className="order-status" role="status"><span className={`badge badge-${order.status}`}>{statuses[order.status]}</span></p>
             <dl className="product-facts">
               <div><dt>Placed</dt><dd><OrderDate value={order.placed_at} /></dd></div>
               {order.dispatched_at && <div><dt>Dispatched</dt><dd><OrderDate value={order.dispatched_at} /></dd></div>}
@@ -175,6 +176,7 @@ function OrderDetail({ buyerId, orderId }: { buyerId: string; orderId: string })
               </div>
             </div>
           ) : <button className="checkout-action" type="button" disabled={busy} onClick={() => setAsking(true)}>Cancel order</button>)}
+          {order.status === "completed" && <OrderReviews buyerId={buyerId} order={order} />}
         </>
       )}
     </div>

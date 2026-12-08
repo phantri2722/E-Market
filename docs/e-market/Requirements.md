@@ -52,7 +52,9 @@ Each requirement describes an observable outcome. Use-case IDs refer to [Use Cas
 | REQ-16 | Sellers shall be able to view incoming shop orders, mark a paid order as shipping on dispatch, and mark a shipping order as completed after delivery. Buyers shall be able to see each shop order and its current status in purchase history. | B07, S03 | ASM-04, ASM-10 |
 | REQ-17 | Buyers shall be able to cancel an eligible shop order independently. Cancellation shall restore its stock once and adjust its simulated payment allocation once, including on retry. Other shop orders shall retain their status, stock deductions, and allocations. An ineligible cancellation shall leave the purchase unchanged. | B07 | ASM-04, ASM-08, ASM-09 |
 
-## V2 — Deferred
+## V2 — Delivered in API 1.3.0
+
+The V2 rows below were implemented together with the seller center and admin console (see [CHANGELOG](../../CHANGELOG.md)).
 
 | ID | Requirement | Use cases | Assumptions |
 | --- | --- | --- | --- |
@@ -64,4 +66,6 @@ Each requirement describes an observable outcome. Use-case IDs refer to [Use Cas
 
 **V1 order lifecycle (REQ-13, REQ-14, REQ-16, REQ-17).** Successful simulated checkout commits each shop order as `paid`. A failed payment leaves no committed order. The seller records dispatch to move a paid order to `shipping`, then records delivery to move it to `completed`. Cancellation moves an eligible paid order to `cancelled`. The recorded dispatch ends the cancellation window.
 
-**Open business rule.** The team still needs to define how rating filters treat unrated products for REQ-20. For REQ-19, a completed order is one whose delivery the seller has recorded.
+**Business rule (decided).** When a buyer sets a minimum rating, products with no published ratings are excluded from the results; without a rating filter they appear normally and the product page shows them as unrated. For REQ-19, a completed order is one whose delivery the seller has recorded.
+
+**Staff accounts (REQ-03, REQ-04).** The first admin is created with the terminal command `scripts.create_staff_account`; afterwards admins create seller and admin accounts and assign sellers to shops in the admin console.

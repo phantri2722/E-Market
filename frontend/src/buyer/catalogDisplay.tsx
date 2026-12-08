@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon, type IconName } from "../icons";
 
 const priceFormat = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -41,5 +42,38 @@ export function StockStatus({ available }: { available: boolean }) {
     <span className={available ? "stock in-stock" : "stock out-of-stock"}>
       {available ? "In stock" : "Out of stock"}
     </span>
+  );
+}
+
+export function ProductGridSkeleton({ count = 8, label = "Loading products…" }: { count?: number; label?: string }) {
+  return (
+    <div className="product-grid" aria-busy="true">
+      <p className="visually-hidden" role="status">{label}</p>
+      {Array.from({ length: count }, (_, index) => (
+        <div className="product-card skeleton-card" key={index} aria-hidden="true">
+          <div className="skeleton skeleton-media" />
+          <div className="product-summary">
+            <div className="skeleton skeleton-line" />
+            <div className="skeleton skeleton-line short" />
+            <div className="skeleton skeleton-line price" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function PageTitle({ icon, title, subtitle, eyebrow }: {
+  icon: IconName; title: string; subtitle?: string; eyebrow?: string;
+}) {
+  return (
+    <header className="page-title">
+      <span className="page-title-icon"><Icon name={icon} size={22} /></span>
+      <div>
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h1>{title}</h1>
+        {subtitle && <p className="page-subtitle">{subtitle}</p>}
+      </div>
+    </header>
   );
 }

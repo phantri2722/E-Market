@@ -71,6 +71,12 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/internal/v1/metrics")
+def metrics(encoder: Annotated[BoundedQueryEncoder | None, Depends(query_encoder)]) -> dict[str, int]:
+    """Query-encoder counters since start: semantic fallbacks mean a search used keyword ranking only."""
+    return encoder.stats() if encoder is not None else {}
+
+
 @app.post("/internal/v1/embeddings/query", operation_id="embedSearchQuery",
           responses={503: {"model": CatalogError, "description": "MiniLM temporarily unavailable"}})
 def embed_search_query(request: QueryEmbeddingRequest,

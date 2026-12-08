@@ -36,10 +36,26 @@ def list_categories(response: Response, session: CatalogSession) -> CategoryColl
     return CategoryCollection(items=queries.list_categories(session))
 
 
+DEPRECATION_HEADERS = {
+    "Cache-Control": {"schema": {"type": "string", "const": "no-store"}},
+    "Deprecation": {"description": "RFC 9745 deprecation date (@unix-seconds)", "schema": {"type": "string"}},
+    "Sunset": {"description": "RFC 8594 date after which v1 catalog reads return 410", "schema": {"type": "string"}},
+    "Link": {"description": "successor-version link to the v2 resource", "schema": {"type": "string"}},
+}
+
+
+def _deprecate(response: Response, successor: str) -> None:
+    from .v2 import deprecate_v1  # v2 imports this module; resolve at call time.
+
+    deprecate_v1(response, successor)
+
+
 @router.get(
     "/products",
     operation_id="listProducts",
-    responses={404: {"model": CatalogError, "description": "Category not found"}},
+    deprecated=True,
+    description="Deprecated: use GET /api/v2/products (cursor paging, structured price). Sunset 2027-06-30.",
+    responses={200: {"headers": DEPRECATION_HEADERS}, 404: {"model": CatalogError, "description": "Category not found"}},
 )
 def list_products(
     response: Response,
@@ -52,17 +68,21 @@ def list_products(
     if page is None:
         raise HTTPException(status_code=404, detail="Category not found")
     response.headers["Cache-Control"] = "no-store"
+    _deprecate(response, "/api/v2/products")
     return page
 
 
 @router.get(
     "/products/{product_id}",
     operation_id="getProduct",
-    responses={404: {"model": CatalogError, "description": "Product not found"}},
+    deprecated=True,
+    description="Deprecated: use GET /api/v2/products/{product_id}. v1 detail remains available until 2027-06-30.",
+    responses={200: {"headers": DEPRECATION_HEADERS}, 404: {"model": CatalogError, "description": "Product not found"}},
 )
 def get_product(product_id: ProductId, response: Response, session: CatalogSession) -> ProductDetail:
     product = queries.get_product(session, int(product_id))
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
     response.headers["Cache-Control"] = "no-store"
+    _deprecate(response, f"/api/v2/products/{product_id}")
     return product
