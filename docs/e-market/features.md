@@ -6,8 +6,8 @@
 | Text search | Retrieve products with BM25 and MiniLM semantic search, then merge both lists using reciprocal rank fusion. |
 | Empty search bar | Show one personalized placeholder hint and display popular products in a separate Trending section. |
 | Search as you type | Show product previews and matching categories after the shopper pauses typing. |
-| Popular page | Rank eligible products by recent product popularity and make the page available to everyone. |
-| Recommended page | Rank eligible products by similarity between their text embeddings and the signed-in shopper's interest vector. |
+| Popular page | Show the eligible catalog to everyone, with products that have recent activity ranked first. |
+| Recommended page | Require sign-in. Show the eligible catalog in personalized order for qualified shoppers and in default catalog order for signed-in shoppers with insufficient activity. |
 | Similar products on the product page | Rank eligible alternatives using weighted rank fusion with 70% product text similarity and 30% primary-image similarity. |
 
 ## Homepage decisions
@@ -25,24 +25,23 @@ product popularity = sum of daily score × 0.5^(days ago / 7) over the 30-day wi
 
 Count a view once per signed-in shopper or guest session per product per day. Count a cart addition once per shopper per product per day. Count each eligible paid order once per product it contains and remove its contribution if it is canceled. For example, 20 viewers, two cart adders, and one valid paid order give 36 points today or 18 points after seven days.
 
-Store the daily counts and calculate the decayed sum when Popular or Trending reads them. The score ages on quiet days too.
+Store the daily counts in PostgreSQL and publish a refreshed popularity ranking every five minutes, including during periods without new events. Popular and Trending use the latest completed ranking. A page load or refresh picks up the latest order. Check current catalog status, stock, and price when serving results.
+
+Popular makes all eligible products available across pages. Sort products with a positive score by score descending, then numeric product ID ascending. Follow them with unscored and zero-score products in default catalog order, which is numeric product ID ascending. When no eligible product has a positive score, show the eligible catalog in its default order. Trending takes its results from that same order.
 
 **Exposure bias is a known limitation.** Products ranked near the top can attract more interactions and retain their position. New or rarely displayed products can receive low scores because fewer shoppers see them.
 
-### Recommended ranking and empty states
+### Recommended ranking and catalog fallback
 
 The rebuild assumes personalization is always permitted. Signed-in shoppers share their activity history across devices through their account. There is no personalization off switch. See [ASM-21](../Assumptions.md).
 
-Build the shopper's interest vector as a weighted average of the existing text embeddings of products they interacted with. Weight each contribution by action type and recency. Rank eligible products by cosine similarity to that vector. Popular products are available on their own page.
+Build the shopper's interest vector as a weighted average of the existing text embeddings of products they interacted with. Weight each contribution by action type and recency. For qualified shoppers, make all eligible products available across pages. Rank products with a usable text embedding by cosine similarity to the interest vector, and follow them with eligible products without usable embeddings in default catalog order. Apply any selected per-item price cap to the results, including the fallback.
 
-| Empty state | What the shopper sees |
-| --- | --- |
-| Guest | A prompt to sign in and a link to Popular. |
-| Signed-in shopper with insufficient activity | A prompt to browse products and a link to Popular. |
+Recommended requires sign-in. Guests can browse Popular. Signed-in shoppers with insufficient activity see the eligible catalog in default order under **Browse products**, with a short message explaining that recommendations appear as they browse.
 
 If personalized ranking fails or times out for a shopper who qualifies, the Recommended page displays “Recommendations are temporarily unavailable” and a link to Popular.
 
-A signed-in shopper qualifies for recommendations after viewing **two distinct products**, adding **one product** to the cart, or **successfully checking out a shop order** that has not been canceled. The purchase signal starts at successful checkout, before delivery. Canceling a shop order removes that order's purchase signal. Only interactions with products that have a usable text embedding count toward this threshold. Three views of the same product count as one distinct product view, so those views alone leave Recommended empty.
+A signed-in shopper qualifies for recommendations after viewing **two distinct products**, adding **one product** to the cart, or **successfully checking out a shop order** that has not been canceled. The purchase signal starts at successful checkout, before delivery. Canceling a shop order removes that order's purchase signal. Only interactions with products that have a usable text embedding count toward this threshold. Three views of the same product count as one distinct product view, so those views alone leave the catalog fallback in place.
 
 ## Similar products on the product page
 
