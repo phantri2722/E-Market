@@ -109,6 +109,12 @@ export function requestForBuyer<T>(buyerId: string, path: string, method = "GET"
   });
 }
 
+export async function postBuyerActivity(buyerId: string, path: string): Promise<void> {
+  if (activeBuyerId === buyerId && accessToken && Date.now() < accessExpiresAt) {
+    await request<void>(path, "POST", undefined, accessToken);
+  }
+}
+
 export function registerBuyer(input: { email: string; full_name: string; password: string }) {
   return withSessionLock(async () => acceptSession(await request<BuyerSession>("/users", "POST", input)));
 }

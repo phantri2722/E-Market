@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AccountRequestError } from "../api/accounts";
 import { addBuyerCartItem, fetchBuyerCart, type Cart } from "../api/cart";
 import { CatalogRequestError, fetchProduct, type ProductDetail as Product } from "../api/catalog";
+import { recordProductView } from "../api/popular";
 import type { AccountState } from "./BuyerAccount";
 import { CatalogImage, StockStatus, catalogUrl, formatPrice } from "./catalogDisplay";
 
@@ -10,6 +11,7 @@ export function ProductDetail({ id, account }: { id: string; account: AccountSta
   const [error, setError] = useState<string>();
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState(0);
+  const recorded = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,6 +30,12 @@ export function ProductDetail({ id, account }: { id: string; account: AccountSta
     );
     return () => controller.abort();
   }, [id, retry]);
+
+  useEffect(() => {
+    if (product?.id !== id || recorded.current === id || (account.status !== "guest" && account.status !== "signed_in")) return;
+    recorded.current = id;
+    void recordProductView(id, account.status === "signed_in" ? account.buyer.id : undefined).catch(() => {});
+  }, [account, id, product]);
 
   if (!product) {
     return (

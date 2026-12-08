@@ -6,6 +6,7 @@ import { BuyerAccount, type AccountState } from "./buyer/BuyerAccount";
 import { BuyerCart } from "./buyer/BuyerCart";
 import { BuyerCheckout } from "./buyer/BuyerCheckout";
 import { BuyerOrders } from "./buyer/BuyerOrders";
+import { PopularPage } from "./buyer/PopularPage";
 import { ProductDetail } from "./buyer/ProductDetail";
 import { SearchBar } from "./buyer/SearchBar";
 import { SearchResults } from "./buyer/SearchResults";
@@ -56,6 +57,7 @@ function App() {
           <a className="site-name" href="/catalog">E-Market</a>
           <SearchBar query={query} filters={filters} />
           <nav className="account-nav" aria-label="Buyer">
+            <a href="/popular">Popular</a>
             <a href="/cart">Cart</a>
             {account.status === "signed_in"
               ? <><a href="/orders">My orders</a><a href="/account">My account</a></>
@@ -76,6 +78,8 @@ function App() {
           <BuyerOrders account={account} orderId={order?.[1]} beforeOrderId={params.get("before_order_id")} />
         ) : path === "/search" ? (
           <SearchResults query={query} filters={filters} offset={pageOffset} />
+        ) : path === "/popular" || path === "/popular/" ? (
+          <PopularPage cursor={params.get("cursor")} />
         ) : path === "/" || path === "/catalog" ? (
           <Storefront category={params.get("category")} offset={pageOffset} />
         ) : (

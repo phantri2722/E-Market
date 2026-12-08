@@ -172,12 +172,25 @@ Table PRODUCT_REPORTS {
 // Discovery source events and durable derived data
 
 Table PRODUCT_ACTIVITY {
-  id bigint [pk]
+  id bigint [pk, increment]
+  event_id uuid [not null, unique]
   product_id bigint [not null]
   shopper_id bigint [note: 'Nullable for guest views']
   guest_session_id uuid [note: 'Server issued, guest views only']
-  action text [note: 'View or cart addition']
-  occurred_at timestamptz
+  action text [not null, note: 'view or cart_add. Exactly one actor is required. A cart addition requires a shopper.']
+  occurred_at timestamptz [not null]
+}
+
+Table DAILY_PRODUCT_ACTIVITY_ACTORS {
+  product_id bigint [not null]
+  utc_day date [not null]
+  action text [not null]
+  actor_kind text [not null, note: 'buyer or guest']
+  actor_key text [not null, note: 'Buyer ID or guest session UUID']
+
+  indexes {
+    (product_id, utc_day, action, actor_kind, actor_key) [pk]
+  }
 }
 
 Table PRODUCT_TEXT_EMBEDDINGS {
@@ -211,6 +224,25 @@ Table DAILY_PRODUCT_POPULARITY {
 
   indexes {
     (product_id, utc_day) [pk]
+    utc_day
+  }
+}
+
+Table PRODUCT_POPULARITY_RANKINGS {
+  id bigint [pk, increment]
+  scheduled_for timestamptz [not null, unique, note: 'UTC five-minute interval']
+}
+
+Table PRODUCT_POPULARITY_RANKS {
+  ranking_id bigint [not null]
+  product_id bigint [not null]
+  position integer [not null, check: `position > 0`]
+  score numeric(32,12) [not null, check: `score > 0`]
+
+  indexes {
+    (ranking_id, product_id) [pk]
+    (ranking_id, position) [unique]
+    product_id
   }
 }
 
@@ -318,6 +350,9 @@ Ref product_activity_shopper_id_generates: USERS.id < PRODUCT_ACTIVITY.shopper_i
 Ref product_text_embeddings_product_id_represents: PRODUCTS.id < PRODUCT_TEXT_EMBEDDINGS.product_id
 Ref product_image_embeddings_image_id_represents: PRODUCT_IMAGES.id < PRODUCT_IMAGE_EMBEDDINGS.image_id
 Ref daily_product_popularity_product_id_summarizes: PRODUCTS.id < DAILY_PRODUCT_POPULARITY.product_id
+Ref daily_product_activity_actors_product_id: PRODUCTS.id < DAILY_PRODUCT_ACTIVITY_ACTORS.product_id
+Ref product_popularity_ranks_ranking_id: PRODUCT_POPULARITY_RANKINGS.id < PRODUCT_POPULARITY_RANKS.ranking_id [delete: cascade]
+Ref product_popularity_ranks_product_id: PRODUCTS.id < PRODUCT_POPULARITY_RANKS.product_id
 Ref shopper_profiles_shopper_id_personalizes: USERS.id - SHOPPER_PROFILES.shopper_id
 Ref order_product_contributions_shop_order_id_contributes: SHOP_ORDERS.id < ORDER_PRODUCT_CONTRIBUTIONS.shop_order_id
 Ref order_product_contributions_product_id_receives: PRODUCTS.id < ORDER_PRODUCT_CONTRIBUTIONS.product_id

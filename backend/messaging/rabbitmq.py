@@ -9,12 +9,14 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 DISCOVERY_EXCHANGE = "discovery.events"
 SEARCH_QUEUE = "search.events"
 SEARCH_DEAD_LETTER_QUEUE = "search.events.dead"
+HOMEPAGE_QUEUE = "homepage.events"
+HOMEPAGE_DEAD_LETTER_QUEUE = "homepage.events.dead"
 LISTING_KEYS = ("listing.created", "listing.updated", "listing.withdrawn")
 CATEGORY_KEYS = ("category.created", "category.renamed", "category.moved")
 CATALOG_KEYS = (*LISTING_KEYS, *CATEGORY_KEYS)
 BINDINGS = {
     SEARCH_QUEUE: (*CATALOG_KEYS, "search.submitted"),
-    "homepage.events": (*CATALOG_KEYS, "product.viewed", "cart.item_added", "order.paid", "order.cancelled"),
+    HOMEPAGE_QUEUE: (*CATALOG_KEYS, "product.viewed", "cart.item_added", "order.paid", "order.cancelled"),
     "product-page.events": CATALOG_KEYS,
 }
 
@@ -47,6 +49,8 @@ def declare_topology(channel: Channel, queues: tuple[str, ...] = (SEARCH_QUEUE,)
             channel.queue_bind(queue=queue, exchange=DISCOVERY_EXCHANGE, routing_key=key)
     if SEARCH_QUEUE in queues:
         channel.queue_declare(queue=SEARCH_DEAD_LETTER_QUEUE, durable=True)
+    if HOMEPAGE_QUEUE in queues:
+        channel.queue_declare(queue=HOMEPAGE_DEAD_LETTER_QUEUE, durable=True)
 
 
 class UnroutablePublish(Exception):

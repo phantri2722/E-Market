@@ -54,3 +54,5 @@ The event envelope carries a stable `event_id`, `routing_key`, `occurred_at`, `s
 | `search.submitted` | A shopper submits a nonempty query. | `submission_id` (UUID) | Search |
 
 Both order events cause the homepage worker to reconcile the shop order's contribution by order and product. A canceled order contributes zero to Popular and Recommended, even if its paid event arrives later. Recorded delivery completes fulfillment and establishes review eligibility.
+
+Activity events update the daily counts as they are processed. Popular and Trending read the latest shared ranking published by the five-minute refresh. A reconciled cancellation affects that ranking when the next refresh is published.
