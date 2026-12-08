@@ -1,0 +1,74 @@
+flowchart LR
+    accTitle: E-Market messaging flows
+    accDescr: FastAPI producers commit events to PostgreSQL. A relay publishes them to RabbitMQ. The search and homepage workers persist their results and then acknowledge delivery.
+
+    subgraph Producers["FastAPI producers"]
+        direction TB
+        Search["Submitted search"]
+        View["Product detail view<br/>Buyer or guest session"]
+        Cart["Add to cart"]
+        Checkout["Successful checkout<br/>One event per paid shop order"]
+        Cancel["Cancel a paid shop order"]
+    end
+
+    subgraph PostgreSQL["PostgreSQL"]
+        direction TB
+        Outbox[("outbox_events<br/>Event ID, routing key, occurrence time,<br/>schema version, payload, publication state")]
+        Sources[("Source records<br/>Search submissions, cart items,<br/>shop orders, order items, payments, allocations")]
+        Receipts[("processed_events<br/>Unique consumer and event ID")]
+        SearchData[("Search data<br/>daily_search_phrase_counts<br/>search_documents, product_text_embeddings")]
+        PopularityData[("Homepage data<br/>product_activity, daily_product_activity_actors<br/>order_product_contributions, daily_product_popularity")]
+        Rankings[("Published ranking<br/>product_popularity_rankings<br/>product_popularity_ranks")]
+    end
+
+    Search -->|search.submitted| Outbox
+    View -->|product.viewed| Outbox
+    Cart -->|cart.item_added| Outbox
+    Checkout -->|order.paid| Outbox
+    Cancel -->|order.cancelled| Outbox
+    Outbox -.->|Shares a transaction with related source writes| Sources
+
+    Relay["Outbox relay"]
+    Outbox -->|Read committed pending events| Relay
+    Relay -->|Set published_at after routing and confirm| Outbox
+
+    subgraph RabbitMQ["RabbitMQ"]
+        direction TB
+        Exchange{{"discovery.events<br/>Topic exchange"}}
+        SearchQueue["search.events"]
+        HomepageQueue["homepage.events"]
+        SearchDead["search.events.dead"]
+        HomepageDead["homepage.events.dead"]
+        Exchange -->|search.submitted| SearchQueue
+        Exchange -->|product.viewed, cart.item_added, order.paid, order.cancelled| HomepageQueue
+    end
+
+    Relay -->|Publish persistent message by routing key| Exchange
+    Exchange -.->|Mandatory routing and publisher confirmation| Relay
+
+    subgraph Consumers["Discovery workers"]
+        direction TB
+        SearchWorker["Search worker<br/>Deduplicate event and count submitted phrase"]
+        HomepageWorker["Homepage worker<br/>Deduplicate daily views and adds<br/>Reconcile paid or cancelled orders"]
+        Refresher["Homepage ranking refresh<br/>Every five minutes"]
+    end
+
+    SearchQueue -->|Deliver event| SearchWorker
+    HomepageQueue -->|Deliver event| HomepageWorker
+    Sources -.->|Load stored search submission| SearchWorker
+    Sources -.->|Read current order status, items, and payment date| HomepageWorker
+    SearchWorker -->|Write phrase counts or catalog projections| SearchData
+    HomepageWorker -->|Write activity, contributions, and daily counts| PopularityData
+    SearchWorker -->|Commit receipt with projection| Receipts
+    HomepageWorker -->|Commit receipt with projection| Receipts
+
+    SearchWorker -.->|Acknowledge after commit or confirmed handoff| SearchQueue
+    HomepageWorker -.->|Acknowledge after commit or confirmed handoff| HomepageQueue
+    SearchWorker -.->|Retry to same queue, then dead-letter on fifth failure| SearchDead
+    HomepageWorker -.->|Retry to same queue, then dead-letter on fifth failure| HomepageDead
+
+    PopularityData -->|Read 30 UTC days of counts| Refresher
+    Refresher -->|Commit complete ranking generation| Rankings
+    Rankings --> PopularAPI["Public Popular API<br/>Checks current price and stock"]
+
+    %% Both queues also bind catalog change keys. The arrows show events emitted by current FastAPI producers.
