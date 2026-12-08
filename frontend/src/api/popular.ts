@@ -13,9 +13,12 @@ export class PopularRequestError extends Error {
   }
 }
 
-export async function fetchPopularProducts(cursor: string | null, signal: AbortSignal): Promise<PopularProducts> {
-  const query = cursor === null ? "" : `?${new URLSearchParams({ cursor })}`;
-  const response = await fetch(`/api/v1/popular${query}`, { signal });
+export async function fetchPopularProducts(cursor: string | null, signal: AbortSignal, limit?: number): Promise<PopularProducts> {
+  const params = new URLSearchParams();
+  if (cursor !== null) params.set("cursor", cursor);
+  if (limit !== undefined) params.set("limit", String(limit));
+  const query = params.toString();
+  const response = await fetch(query ? `/api/v1/popular?${query}` : "/api/v1/popular", { signal });
   if (!response.ok) throw new PopularRequestError(response.status);
   return response.json();
 }
