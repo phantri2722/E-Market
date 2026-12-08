@@ -5,6 +5,7 @@ import { searchFilters } from "./api/search";
 import { BuyerAccount, type AccountState } from "./buyer/BuyerAccount";
 import { BuyerCart } from "./buyer/BuyerCart";
 import { BuyerCheckout } from "./buyer/BuyerCheckout";
+import { BuyerOrders } from "./buyer/BuyerOrders";
 import { ProductDetail } from "./buyer/ProductDetail";
 import { SearchBar } from "./buyer/SearchBar";
 import { SearchResults } from "./buyer/SearchResults";
@@ -20,6 +21,7 @@ if (!root) {
 const path = window.location.pathname;
 const product = path.match(/^\/products\/([1-9][0-9]{0,18})\/?$/);
 const receipt = path.match(/^\/checkout\/([1-9][0-9]{0,18})\/?$/);
+const order = path.match(/^\/orders\/([1-9][0-9]{0,18})\/?$/);
 const params = new URLSearchParams(window.location.search);
 const offset = Number(params.get("offset") ?? 0);
 const query = params.get("q")?.trim() ?? "";
@@ -56,7 +58,7 @@ function App() {
           <nav className="account-nav" aria-label="Buyer">
             <a href="/cart">Cart</a>
             {account.status === "signed_in"
-              ? <a href="/account">My account</a>
+              ? <><a href="/orders">My orders</a><a href="/account">My account</a></>
               : account.status !== "loading" && <a href="/sign-in">Sign in</a>}
           </nav>
         </div>
@@ -70,6 +72,8 @@ function App() {
           <BuyerCart account={account} />
         ) : receipt || path === "/checkout" || path === "/checkout/" ? (
           <BuyerCheckout account={account} checkoutId={receipt?.[1]} />
+        ) : order || path === "/orders" || path === "/orders/" ? (
+          <BuyerOrders account={account} orderId={order?.[1]} beforeOrderId={params.get("before_order_id")} />
         ) : path === "/search" ? (
           <SearchResults query={query} filters={filters} offset={pageOffset} />
         ) : path === "/" || path === "/catalog" ? (
