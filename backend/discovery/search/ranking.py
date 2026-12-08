@@ -5,6 +5,7 @@ import numpy as np
 
 from backend.commerce.catalog.schemas import CategorySummary
 
+from .accessories import configured_penalty, demote_accessories
 from .bm25 import CANDIDATE_LIMIT, BM25Index, normalize_lexical_text, tokenize
 from .embeddings import BoundedQueryEncoder, VectorBatch
 from .schemas import CATEGORY_PREVIEW_LIMIT, PRODUCT_PREVIEW_LIMIT
@@ -46,13 +47,18 @@ def category_previews(query: str, categories: list[CategorySummary]) -> list[Cat
     return [category for _, _, _, category in matches[:CATEGORY_PREVIEW_LIMIT]]
 
 
-def reciprocal_rank_fusion(*rankings: list[int], weights: tuple[float, ...] | None = None) -> list[int]:
+def fused_scores(*rankings: list[int], weights: tuple[float, ...] | None = None) -> dict[int, float]:
     scores: dict[int, float] = defaultdict(float)
     if weights is None:
         weights = (1.0,) * len(rankings)
     for ranking, weight in zip(rankings, weights, strict=True):
         for position, product_id in enumerate(dict.fromkeys(ranking), 1):
             scores[product_id] += weight / (RRF_CONSTANT + position)
+    return scores
+
+
+def reciprocal_rank_fusion(*rankings: list[int], weights: tuple[float, ...] | None = None) -> list[int]:
+    scores = fused_scores(*rankings, weights=weights)
     return sorted(scores, key=lambda product_id: (-scores[product_id], product_id))
 
 
@@ -62,6 +68,7 @@ class SearchSnapshot:
     semantic_ids: tuple[int, ...]
     vectors: VectorBatch
     title_words: dict[int, tuple[str, ...]] = field(default_factory=dict)
+    titles: dict[int, str] = field(default_factory=dict)
 
     def semantic_rank(
         self, query_vector: VectorBatch, eligible_ids: set[int], limit: int = CANDIDATE_LIMIT,
@@ -77,15 +84,17 @@ class SearchSnapshot:
                         key=lambda item: (-item[1], self.semantic_ids[item[0]]))
         return [self.semantic_ids[position] for position, _ in ranked[:limit]]
 
-    def rank(self, query: str, eligible_ids: set[int], encoder: BoundedQueryEncoder | None = None) -> list[int]:
-        lexical = self.keyword.rank(query, eligible_ids)
-        if encoder is None or not eligible_ids.intersection(self.semantic_ids) or not tokenize(query):
-            return lexical
-        query_vector = encoder.embed(query)
-        if query_vector is None:
-            return lexical
-        semantic = self.semantic_rank(query_vector, eligible_ids)
-        return reciprocal_rank_fusion(lexical, semantic)
+    def rank(
+        self, query: str, eligible_ids: set[int], encoder: BoundedQueryEncoder | None = None,
+        accessory_penalty: float | None = None,
+    ) -> list[int]:
+        rankings = [self.keyword.rank(query, eligible_ids)]
+        if encoder is not None and eligible_ids.intersection(self.semantic_ids) and tokenize(query):
+            query_vector = encoder.embed(query)
+            if query_vector is not None:
+                rankings.append(self.semantic_rank(query_vector, eligible_ids))
+        penalty = configured_penalty() if accessory_penalty is None else accessory_penalty
+        return demote_accessories(fused_scores(*rankings), self.titles, query, penalty)
 
     def preview_rank(
         self, query: str, eligible_ids: set[int], encoder: BoundedQueryEncoder | None = None,

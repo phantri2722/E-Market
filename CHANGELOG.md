@@ -3,6 +3,13 @@
 API versions follow the URI major (`/api/v1`, `/api/v2`); the OpenAPI document version follows SemVer.
 See the [lifecycle plan](docs/course/08-API-Lifecycle.md) for the compatibility rules.
 
+## Unreleased
+
+### Changed
+- Search ranking moves accessories of the searched product below the product itself (for example laptop
+  stands, sleeves, and screens for `laptop`, sharpeners for `pencil`). Queries that name an accessory are
+  unchanged. Configure with `EMARKET_SEARCH_ACCESSORY_PENALTY` (default 0.5, 1 disables).
+
 ## 1.3.0 – 2026-12-08
 
 ### Added
