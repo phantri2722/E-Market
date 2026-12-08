@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { getBuyerProfile, type BuyerProfile } from "./api/accounts";
 import { searchFilters } from "./api/search";
 import { BuyerAccount, type AccountState } from "./buyer/BuyerAccount";
+import { BuyerCart } from "./buyer/BuyerCart";
 import { ProductDetail } from "./buyer/ProductDetail";
 import { SearchBar } from "./buyer/SearchBar";
 import { SearchResults } from "./buyer/SearchResults";
@@ -50,7 +51,8 @@ function App() {
         <div className="shell">
           <a className="site-name" href="/catalog">E-Market</a>
           <SearchBar query={query} filters={filters} />
-          <nav className="account-nav" aria-label="Account">
+          <nav className="account-nav" aria-label="Buyer">
+            <a href="/cart">Cart</a>
             {account.status === "signed_in"
               ? <a href="/account">My account</a>
               : account.status !== "loading" && <a href="/sign-in">Sign in</a>}
@@ -62,7 +64,9 @@ function App() {
           <BuyerAccount page={accountPage} account={account} onBuyer={showAccount}
             onLogout={() => { setAccount({ status: "guest" }); window.location.replace("/sign-in"); }}
             retry={() => { setAccount({ status: "loading" }); setAttempt((value) => value + 1); }} />
-        ) : product ? <ProductDetail id={product[1]} /> : path === "/search" ? (
+        ) : product ? <ProductDetail id={product[1]} account={account} /> : path === "/cart" || path === "/cart/" ? (
+          <BuyerCart account={account} />
+        ) : path === "/search" ? (
           <SearchResults query={query} filters={filters} offset={pageOffset} />
         ) : path === "/" || path === "/catalog" ? (
           <Storefront category={params.get("category")} offset={pageOffset} />
