@@ -350,6 +350,562 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/users:
+    post:
+      tags:
+      - Buyer accounts
+      summary: Register Buyer
+      operationId: register_buyer_api_v1_users_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerSession'
+        '403':
+          description: Account action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '409':
+          description: An account or identity already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '422':
+          description: Invalid account input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountValidationError'
+        '429':
+          description: Too many attempts
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '503':
+          description: Account service or Google temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '500':
+          description: Unexpected account error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+  /api/v1/auth/sessions:
+    post:
+      tags:
+      - Buyer accounts
+      summary: Sign In With Password
+      operationId: sign_in_with_password_api_v1_auth_sessions_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordLoginRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerSession'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '403':
+          description: Account action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '422':
+          description: Invalid account input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountValidationError'
+        '429':
+          description: Too many attempts
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '503':
+          description: Account service or Google temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '500':
+          description: Unexpected account error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+  /api/v1/auth/tokens:
+    post:
+      tags:
+      - Buyer accounts
+      summary: Refresh Session
+      operationId: refresh_session_api_v1_auth_tokens_post
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerSession'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '403':
+          description: Account action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '503':
+          description: Account service or Google temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '500':
+          description: Unexpected account error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+      security:
+      - BuyerRefreshCookie: []
+  /api/v1/users/me:
+    get:
+      tags:
+      - Buyer accounts
+      summary: Get Buyer Profile
+      operationId: get_buyer_profile_api_v1_users_me_get
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerProfile'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '403':
+          description: Account action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '503':
+          description: Account service or Google temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '500':
+          description: Unexpected account error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+      security:
+      - BuyerAccessToken: []
+  /api/v1/users/me/password:
+    put:
+      tags:
+      - Buyer accounts
+      summary: Change Password
+      operationId: change_password_api_v1_users_me_password_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerSession'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '403':
+          description: Account action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '422':
+          description: Invalid account input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountValidationError'
+        '429':
+          description: Too many attempts
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '503':
+          description: Account service or Google temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '500':
+          description: Unexpected account error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+      security:
+      - BuyerAccessToken: []
+  /api/v1/auth/sessions/current:
+    delete:
+      tags:
+      - Buyer accounts
+      summary: Sign Out
+      operationId: sign_out_api_v1_auth_sessions_current_delete
+      responses:
+        '204':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+        '403':
+          description: Account action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '503':
+          description: Account service or Google temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '500':
+          description: Unexpected account error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+      security:
+      - BuyerRefreshCookie: []
+      - {}
+  /api/v1/auth/google-challenge:
+    post:
+      tags:
+      - Buyer accounts
+      summary: Start Google Challenge
+      operationId: start_google_challenge_api_v1_auth_google_challenge_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleChallengeRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleChallengeResponse'
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '403':
+          description: Account action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '422':
+          description: Invalid account input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountValidationError'
+        '429':
+          description: Too many attempts
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '503':
+          description: Account service or Google temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '500':
+          description: Unexpected account error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+      security:
+      - BuyerAccessToken: []
+      - {}
+  /api/v1/auth/sessions/google:
+    post:
+      tags:
+      - Buyer accounts
+      summary: Sign In With Google
+      operationId: sign_in_with_google_api_v1_auth_sessions_google_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleCredentialRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerSession'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '403':
+          description: Account action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '422':
+          description: Invalid account input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountValidationError'
+        '429':
+          description: Too many attempts
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '503':
+          description: Account service or Google temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '500':
+          description: Unexpected account error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+      parameters:
+      - name: emarket_google_challenge
+        in: cookie
+        required: true
+        schema:
+          type: string
+  /api/v1/users/me/identities/google:
+    post:
+      tags:
+      - Buyer accounts
+      summary: Link Google Identity
+      operationId: link_google_identity_api_v1_users_me_identities_google_post
+      security:
+      - BuyerAccessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleCredentialRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerProfile'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '403':
+          description: Account action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '409':
+          description: An account or identity already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '422':
+          description: Invalid account input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountValidationError'
+        '429':
+          description: Too many attempts
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '503':
+          description: Account service or Google temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+        '500':
+          description: Unexpected account error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountError'
+      parameters:
+      - name: emarket_google_challenge
+        in: cookie
+        required: true
+        schema:
+          type: string
   /api/v1/health:
     get:
       summary: Health
@@ -366,6 +922,76 @@ paths:
                 title: Response Health Api V1 Health Get
 components:
   schemas:
+    AccountError:
+      properties:
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: AccountError
+    AccountValidationError:
+      properties:
+        detail:
+          type: string
+          title: Detail
+        errors:
+          items:
+            $ref: '#/components/schemas/FieldError'
+          type: array
+          title: Errors
+      type: object
+      required:
+      - detail
+      title: AccountValidationError
+    BuyerProfile:
+      properties:
+        id:
+          type: string
+          title: Id
+        email:
+          type: string
+          title: Email
+        full_name:
+          type: string
+          title: Full Name
+        role:
+          type: string
+          const: buyer
+          title: Role
+          default: buyer
+        google_linked:
+          type: boolean
+          title: Google Linked
+      type: object
+      required:
+      - id
+      - email
+      - full_name
+      - google_linked
+      title: BuyerProfile
+    BuyerSession:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          const: Bearer
+          title: Token Type
+          default: Bearer
+        expires_in:
+          type: integer
+          title: Expires In
+        user:
+          $ref: '#/components/schemas/BuyerProfile'
+      type: object
+      required:
+      - access_token
+      - expires_in
+      - user
+      title: BuyerSession
     CatalogError:
       properties:
         detail:
@@ -405,6 +1031,76 @@ components:
       - name
       - parent_slug
       title: CategorySummary
+    ChangePasswordRequest:
+      properties:
+        current_password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          format: password
+          title: Current Password
+          writeOnly: true
+        new_password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          format: password
+          title: New Password
+          writeOnly: true
+      additionalProperties: false
+      type: object
+      required:
+      - current_password
+      - new_password
+      title: ChangePasswordRequest
+    FieldError:
+      properties:
+        field:
+          type: string
+          title: Field
+        code:
+          type: string
+          title: Code
+      type: object
+      required:
+      - field
+      - code
+      title: FieldError
+    GoogleChallengeRequest:
+      properties:
+        purpose:
+          type: string
+          enum:
+          - sign_in
+          - link
+          title: Purpose
+      additionalProperties: false
+      type: object
+      required:
+      - purpose
+      title: GoogleChallengeRequest
+    GoogleChallengeResponse:
+      properties:
+        nonce:
+          type: string
+          title: Nonce
+      type: object
+      required:
+      - nonce
+      title: GoogleChallengeResponse
+    GoogleCredentialRequest:
+      properties:
+        credential:
+          type: string
+          maxLength: 8192
+          format: password
+          title: Credential
+          writeOnly: true
+      additionalProperties: false
+      type: object
+      required:
+      - credential
+      title: GoogleCredentialRequest
     HTTPValidationError:
       properties:
         detail:
@@ -414,6 +1110,25 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    PasswordLoginRequest:
+      properties:
+        email:
+          type: string
+          maxLength: 320
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          format: password
+          title: Password
+          writeOnly: true
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - password
+      title: PasswordLoginRequest
     ProductCollection:
       properties:
         items:
@@ -529,6 +1244,30 @@ components:
       - in_stock
       - primary_image_url
       title: ProductSummary
+    RegisterRequest:
+      properties:
+        email:
+          type: string
+          maxLength: 320
+          title: Email
+        full_name:
+          type: string
+          maxLength: 320
+          title: Full Name
+        password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          format: password
+          title: Password
+          writeOnly: true
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - full_name
+      - password
+      title: RegisterRequest
     SearchPreviews:
       properties:
         products:
@@ -603,3 +1342,12 @@ components:
       - msg
       - type
       title: ValidationError
+  securitySchemes:
+    BuyerRefreshCookie:
+      type: apiKey
+      in: cookie
+      name: emarket_refresh
+    BuyerAccessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
