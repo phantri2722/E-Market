@@ -16,7 +16,7 @@ type BuyerSession = {
 export type GooglePurpose = "sign_in" | "link";
 
 export class AccountRequestError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly body?: unknown) {
     super(message);
   }
 }
@@ -42,6 +42,7 @@ async function request<T>(path: string, method = "GET", body?: object, bearer?: 
     throw new AccountRequestError(
       response.status,
       typeof error?.detail === "string" ? error.detail : "The request failed. Try again.",
+      error,
     );
   }
   return response.status === 204 ? undefined as T : response.json();
