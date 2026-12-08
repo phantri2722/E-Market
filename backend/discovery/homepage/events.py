@@ -8,11 +8,12 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from backend.commerce.orders.models import OrderItem, Payment, ShopOrder
-from backend.discovery.search.models import ProcessedEvent
+from backend.commerce.orders.models import Checkout, OrderItem, Payment, ShopOrder
+from backend.discovery.search.models import ProcessedEvent, SearchSubmission
 from backend.messaging.rabbitmq import BINDINGS, CATEGORY_KEYS, HOMEPAGE_QUEUE, LISTING_KEYS, EventEnvelope
 
 from .models import DailyProductActivityActor, DailyProductPopularity, OrderProductContribution, ProductActivity
+from .profile_queries import request_profile_refresh
 
 PositiveId = Annotated[int, Field(strict=True, gt=0, le=9_223_372_036_854_775_807)]
 
@@ -42,6 +43,10 @@ class ShopOrderChanged(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     shop_order_id: PositiveId
+
+
+class SearchSubmitted(BaseModel):
+    submission_id: UUID
 
 
 class CatalogProductChanged(BaseModel):
@@ -88,9 +93,11 @@ def _record_activity(session: Session, event: EventEnvelope, activity: ProductVi
     if claimed is not None:
         column = DailyProductPopularity.unique_viewers if viewed else DailyProductPopularity.unique_cart_adders
         _change_count(session, activity.product_id, day, column, 1)
+    if activity.shopper_id is not None:
+        request_profile_refresh(session, activity.shopper_id)
 
 
-def reconcile_order_contributions(session: Session, shop_order_id: int) -> None:
+def reconcile_order_contributions(session: Session, shop_order_id: int, *, cancelled_event: bool = False) -> None:
     # Serialize distinct events for this order as well as concurrent commerce transitions.
     order = session.scalar(select(ShopOrder).where(ShopOrder.id == shop_order_id)
                            .with_for_update(key_share=True).execution_options(populate_existing=True))
@@ -124,6 +131,8 @@ def reconcile_order_contributions(session: Session, shop_order_id: int) -> None:
     for (product_id, day), delta in sorted(changes.items()):
         if delta:
             _change_count(session, product_id, day, DailyProductPopularity.valid_paid_orders, delta)
+    buyer_id = session.execute(select(Checkout.buyer_id).where(Checkout.id == order.checkout_id)).scalar_one()
+    request_profile_refresh(session, buyer_id, invalidate=cancelled_event or order.status == "cancelled")
 
 
 def apply_homepage_event(session: Session, event: EventEnvelope) -> bool:
@@ -138,10 +147,17 @@ def apply_homepage_event(session: Session, event: EventEnvelope) -> bool:
         _record_activity(session, event, ProductViewed.model_validate(event.payload))
     elif event.routing_key == "cart.item_added":
         _record_activity(session, event, CartAdded.model_validate(event.payload))
+    elif event.routing_key == "search.submitted":
+        submission = session.get(SearchSubmission, SearchSubmitted.model_validate(event.payload).submission_id)
+        if submission is None:
+            raise ValueError("Search submission is missing")
+        if submission.shopper_id is not None:
+            request_profile_refresh(session, submission.shopper_id)
     elif event.routing_key in LISTING_KEYS:
         CatalogProductChanged.model_validate(event.payload)
     elif event.routing_key in CATEGORY_KEYS:
         CatalogCategoryChanged.model_validate(event.payload)
     else:
-        reconcile_order_contributions(session, ShopOrderChanged.model_validate(event.payload).shop_order_id)
+        reconcile_order_contributions(session, ShopOrderChanged.model_validate(event.payload).shop_order_id,
+                                      cancelled_event=event.routing_key == "order.cancelled")
     return True

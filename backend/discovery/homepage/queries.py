@@ -1,13 +1,16 @@
-from datetime import UTC
+from datetime import UTC, datetime
 
 from sqlalchemy import Integer, and_, literal, or_, select
 from sqlalchemy.orm import Session
 
-from backend.commerce.catalog.models import Inventory, Product
+from backend.commerce.catalog.models import Category, Inventory, Product
 from backend.commerce.catalog.queries import product_summary, product_summary_query
+from backend.discovery.search.embeddings import MODEL_VERSION
+from backend.discovery.search.models import ProductTextEmbedding
 
-from .models import ProductPopularityRank, ProductPopularityRanking
-from .schemas import PopularCursor, PopularPage
+from .models import ProductPopularityRank, ProductPopularityRanking, ShopperProfile
+from .profiles import current_product_vector, unit_vector
+from .schemas import PopularCursor, PopularPage, RecommendedPage
 
 
 class RankingExpired(Exception):
@@ -47,3 +50,34 @@ def list_popular_products(session: Session, limit: int, cursor: PopularCursor | 
                                     product_id=int(items[-1].id)).encode()
     return PopularPage(items=items, next_cursor=next_cursor,
                        ranking_at=generation.scheduled_for.astimezone(UTC) if generation else None)
+
+
+def list_recommended_products(session: Session, buyer_id: int, limit: int, offset: int,
+                              max_price_vnd: int | None) -> RecommendedPage:
+    profile = session.get(ShopperProfile, buyer_id)
+    interest = None
+    if (profile and profile.text_model_version == MODEL_VERSION and not profile.needs_revalidation
+            and profile.valid_until is not None and profile.valid_until > datetime.now(UTC)):
+        interest = unit_vector(profile.interest_embedding)
+
+    query = product_summary_query().where(Inventory.quantity > 0)
+    if max_price_vnd is not None:
+        query = query.where(Product.unit_price <= max_price_vnd)
+    if interest is None:
+        rows = session.execute(query.order_by(Product.id).offset(offset).limit(limit + 1)).all()
+        return RecommendedPage(items=[product_summary(*row) for row in rows[:limit]],
+                               next_offset=offset + limit if len(rows) > limit else None, mode="catalog")
+
+    embedding = ProductTextEmbedding
+    rows = session.execute(query.add_columns(Category.name, embedding.input_hash, embedding.embedding).outerjoin(embedding, and_(
+        embedding.product_id == Product.id, embedding.model_version == MODEL_VERSION,
+    ))).all()
+
+    def rank(row):
+        candidate = current_product_vector(row[0], *row[-3:])
+        return (candidate is None, 0.0 if candidate is None else -float(candidate @ interest), row[0].id)
+
+    ranked = sorted(rows, key=rank)
+    end = offset + limit
+    return RecommendedPage(items=[product_summary(*row[:-3]) for row in ranked[offset:end]],
+                           next_offset=end if len(rows) > end else None, mode="personalized")

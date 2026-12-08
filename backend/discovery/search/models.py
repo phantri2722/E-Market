@@ -54,6 +54,14 @@ class SearchSubmission(Base):
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class SearchPhraseEmbedding(Base):
+    __tablename__ = "search_phrase_embeddings"
+
+    phrase_id: Mapped[int] = mapped_column(ForeignKey("search_phrases.id"), primary_key=True)
+    model_version: Mapped[str] = mapped_column(Text, primary_key=True)
+    embedding: Mapped[list[float]] = mapped_column(ARRAY(REAL))
+
+
 class DailySearchPhraseCount(Base):
     __tablename__ = "daily_search_phrase_counts"
 

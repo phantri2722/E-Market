@@ -4,13 +4,13 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from backend.commerce.accounts.authentication import BEARER_CREDENTIALS, SESSION, get_current_buyer, unauthorized
+from backend.commerce.accounts.authentication import BEARER_CREDENTIALS, BUYER, SESSION, get_current_buyer, unauthorized
 from backend.commerce.catalog.routes import ProductId
 from backend.commerce.catalog.schemas import CatalogError
 
 from .activity import record_product_view
-from .queries import RankingExpired, list_popular_products
-from .schemas import PopularCursor, PopularPage
+from .queries import RankingExpired, list_popular_products, list_recommended_products
+from .schemas import PopularCursor, PopularPage, RecommendedMaxPrice, RecommendedPage
 
 router = APIRouter(prefix="/api/v1", tags=["Popular"])
 NO_STORE = {"Cache-Control": {"schema": {"type": "string", "const": "no-store"}}}
@@ -62,3 +62,19 @@ def post_product_view(product_id: ProductId, request: Request, response: Respons
         raise unauthorized()
     buyer = get_current_buyer(credentials, session) if auth else None
     record_product_view(session, request, response, int(product_id), buyer)
+
+
+@router.get("/recommended", tags=["Recommended"], operation_id="listRecommendedProducts", responses={
+    200: {"headers": NO_STORE},
+    401: {"model": CatalogError, "description": "Buyer session required"},
+    403: {"model": CatalogError, "description": "Buyer role required"},
+    503: {"model": CatalogError, "description": "Recommendations temporarily unavailable"},
+})
+def get_recommended(
+    buyer: BUYER, session: SESSION,
+    limit: Annotated[int, Query(ge=1, le=50)] = 24,
+    offset: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0,
+    max_price_vnd: RecommendedMaxPrice | None = None,
+) -> RecommendedPage:
+    return list_recommended_products(session, buyer.user_id, limit, offset,
+                                     int(max_price_vnd) if max_price_vnd is not None else None)

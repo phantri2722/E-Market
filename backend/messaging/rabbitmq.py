@@ -16,7 +16,7 @@ CATEGORY_KEYS = ("category.created", "category.renamed", "category.moved")
 CATALOG_KEYS = (*LISTING_KEYS, *CATEGORY_KEYS)
 BINDINGS = {
     SEARCH_QUEUE: (*CATALOG_KEYS, "search.submitted"),
-    HOMEPAGE_QUEUE: (*CATALOG_KEYS, "product.viewed", "cart.item_added", "order.paid", "order.cancelled"),
+    HOMEPAGE_QUEUE: (*CATALOG_KEYS, "product.viewed", "cart.item_added", "order.paid", "order.cancelled", "search.submitted"),
     "product-page.events": CATALOG_KEYS,
 }
 

@@ -82,3 +82,12 @@ class SearchPreviews(BaseModel):
 class SearchSubmissionInput(BaseModel):
     submission_id: UUID
     query: SearchText
+
+
+class QueryEmbeddingRequest(BaseModel):
+    text: SearchText
+
+
+class QueryEmbeddingResponse(BaseModel):
+    model_version: str
+    embedding: Annotated[list[float], Field(min_length=384, max_length=384)]
