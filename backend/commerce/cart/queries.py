@@ -56,3 +56,13 @@ def lock_item(session: Session, buyer_id: int, product_id: int) -> CartItem | No
 
 def remove_item(session: Session, buyer_id: int, product_id: int) -> None:
     session.execute(delete(CartItem).where(CartItem.buyer_id == buyer_id, CartItem.product_id == product_id))
+
+
+def cart_quantities(session: Session, buyer_id: int) -> dict[int, int]:
+    return dict(session.execute(
+        select(CartItem.product_id, CartItem.quantity).where(CartItem.buyer_id == buyer_id)
+    ).all())
+
+
+def clear_cart(session: Session, buyer_id: int) -> None:
+    session.execute(delete(CartItem).where(CartItem.buyer_id == buyer_id))

@@ -1155,6 +1155,209 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/checkouts:
+    post:
+      tags:
+      - Buyer checkout
+      summary: Confirm Checkout
+      operationId: confirmBuyerCheckout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutConfirmation'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutReceipt'
+        '401':
+          description: Buyer session required
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Checkout request is forbidden
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '500':
+          description: Unexpected checkout error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Checkout temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '200':
+          description: Original receipt for an identical retry
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutReceipt'
+        '409':
+          description: Checkout or confirmation conflict
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutConflictOut'
+      security:
+      - BuyerAccessToken: []
+  /api/v1/checkouts/{checkout_id}:
+    get:
+      tags:
+      - Buyer checkout
+      summary: Get Receipt
+      operationId: getBuyerCheckoutReceipt
+      security:
+      - BuyerAccessToken: []
+      parameters:
+      - name: checkout_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Checkout Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutReceipt'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Buyer session required
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Checkout request is forbidden
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '500':
+          description: Unexpected checkout error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Checkout temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Checkout not found
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
   /api/v1/health:
     get:
       summary: Health
@@ -1446,6 +1649,72 @@ components:
       - current_password
       - new_password
       title: ChangePasswordRequest
+    CheckoutConfirmation:
+      properties:
+        confirmation_key:
+          type: string
+          format: uuid4
+          title: Confirmation Key
+        items:
+          items:
+            $ref: '#/components/schemas/ReviewedItem'
+          type: array
+          minItems: 1
+          title: Items
+      additionalProperties: false
+      type: object
+      required:
+      - confirmation_key
+      - items
+      title: CheckoutConfirmation
+    CheckoutConflictOut:
+      properties:
+        detail:
+          type: string
+          title: Detail
+        code:
+          type: string
+          enum:
+          - cart_changed
+          - items_unavailable
+          - price_changed
+          - confirmation_key_conflict
+          - total_out_of_range
+          - payment_declined
+          title: Code
+        cart:
+          anyOf:
+          - $ref: '#/components/schemas/CartOut'
+          - type: 'null'
+      type: object
+      required:
+      - detail
+      - code
+      title: CheckoutConflictOut
+    CheckoutReceipt:
+      properties:
+        checkout_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Checkout Id
+        confirmed_at:
+          type: string
+          format: date-time
+          title: Confirmed At
+        payment:
+          $ref: '#/components/schemas/ReceiptPayment'
+        orders:
+          items:
+            $ref: '#/components/schemas/ReceiptOrder'
+          type: array
+          title: Orders
+      type: object
+      required:
+      - checkout_id
+      - confirmed_at
+      - payment
+      - orders
+      title: CheckoutReceipt
     FieldError:
       properties:
         field:
@@ -1637,6 +1906,75 @@ components:
       - in_stock
       - primary_image_url
       title: ProductSummary
+    ReceiptItem:
+      properties:
+        product_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Product Id
+        purchased_name:
+          type: string
+          title: Purchased Name
+        unit_price_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Unit Price Vnd
+        quantity:
+          type: integer
+          title: Quantity
+        line_total_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Line Total Vnd
+      type: object
+      required:
+      - product_id
+      - purchased_name
+      - unit_price_vnd
+      - quantity
+      - line_total_vnd
+      title: ReceiptItem
+    ReceiptOrder:
+      properties:
+        shop_order_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Order Id
+        shop_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Id
+        allocation_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Allocation Vnd
+        items:
+          items:
+            $ref: '#/components/schemas/ReceiptItem'
+          type: array
+          title: Items
+      type: object
+      required:
+      - shop_order_id
+      - shop_id
+      - allocation_vnd
+      - items
+      title: ReceiptOrder
+    ReceiptPayment:
+      properties:
+        amount_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Amount Vnd
+        paid_at:
+          type: string
+          format: date-time
+          title: Paid At
+      type: object
+      required:
+      - amount_vnd
+      - paid_at
+      title: ReceiptPayment
     RegisterRequest:
       properties:
         email:
@@ -1661,6 +1999,28 @@ components:
       - full_name
       - password
       title: RegisterRequest
+    ReviewedItem:
+      properties:
+        quantity:
+          type: integer
+          maximum: 2147483647.0
+          minimum: 1.0
+          title: Quantity
+        product_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Product Id
+        unit_price_vnd:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Unit Price Vnd
+      additionalProperties: false
+      type: object
+      required:
+      - quantity
+      - product_id
+      - unit_price_vnd
+      title: ReviewedItem
     SearchPreviews:
       properties:
         products:

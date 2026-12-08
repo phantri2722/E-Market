@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AccountRequestError } from "../api/accounts";
-import { fetchBuyerCart, removeBuyerCartItem, updateBuyerCartItem, type Cart, type CartLine } from "../api/cart";
+import { canCheckout, fetchBuyerCart, removeBuyerCartItem, updateBuyerCartItem, type Cart, type CartLine } from "../api/cart";
+import { checkoutStorageKey } from "../api/checkout";
 import type { AccountState } from "./BuyerAccount";
 import { CatalogImage, formatPrice } from "./catalogDisplay";
 
@@ -20,6 +21,13 @@ function SignedInCart({ buyerId }: { buyerId: string }) {
   const [cart, setCart] = useState<Cart>();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(true);
+  const [savedCheckout] = useState(() => {
+    try {
+      return sessionStorage.getItem(checkoutStorageKey(buyerId)) !== null;
+    } catch {
+      return false;
+    }
+  });
 
   async function load() {
     setPending(true);
@@ -75,6 +83,9 @@ function SignedInCart({ buyerId }: { buyerId: string }) {
       ))}
       {cart && cart.groups.length > 0 && (
         <p className="cart-subtotal">Cart subtotal <strong>{formatPrice(cart.subtotal_vnd)}</strong></p>
+      )}
+      {(savedCheckout || (cart && !pending && canCheckout(cart))) && (
+        <a className="checkout-action" href="/checkout">{savedCheckout ? "Resume checkout" : "Checkout"}</a>
       )}
     </div>
   );

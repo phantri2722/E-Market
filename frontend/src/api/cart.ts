@@ -20,6 +20,10 @@ export type Cart = {
   subtotal_vnd: string;
 };
 
+export function canCheckout(cart: Cart) {
+  return cart.groups.length > 0 && cart.groups.every(({ items }) => items.every((item) => item.availability === "available"));
+}
+
 export function fetchBuyerCart(buyerId: string) {
   return requestForBuyer<Cart>(buyerId, "/cart");
 }

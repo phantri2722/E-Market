@@ -22,9 +22,15 @@ def get_active_session(session: Session, user_id: int, session_id: int, *, lock:
     query = (
         select(User).join(SessionRecord, SessionRecord.user_id == User.id)
         .where(User.id == user_id, SessionRecord.id == session_id,
-               SessionRecord.revoked_at.is_(None), SessionRecord.expires_at > func.now())
+               SessionRecord.revoked_at.is_(None))
     )
-    return session.scalar(query.with_for_update(of=SessionRecord) if lock else query)
+    if not lock:
+        return session.scalar(query.where(SessionRecord.expires_at > func.clock_timestamp()))
+    row = session.execute(query.add_columns(SessionRecord.expires_at).with_for_update(of=SessionRecord)).one_or_none()
+    # Check expiry after any wait for the session row lock.
+    if row is None or row.expires_at <= session.scalar(select(func.clock_timestamp())):
+        return None
+    return row[0]
 
 
 def add_session(session: Session, user_id: int, token_hash: str, expires_at: datetime) -> SessionRecord:
