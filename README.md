@@ -15,20 +15,29 @@ npm --prefix frontend ci
 
 Set up PostgreSQL, RabbitMQ, and the initial search index using the commands below.
 Run each block in its own PowerShell terminal from the repository root.
-Use the same `DATABASE_URL` for both FastAPI apps, the relay, and the worker.
+Both FastAPI apps, the relay, and the worker load the same root `.env`.
+
+For a fresh checkout, copy the template and generate a local signing key:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+uv run --locked python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Set `EMARKET_JWT_SIGNING_KEY` in `.env` to the generated value and keep it
+across restarts. Keep real settings in the ignored `.env` and placeholders
+in `.env.example`.
 
 **Terminal 1 — public API**
 
 ```powershell
-$env:DATABASE_URL = 'postgresql+psycopg://emarket:emarket_dev@127.0.0.1:55432/emarket'
-uv run --locked uvicorn backend.app.main:app --port 8000 --no-access-log
+uv run --locked --env-file .env uvicorn backend.app.main:app --port 8000 --forwarded-allow-ips 127.0.0.1 --no-access-log
 ```
 
 **Terminal 2 — internal search**
 
 ```powershell
-$env:DATABASE_URL = 'postgresql+psycopg://emarket:emarket_dev@127.0.0.1:55432/emarket'
-uv run --locked uvicorn backend.discovery.search.main:app --host 127.0.0.1 --port 8001 --no-access-log
+uv run --locked --env-file .env uvicorn backend.discovery.search.main:app --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
 **Terminal 3 — frontend**
@@ -42,30 +51,54 @@ on port 8000. Set `EMARKET_API_PROXY_TARGET` before starting Vite when using
 another public API port. The public API exposes `/api/v1/health` and calls
 the ranking endpoints under `/internal/v1` on port 8001. The search service
 exposes `/internal/v1/health`. Both health endpoints check process availability.
-Set `SEARCH_SERVICE_URL` to override the internal service address.
+Set `SEARCH_SERVICE_URL` in `.env` to override the internal service address.
 Disable Uvicorn access logging as shown so search queries stay out of request logs.
 
 **Terminal 4 — outbox relay**
 
 ```powershell
-$env:DATABASE_URL = 'postgresql+psycopg://emarket:emarket_dev@127.0.0.1:55432/emarket'
-uv run --locked python -m backend.messaging.relay
+uv run --locked --env-file .env python -m backend.messaging.relay
 ```
 
 **Terminal 5 — search worker**
 
 ```powershell
-$env:DATABASE_URL = 'postgresql+psycopg://emarket:emarket_dev@127.0.0.1:55432/emarket'
-uv run --locked python -m backend.discovery.search.worker
+uv run --locked --env-file .env python -m backend.discovery.search.worker
 ```
 
 The relay and worker use `amqp://emarket:emarket_dev@127.0.0.1:5672/%2F` by
-default. Set `AMQP_URL` in both terminals if you change the broker address,
+default. Set `AMQP_URL` in `.env` if you change the broker address,
 credentials, or virtual host. The local RabbitMQ management page is at
 `http://127.0.0.1:15672` and uses the Compose development credentials.
 
 If a search returns 503 while the search health endpoint returns 200, check
 the internal search terminal's startup logs for database or index setup errors.
+
+## Buyer accounts
+
+Open [the local registration page](http://127.0.0.1:5173/register). Buyers can
+register, sign in, change their password from **My account**, and sign out. The
+API signs access JWTs with `EMARKET_JWT_SIGNING_KEY`. Use at least 32 bytes of
+random key material and keep the same key across API processes. Set
+`EMARKET_APP_ORIGIN` when the storefront origin differs from
+`http://127.0.0.1:5173`. The local template disables secure cookies for loopback
+HTTP. Enable secure cookies with HTTPS.
+Set the trusted proxy address for Uvicorn in a deployed environment and have
+that proxy replace client-supplied forwarding headers.
+
+To enable Google linking and returning-buyer Google sign-in, authorize the
+exact storefront origin in a Google Web client. In the root `.env`, set
+`EMARKET_GOOGLE_CLIENT_ID` to that client ID and set
+`EMARKET_GOOGLE_CHALLENGE_SECRET` to a separate random secret of at least 32
+bytes. In `frontend/.env`, set `VITE_GOOGLE_CLIENT_ID` to the same public client ID.
+Sign in with email first and link Google from **My account**.
+
+Run the account tests with the seeded `TEST_DATABASE_URL` below.
+
+```powershell
+uv run --locked python -m pytest tests/test_buyer_accounts.py
+uv run --locked python -m scripts.export_openapi --check
+```
 
 ## Local catalog database
 
@@ -99,12 +132,11 @@ The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplie
 3,000 products. You can rerun it without duplicating products or resetting
 their prices, stock, or status.
 
-Set `DATABASE_URL` in the terminal where you build the keyword index and
-precompute product vectors:
+Build the keyword index and precompute product vectors using the database in
+the root `.env`:
 
 ```powershell
-$env:DATABASE_URL = 'postgresql+psycopg://emarket:emarket_dev@127.0.0.1:55432/emarket'
-uv run --locked python -m scripts.rebuild_search_index --embeddings
+uv run --locked --env-file .env python -m scripts.rebuild_search_index --embeddings
 ```
 
 The first run with `--embeddings` downloads the pinned MiniLM files into
@@ -172,10 +204,10 @@ uv run --locked python -m scripts.export_openapi --check
 ## Reproduce the search evaluation
 
 Use the 3,000-product demo database after rebuilding its keyword index and
-MiniLM vectors. Set `DATABASE_URL` as above and run:
+MiniLM vectors, then run:
 
 ```powershell
-uv run --locked python -m scripts.evaluate_search
+uv run --locked --env-file .env python -m scripts.evaluate_search
 ```
 
 Add `--details path.json` to inspect the scored top five for each query and
