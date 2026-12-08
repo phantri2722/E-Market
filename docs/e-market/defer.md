@@ -10,6 +10,12 @@ Related [requirement REQ-20](Requirements.md) and [specification SPEC-20](Specif
 
 Update a shopper’s interest vector when they explicitly submit a search.
 
+## Seller and admin workflows
+
+Schedule seller and admin work after buyer accounts. Decide how the first admin is created, how sellers get access to specific shops, and whether the operator manages that access through a terminal command or an admin screen. Plan seller catalog management and admin category management after those access rules are in place. Seller fulfillment and admin moderation follow their respective roadmap phases.
+
+Related [system roadmap](../../plan/feature-system-1.md) and [authorization specification SPEC-03](Specifications.md).
+
 ## Shopping assistant
 
 Schedule this work after the recommendation engine is available.

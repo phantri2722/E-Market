@@ -12,7 +12,15 @@ export default defineConfig({
     host: "127.0.0.1",
     strictPort: true,
     proxy: {
-      "/api": process.env.EMARKET_API_PROXY_TARGET ?? "http://127.0.0.1:8000",
+      "/api": {
+        target: process.env.EMARKET_API_PROXY_TARGET ?? "http://127.0.0.1:8000",
+        configure(proxy) {
+          proxy.on("proxyReq", (outgoing, incoming) => {
+            outgoing.setHeader("X-Forwarded-For", incoming.socket.remoteAddress ?? "127.0.0.1");
+            outgoing.setHeader("X-Forwarded-Proto", incoming.socket.encrypted ? "https" : "http");
+          });
+        },
+      },
     },
   },
 });

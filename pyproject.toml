@@ -14,6 +14,11 @@ dependencies = [
     "tokenizers>=0.22,<1",
     "uvicorn>=0.34,<1",
     "pika>=1.5,<2",
+    "argon2-cffi>=25.1.0",
+    "email-validator>=2.4.0",
+    "pyjwt>=2.15.1",
+    "google-auth[requests]>=2.63.3",
+    "itsdangerous>=2.2.0",
 ]
 
 [dependency-groups]

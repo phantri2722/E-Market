@@ -42,6 +42,28 @@ button { font: inherit; }
 .search-filter-actions { display: flex; align-items: center; gap: .7rem; font-size: .85rem; }
 .site-name { font-size: 1.4rem; font-weight: 800; letter-spacing: -.035em; text-decoration: none; }
 .storefront { padding-block: 2.5rem 4rem; }
+.account-nav { margin-left: auto; white-space: nowrap; }
+.account-nav a { color: var(--accent); font-weight: 650; }
+.account-card {
+  max-width: 32rem; margin-inline: auto; padding: clamp(1.1rem, 4vw, 2rem);
+  border: 1px solid var(--border); border-radius: .6rem; background: var(--surface);
+}
+.account-card h2 { margin: 0 0 .7rem; font-size: 1.2rem; }
+.account-card section { border-top: 1px solid var(--border); padding-top: 1rem; margin-block: 1.25rem; }
+.account-card dl { display: grid; grid-template-columns: auto 1fr; gap: .45rem 1rem; }
+.account-card dd { margin: 0; overflow-wrap: anywhere; }
+.account-form { display: grid; gap: .85rem; }
+.account-form label { display: grid; gap: .35rem; font-weight: 600; }
+.account-form input { min-width: 0; padding: .55rem .65rem; font: inherit; border: 1px solid var(--border); border-radius: .35rem; }
+.account-form p { margin: 0; }
+.account-card [role="alert"] { color: #852e22; }
+.account-form button, .account-secondary {
+  justify-self: start; padding: .55rem .85rem; border: 1px solid var(--accent); border-radius: .35rem;
+  background: var(--accent); color: var(--surface); cursor: pointer;
+}
+.account-secondary { background: var(--surface); color: var(--accent); }
+.account-card button:disabled { opacity: .65; cursor: default; }
+.account-google { margin-top: 1rem; }
 .catalog-layout { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 2.5rem; }
 h1 { margin: 0 0 1.25rem; font-size: clamp(1.6rem, 4vw, 2.55rem); line-height: 1.16; letter-spacing: -.035em; overflow-wrap: anywhere; }
 .category-panel { min-width: 0; align-self: start; }
