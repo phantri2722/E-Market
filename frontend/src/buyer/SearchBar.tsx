@@ -1,18 +1,33 @@
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import type { Product } from "../api/catalog";
+import { fetchPopularProducts } from "../api/popular";
 import { captureSearchSubmission, fetchSearchPreviews, searchUrl, type SearchFilters } from "../api/search";
 import { catalogUrl } from "./catalogDisplay";
 
 type Suggestions = Awaited<ReturnType<typeof fetchSearchPreviews>>;
 type PreviewResult = { query: string; category: string | undefined; suggestions: Suggestions };
+const TRENDING_LIMIT = 6;
 
 export function SearchBar({ query, filters }: { query: string; filters: SearchFilters }) {
   const listId = useId();
   const [input, setInput] = useState(query);
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<PreviewResult>();
+  const [trendingProducts, setTrendingProducts] = useState<Product[]>([]);
   const [active, setActive] = useState(-1);
   const trimmed = input.trim();
   const category = filters.category;
+  const showTrending = open && input === "";
+
+  useEffect(() => {
+    if (!showTrending) return;
+    const controller = new AbortController();
+    fetchPopularProducts(null, controller.signal, TRENDING_LIMIT).then(
+      ({ items }) => { if (!controller.signal.aborted) setTrendingProducts(items); },
+      () => { if (!controller.signal.aborted) setTrendingProducts([]); },
+    );
+    return () => controller.abort();
+  }, [showTrending]);
 
   useEffect(() => {
     if (!open || !trimmed || Array.from(trimmed).length > 200) return;
@@ -32,9 +47,10 @@ export function SearchBar({ query, filters }: { query: string; filters: SearchFi
   }, [open, trimmed, category]);
 
   const suggestions = preview?.query === trimmed && preview.category === category ? preview.suggestions : undefined;
-  const products = suggestions?.products.map((product) => ({
+  const productGroup = showTrending ? "Trending" : "Products";
+  const products = (showTrending ? trendingProducts : suggestions?.products ?? []).map((product) => ({
     href: `/products/${product.id}`, label: product.name,
-  })) ?? [];
+  }));
   const categories = suggestions?.categories.map((match) => ({
     href: catalogUrl(match.slug), label: match.name,
   })) ?? [];
@@ -45,6 +61,7 @@ export function SearchBar({ query, filters }: { query: string; filters: SearchFi
   function closePreviews() {
     setOpen(false);
     setPreview(undefined);
+    setTrendingProducts([]);
     setActive(-1);
   }
 
@@ -123,11 +140,16 @@ export function SearchBar({ query, filters }: { query: string; filters: SearchFi
         autoComplete="off"
         value={input}
         onFocus={() => setOpen(true)}
+        onClick={() => { if (!input) setOpen(true); }}
         onChange={(event) => {
           event.currentTarget.setCustomValidity("");
           const value = event.currentTarget.value;
           setInput(value);
           setOpen(true);
+          if (input === "" && value !== "") {
+            setTrendingProducts([]);
+            setActive(-1);
+          }
           if (value.trim() !== trimmed) {
             setPreview(undefined);
             setActive(-1);
@@ -138,8 +160,8 @@ export function SearchBar({ query, filters }: { query: string; filters: SearchFi
       <button type="submit">Search</button>
       <div id={listId} className="search-previews" role="listbox" aria-label="Search suggestions" hidden={!expanded}>
         {products.length > 0 && (
-          <div role="group" aria-label="Products">
-            <span aria-hidden="true">Products</span>
+          <div role="group" aria-label={productGroup}>
+            <span aria-hidden="true">{productGroup}</span>
             {renderOptions(products, 0)}
           </div>
         )}
