@@ -11,13 +11,15 @@ SEARCH_QUEUE = "search.events"
 SEARCH_DEAD_LETTER_QUEUE = "search.events.dead"
 HOMEPAGE_QUEUE = "homepage.events"
 HOMEPAGE_DEAD_LETTER_QUEUE = "homepage.events.dead"
+PRODUCT_PAGE_QUEUE = "product-page.events"
+PRODUCT_PAGE_DEAD_LETTER_QUEUE = "product-page.events.dead"
 LISTING_KEYS = ("listing.created", "listing.updated", "listing.withdrawn")
 CATEGORY_KEYS = ("category.created", "category.renamed", "category.moved")
 CATALOG_KEYS = (*LISTING_KEYS, *CATEGORY_KEYS)
 BINDINGS = {
     SEARCH_QUEUE: (*CATALOG_KEYS, "search.submitted"),
     HOMEPAGE_QUEUE: (*CATALOG_KEYS, "product.viewed", "cart.item_added", "order.paid", "order.cancelled", "search.submitted"),
-    "product-page.events": CATALOG_KEYS,
+    PRODUCT_PAGE_QUEUE: CATALOG_KEYS,
 }
 
 
@@ -51,6 +53,8 @@ def declare_topology(channel: Channel, queues: tuple[str, ...] = (SEARCH_QUEUE,)
         channel.queue_declare(queue=SEARCH_DEAD_LETTER_QUEUE, durable=True)
     if HOMEPAGE_QUEUE in queues:
         channel.queue_declare(queue=HOMEPAGE_DEAD_LETTER_QUEUE, durable=True)
+    if PRODUCT_PAGE_QUEUE in queues:
+        channel.queue_declare(queue=PRODUCT_PAGE_DEAD_LETTER_QUEUE, durable=True)
 
 
 class UnroutablePublish(Exception):
