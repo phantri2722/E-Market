@@ -50,3 +50,7 @@ export function fetchProducts(category: string | null, offset: number, signal: A
 export function fetchProduct(id: string, signal: AbortSignal) {
   return getCatalogResponse<ProductDetail>(`/api/v1/products/${encodeURIComponent(id)}`, signal);
 }
+
+export function fetchSimilarProducts(id: string, signal: AbortSignal) {
+  return getCatalogResponse<{ items: Product[] }>(`/api/v1/products/${encodeURIComponent(id)}/similar`, signal);
+}

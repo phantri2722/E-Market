@@ -4,6 +4,7 @@ import { addBuyerCartItem, fetchBuyerCart, type Cart } from "../api/cart";
 import { CatalogRequestError, fetchProduct, type ProductDetail as Product } from "../api/catalog";
 import { recordProductView } from "../api/popular";
 import type { AccountState } from "./BuyerAccount";
+import { SimilarProducts } from "./SimilarProducts";
 import { CatalogImage, StockStatus, catalogUrl, formatPrice } from "./catalogDisplay";
 
 export function ProductDetail({ id, account }: { id: string; account: AccountState }) {
@@ -95,14 +96,15 @@ export function ProductDetail({ id, account }: { id: string; account: AccountSta
             <div><dt>Shop</dt><dd>{product.shop.name}</dd></div>
             <div><dt>Seller province</dt><dd>{product.shop.province_code}</dd></div>
           </dl>
-          {product.description && (
-            <section className="description">
-              <h2>Description</h2>
-              <p>{product.description}</p>
-            </section>
-          )}
         </div>
       </article>
+      {product.description && (
+        <section className="description">
+          <h2>Description</h2>
+          <p>{product.description}</p>
+        </section>
+      )}
+      <SimilarProducts key={product.id} productId={product.id} />
     </>
   );
 }
