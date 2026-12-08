@@ -225,7 +225,7 @@ The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplie
 3,000 products. You can rerun it without duplicating products or resetting
 their prices, stock, or status.
 
-Build the keyword index and precompute product vectors using the database in
+Build the keyword index and precompute product and category-name vectors using the database in
 the root `.env`:
 
 ```powershell
@@ -245,6 +245,11 @@ The worker reconciles catalog events and fills missing or changed vectors from
 the local MiniLM cache. For manual database edits, run the rebuild to refresh
 the projection. Catalog write operations should append their event in the same
 transaction as the changed catalog row.
+
+Signed-in buyers with a current interest profile can see an English category
+as the search placeholder. The category must have an active, in-stock product.
+The rebuild and the search worker prepare the category vectors in the existing
+phrase embedding cache. Until a hint is available, the placeholder says **Search products**.
 
 The search bar shows product and category suggestions after a 250 ms pause.
 Enter and the Search button save submitted queries and their pending

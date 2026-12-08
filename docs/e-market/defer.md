@@ -6,6 +6,12 @@ Decide whether search results should exclude products with no published ratings 
 
 Related [requirement REQ-20](Requirements.md) and [specification SPEC-20](Specifications.md).
 
+## Personalized search hint wording
+
+Refine the personalized placeholder wording and expand its candidates beyond English category names with more specific catalog-backed phrases.
+
+Related [empty search bar design](features.md#empty-search-bar) and [search implementation plan](../../plan/feature-search-1.md).
+
 ## Buyer activity simulation for the first-release demo
 
 Create a repeatable simulation that shows how buyer activity changes the order of products on Recommended.
