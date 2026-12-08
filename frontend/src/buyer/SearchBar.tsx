@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { Product } from "../api/catalog";
 import { fetchPopularProducts } from "../api/popular";
-import { captureSearchSubmission, fetchSearchPreviews, searchUrl, type SearchFilters } from "../api/search";
+import { captureSearchSubmission, fetchSearchHint, fetchSearchPreviews, searchUrl, type SearchFilters } from "../api/search";
 import { catalogUrl } from "./catalogDisplay";
 
 type Suggestions = Awaited<ReturnType<typeof fetchSearchPreviews>>;
@@ -14,10 +14,23 @@ export function SearchBar({ query, filters, buyerId }: { query: string; filters:
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<PreviewResult>();
   const [trendingProducts, setTrendingProducts] = useState<Product[]>([]);
+  const [hint, setHint] = useState<{ buyerId: string; category: string | null }>();
   const [active, setActive] = useState(-1);
   const trimmed = input.trim();
   const category = filters.category;
-  const showTrending = open && input === "";
+  const empty = input === "";
+  const showTrending = open && empty;
+  const hintCategory = empty && hint?.buyerId === buyerId ? hint?.category : null;
+
+  useEffect(() => {
+    if (!empty || buyerId === undefined) return;
+    let active = true;
+    void fetchSearchHint(buyerId).then(
+      ({ category }) => { if (active) setHint({ buyerId, category }); },
+      () => { if (active) setHint(undefined); },
+    );
+    return () => { active = false; };
+  }, [buyerId, empty]);
 
   useEffect(() => {
     if (!showTrending) return;
@@ -136,7 +149,7 @@ export function SearchBar({ query, filters, buyerId }: { query: string; filters:
         aria-expanded={expanded}
         aria-controls={listId}
         aria-activedescendant={selected ? `${listId}-${active}` : undefined}
-        placeholder="Search products"
+        placeholder={hintCategory ? `Search for ${hintCategory}` : "Search products"}
         autoComplete="off"
         value={input}
         onFocus={() => setOpen(true)}
@@ -147,6 +160,7 @@ export function SearchBar({ query, filters, buyerId }: { query: string; filters:
           setInput(value);
           setOpen(true);
           if (input === "" && value !== "") {
+            setHint(undefined);
             setTrendingProducts([]);
             setActive(-1);
           }
