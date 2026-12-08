@@ -24,10 +24,11 @@ The public FastAPI app serves React. A separate, internal FastAPI search process
 - **REQ-004**: Capture explicitly submitted searches once and update normalized phrase counts through RabbitMQ. Preserve catalog and search-submission commits during broker downtime.
 - **REQ-005**: Build the index from the existing seed without waiting for historical events. Apply catalog changes idempotently and support an explicit index rebuild.
 - **REQ-006**: Compare the rule-based baseline, BM25, semantic-only, and hybrid search on the same held-out queries using graded relevance and NDCG@5.
+- **REQ-007**: Show up to six Trending products when the shopper opens the search dropdown with an empty field. Use the same marketplace-wide ranking and live availability as the Popular page.
 - **CON-001**: Use SQLAlchemy ORM expressions and the existing session infrastructure. Keep the public buyer catalog contract and reuse its product card response shape.
 - **CON-002**: Implement retrieval and fusion in our own service. Use pretrained `sentence-transformers/all-MiniLM-L6-v2` with English embedding inputs under ASM-24. Pin the model revision and input format in implementation. Exact cosine scoring is the initial approach for this catalog size.
 - **CON-003**: This branch adds search reads and event infrastructure. Seller/admin write endpoints are scheduled later. Exercise the catalog-to-index flow with a test transaction that edits the product or category and writes its outbox event together. Reuse that event helper when the production write endpoints are added.
-- **CON-004**: This slice uses a generic search hint. Personalized hints, Trending, popularity production, recommendations, image similarity, and ratings stay on their roadmap phases. Preview ties use existing popularity scores if available and zero until that data is produced. The shopping assistant remains deferred.
+- **CON-004**: The search field uses the generic `Search products` placeholder. Add the personalized placeholder after Recommended and the shopper interest vector are available. Preview ties use existing popularity scores if available and zero until that data is produced. Image similarity, ratings, and the shopping assistant follow their own roadmap work.
 - **CON-005**: Update the public and internal OpenAPI YAML in the same change as each endpoint addition or contract change.
 - **SEC-001**: Leave RabbitMQ, PostgreSQL, and the search service on internal or loopback interfaces. Expose the public search routes through the existing FastAPI app. Bound query length, pagination, inference concurrency, and broker timeouts. Keep raw queries and credentials out of application logs and use parameter binding for lookups.
 
@@ -38,8 +39,9 @@ The public FastAPI app serves React. A separate, internal FastAPI search process
 | `GET /api/v1/search` | Required `q` after trimming. Optional `category`, `min_price_vnd`, `max_price_vnd`, `brand`, `province_code`, `limit`, and `offset`. | 200 with `{items: ProductSummary[], next_offset: number or null}` in ranked order. The response shape matches the catalog list. |
 | `GET /api/v1/search/previews` | Required `q` after trimming and optional `category` for product scope. | 200 with `{products: ProductSummary[], categories: CategorySummary[]}`, capped at six products and five categories. Category suggestions search the whole tree. |
 | `POST /api/v1/search-submissions` | JSON `{submission_id: UUID, query: string}` created by the browser at each explicit submission. | 204 after storing the submission and outbox event. An identical retry returns 204. Reusing an ID for a different trimmed query returns 409. |
+| `GET /api/v1/popular?limit=6` | Trending requests the first page of the existing Popular endpoint when the dropdown opens with an empty input. | The first six eligible products from the latest published Popular order, which uses catalog order as its fallback. |
 
-- Use 1–200 Unicode code points for trimmed queries and reject control characters. The frontend sends no request for a blank input. A nonempty query containing only punctuation may return an empty result. Reuse catalog slug validation. A well-formed unknown category returns 404, and an existing category includes all descendants.
+- Use 1–200 Unicode code points for trimmed queries and reject control characters. An empty input can request Trending. Only nonempty trimmed queries can request search results, query previews, or submission capture. A nonempty query containing only punctuation may return an empty result. Reuse catalog slug validation. A well-formed unknown category returns 404, and an existing category includes all descendants.
 - Price bounds are nonnegative decimal strings within PostgreSQL bigint range and inclusive. A lower bound exceeding the upper returns 422. Brand matches an exact trimmed name ignoring case. A missing brand cannot match a named filter. Province codes are exact strings, preserving leading zeroes. Cap brand and province input lengths at 100 and 16 respectively.
 - Default to 24 results per page and allow 1–60. Accept `offset` from 0 through 400. Start with up to 200 candidates per retrieval path. Apply offset after fusion and current eligibility checks, return the next offset only when another result is available, and return an empty page beyond the result window. Each request sees live catalog data.
 - Active products with zero stock remain visible in search with `in_stock: false`, consistent with catalog browsing. Draft and withdrawn products are omitted. Apply current filters to candidate IDs before ranking and revalidate returned IDs before serializing the public response. Hydrate cards in rank order through the existing catalog code.
@@ -131,6 +133,17 @@ Normalize submitted phrases with Unicode NFKC, case folding, and collapsed white
 
 See the [relevance report and acceptance results](../docs/e-market/search-evaluation.md).
 
+### Implementation Phase 6
+
+- **GOAL-006**: Add Trending to the empty search dropdown after Popular is available. This delivers the Trending portion of system roadmap TASK-007.
+
+| Task | Description | Completed | Date |
+| ---- | ----------- | --------- | ---- |
+| TASK-012 | Extend `frontend/src/api/popular.ts` to accept an optional page limit. In `frontend/src/buyer/SearchBar.tsx`, request the first six Popular products on focus or click when the field is empty. Show them as a Trending group in the existing dropdown and reuse product links and keyboard navigation. Show query previews when the shopper types and restore Trending when they clear the field. Abort the Popular request when the dropdown closes or the shopper types. Leave the field usable when Popular returns an empty list or fails. Track submissions only on an explicit nonempty search. | ✅ | 2026-12-08 |
+| TASK-013 | Run the frontend build, backend tests, OpenAPI checks, and browser checks for Trending and typed search. Record the results here. | ✅ | 2026-12-08 |
+
+Verification on 2026-12-08 passed all 93 backend tests, the frontend production build, and both OpenAPI checks. Standalone Chromium confirmed the live Popular response order, keyboard and mouse selection, Escape and reopening, transitions between empty and typed input, delayed Trending responses, and empty and failed Popular responses. Opening Trending, selecting a product, and pressing Enter with an empty field sent zero search submissions. The typed-search browser checks also passed.
+
 ## 3. Alternatives
 
 - **ALT-001**: Use a rebuildable PostgreSQL projection and an in-process search snapshot. The committed catalog and embeddings stay durable while the read process has the index needed to score each query.
@@ -142,6 +155,7 @@ See the [relevance report and acceptance results](../docs/e-market/search-evalua
 - **DEP-002**: Build keyword retrieval and its API before adding hybrid ranking. Previews reuse both retrieval paths. The search worker and relay consume the outbox records defined in milestone 3. Complete each milestone’s checks before advancing, then run the combined acceptance checks in milestone 5.
 - **DEP-003**: Full verification requires an isolated PostgreSQL database and RabbitMQ. The deterministic encoder covers failure paths, and the real pretrained model is required for the final relevance report.
 - **DEP-004**: Use the English catalog from `feat/catalog` as the input for search setup and verification.
+- **DEP-005**: Trending uses the existing Popular API and published ranking. [Popular implementation plan](feature-popular-1.md)
 
 ## 5. Files
 
@@ -159,6 +173,7 @@ See the [relevance report and acceptance results](../docs/e-market/search-evalua
 - **TEST-005**: Verify one phrase count for the same event delivered repeatedly, and zero events for a rolled-back submission. Verify repeated UUIDs with changed input return 409.
 - **TEST-006**: Run the four-method NDCG@5 comparison using identical allowed candidates and judged pools. Record local latency and index freshness observations, the production build, and the public and internal OpenAPI checks.
 - **TEST-007**: Using the English catalog, verify that category previews and encoder inputs use the existing English labels. Check that search cards, keyword retrieval, filters, and encoder input use the same English brand label when supplied. Confirm unnamed brands remain null, existing slugs still resolve, and a category rename changes the input hash for directly assigned products.
+- **TEST-008**: Verify that focusing the empty search bar shows up to six products in Popular API order, mouse and keyboard selection open product detail, and typing or closing ignores late Trending responses. Clear the field to restore Trending. Check empty and failed Popular responses, and verify that opening Trending, choosing a product, and submitting a blank field create zero search submissions.
 
 ## 7. Risks & Assumptions
 
