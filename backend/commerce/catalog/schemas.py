@@ -5,6 +5,12 @@ from pydantic import BaseModel, Field
 PositiveDecimal = Annotated[str, Field(pattern=r"^[1-9][0-9]*$")]
 
 
+def validate_product_id(value: str) -> str:
+    if int(value) > 9_223_372_036_854_775_807:
+        raise ValueError("Product ID exceeds the PostgreSQL bigint range")
+    return value
+
+
 class CategorySummary(BaseModel):
     slug: str
     name: str

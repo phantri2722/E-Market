@@ -906,6 +906,255 @@ paths:
         required: true
         schema:
           type: string
+  /api/v1/cart:
+    get:
+      tags:
+      - Buyer cart
+      summary: Get Cart
+      operationId: getBuyerCart
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartOut'
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Cart action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected cart error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Cart temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+      security:
+      - BuyerAccessToken: []
+  /api/v1/cart/items:
+    post:
+      tags:
+      - Buyer cart
+      summary: Add Cart Item
+      operationId: addBuyerCartItem
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCartItem'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartOut'
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Cart action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected cart error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Cart temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Product or cart item not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Product unavailable or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartConflictOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - BuyerAccessToken: []
+  /api/v1/cart/items/{product_id}:
+    patch:
+      tags:
+      - Buyer cart
+      summary: Change Cart Item
+      operationId: updateBuyerCartItem
+      security:
+      - BuyerAccessToken: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          description: A positive int64 as a decimal string.
+          title: Product Id
+        description: A positive int64 as a decimal string.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartQuantity'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartOut'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Cart action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected cart error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Cart temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Product or cart item not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Product unavailable or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartConflictOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Buyer cart
+      summary: Remove Cart Item
+      operationId: removeBuyerCartItem
+      security:
+      - BuyerAccessToken: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          description: A positive int64 as a decimal string.
+          title: Product Id
+        description: A positive int64 as a decimal string.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartOut'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Cart action is forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected cart error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Cart temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/health:
     get:
       summary: Health
@@ -945,6 +1194,23 @@ components:
       required:
       - detail
       title: AccountValidationError
+    AddCartItem:
+      properties:
+        quantity:
+          type: integer
+          maximum: 2147483647.0
+          minimum: 1.0
+          title: Quantity
+        product_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Product Id
+      additionalProperties: false
+      type: object
+      required:
+      - quantity
+      - product_id
+      title: AddCartItem
     BuyerProfile:
       properties:
         id:
@@ -992,6 +1258,133 @@ components:
       - expires_in
       - user
       title: BuyerSession
+    CartConflictOut:
+      properties:
+        detail:
+          type: string
+          title: Detail
+        code:
+          type: string
+          enum:
+          - product_unavailable
+          - insufficient_stock
+          title: Code
+      type: object
+      required:
+      - detail
+      - code
+      title: CartConflictOut
+    CartGroup:
+      properties:
+        shop:
+          $ref: '#/components/schemas/CartShop'
+        items:
+          items:
+            $ref: '#/components/schemas/CartLine'
+          type: array
+          title: Items
+        subtotal_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Subtotal Vnd
+      type: object
+      required:
+      - shop
+      - items
+      - subtotal_vnd
+      title: CartGroup
+    CartLine:
+      properties:
+        product_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Product Id
+        name:
+          type: string
+          title: Name
+        primary_image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Image Url
+        quantity:
+          type: integer
+          title: Quantity
+        available_quantity:
+          type: integer
+          title: Available Quantity
+        availability:
+          type: string
+          enum:
+          - available
+          - insufficient_stock
+          - unavailable
+          title: Availability
+        unit_price_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Unit Price Vnd
+        line_total_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Line Total Vnd
+      type: object
+      required:
+      - product_id
+      - name
+      - primary_image_url
+      - quantity
+      - available_quantity
+      - availability
+      - unit_price_vnd
+      - line_total_vnd
+      title: CartLine
+    CartOut:
+      properties:
+        groups:
+          items:
+            $ref: '#/components/schemas/CartGroup'
+          type: array
+          title: Groups
+        subtotal_vnd:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Subtotal Vnd
+      type: object
+      required:
+      - groups
+      - subtotal_vnd
+      title: CartOut
+    CartQuantity:
+      properties:
+        quantity:
+          type: integer
+          maximum: 2147483647.0
+          minimum: 1.0
+          title: Quantity
+      additionalProperties: false
+      type: object
+      required:
+      - quantity
+      title: CartQuantity
+    CartShop:
+      properties:
+        name:
+          type: string
+          title: Name
+        province_code:
+          type: string
+          title: Province Code
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+      type: object
+      required:
+      - name
+      - province_code
+      - id
+      title: CartShop
     CatalogError:
       properties:
         detail:

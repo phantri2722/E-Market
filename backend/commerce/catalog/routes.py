@@ -7,16 +7,10 @@ from sqlalchemy.orm import Session
 from backend.app.database import get_session
 
 from . import queries
-from .schemas import CatalogError, CategoryCollection, ProductCollection, ProductDetail
+from .schemas import CatalogError, CategoryCollection, ProductCollection, ProductDetail, validate_product_id
 
 CatalogSession = Annotated[Session, Depends(get_session)]
 CategorySlug = Annotated[str | None, Query(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
-
-
-def validate_product_id(value: str) -> str:
-    if int(value) > 9_223_372_036_854_775_807:
-        raise ValueError("Product ID exceeds the PostgreSQL bigint range")
-    return value
 
 
 ProductId = Annotated[
