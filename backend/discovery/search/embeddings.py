@@ -1,6 +1,7 @@
 import hashlib
 import logging
 import os
+from collections import OrderedDict
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
@@ -17,6 +18,9 @@ MODEL_VERSION = f"{MODEL_ID}@{MODEL_REVISION}:mean256-v1"
 DIMENSIONS = 384
 MAX_TOKENS = 256
 QUERY_TIMEOUT = 0.25
+# Repeated queries (popular searches, preview keystrokes) reuse their vector instead of queueing for the
+# single inference thread. Set EMARKET_QUERY_CACHE_SIZE=0 to disable, e.g. for a baseline load test.
+QUERY_CACHE_SIZE = 2048
 
 VectorBatch = NDArray[np.float32]
 logger = logging.getLogger(__name__)
@@ -95,8 +99,14 @@ class BoundedQueryEncoder:
         load: Callable[[], TextEncoder] = MiniLMEncoder,
         *,
         timeout: float = QUERY_TIMEOUT,
+        cache_size: int | None = None,
     ) -> None:
         self._load = load
+        self._cache_size = (int(os.environ.get("EMARKET_QUERY_CACHE_SIZE", QUERY_CACHE_SIZE))
+                            if cache_size is None else cache_size)
+        self._cache: OrderedDict[str, VectorBatch] = OrderedDict()
+        self._queries = 0
+        self._cache_hits = 0
         self._timeout = timeout
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="minilm-query")
         self._loading: Future[TextEncoder] | None = None
@@ -115,15 +125,37 @@ class BoundedQueryEncoder:
         with self._lock:
             return self._load_if_needed()
 
-    @staticmethod
-    def _encode(encoder: TextEncoder, query: str) -> VectorBatch:
-        return normalize_vectors(encoder.encode([query]))[0]
+    def _encode(self, encoder: TextEncoder, query: str) -> VectorBatch:
+        vector = normalize_vectors(encoder.encode([query]))[0]
+        vector.setflags(write=False)
+        if self._cache_size > 0:
+            # Runs on the inference thread, so a result that arrives after its caller timed out still
+            # serves the next identical query.
+            with self._lock:
+                self._cache[query] = vector
+                self._cache.move_to_end(query)
+                while len(self._cache) > self._cache_size:
+                    self._cache.popitem(last=False)
+        return vector
+
+    def stats(self) -> dict[str, int]:
+        with self._lock:
+            return {"queries": self._queries, "cache_hits": self._cache_hits,
+                    "semantic_fallbacks": self._fallbacks, "cache_entries": len(self._cache),
+                    "cache_size": self._cache_size}
 
     def _record_failure(self, exc: Exception) -> None:
         self._retry_after = monotonic() + 5
         logger.warning("Query embedding unavailable (%s). Using keyword ranking.", type(exc).__name__)
 
     def embed(self, query: str, *, timeout: float | None = None) -> VectorBatch | None:
+        with self._lock:
+            self._queries += 1
+            cached = self._cache.get(query)
+            if cached is not None:
+                self._cache.move_to_end(query)
+                self._cache_hits += 1
+                return cached
         vector = self._embed(query, self._timeout if timeout is None else timeout)
         with self._lock:
             if vector is None:

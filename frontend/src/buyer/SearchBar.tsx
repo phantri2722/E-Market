@@ -1,3 +1,4 @@
+import { Icon } from "../icons";
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { Product } from "../api/catalog";
 import { fetchPopularProducts } from "../api/popular";
@@ -171,7 +172,7 @@ export function SearchBar({ query, filters, buyerId }: { query: string; filters:
         }}
         onKeyDown={handleKey}
       />
-      <button type="submit">Search</button>
+      <button type="submit"><Icon name="search" /><span>Search</span></button>
       <div id={listId} className="search-previews" role="listbox" aria-label="Search suggestions" hidden={!expanded}>
         {products.length > 0 && (
           <div role="group" aria-label={productGroup}>

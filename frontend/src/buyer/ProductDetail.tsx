@@ -4,6 +4,8 @@ import { addBuyerCartItem, fetchBuyerCart, type Cart } from "../api/cart";
 import { CatalogRequestError, fetchProduct, type ProductDetail as Product } from "../api/catalog";
 import { recordProductView } from "../api/popular";
 import type { AccountState } from "./BuyerAccount";
+import { Icon } from "../icons";
+import { ProductReviews, Stars } from "./ProductReviews";
 import { SimilarProducts } from "./SimilarProducts";
 import { CatalogImage, StockStatus, catalogUrl, formatPrice } from "./catalogDisplay";
 
@@ -50,7 +52,7 @@ export function ProductDetail({ id, account }: { id: string; account: AccountSta
               <button onClick={() => { setError(undefined); setRetry(retry + 1); }}>Try again</button>
             )}
           </div>
-        ) : <p role="status">Loading product…</p>}
+        ) : <div className="detail-skeleton" aria-busy="true"><p className="visually-hidden" role="status">Loading product…</p><div className="skeleton skeleton-media" /><div><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line short" /><div className="skeleton skeleton-line price" /></div></div>}
       </>
     );
   }
@@ -59,8 +61,9 @@ export function ProductDetail({ id, account }: { id: string; account: AccountSta
   return (
     <>
       <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <a href={catalogUrl()}>All products</a>
+        <a href={catalogUrl()}>Home</a>
         <a href={catalogUrl(product.category_slug)}>{product.category_name}</a>
+        <span aria-current="page">{product.name}</span>
       </nav>
       <article className="product-detail">
         <div>
@@ -84,26 +87,42 @@ export function ProductDetail({ id, account }: { id: string; account: AccountSta
           )}
         </div>
         <div className="product-info">
-          {product.brand && <p className="muted">{product.brand}</p>}
+          <div className="detail-tags">
+            <a className="pill" href={catalogUrl(product.category_slug)}><Icon name="tag" size={14} /> {product.category_name}</a>
+            {product.brand && <span className="pill pill-soft">{product.brand}</span>}
+          </div>
           <h1>{product.name}</h1>
-          <p className="price detail-price">{formatPrice(product.unit_price_vnd)}</p>
-          <StockStatus available={product.in_stock} />
-          {account.status === "signed_in" && <AddToCart key={`${account.buyer.id}:${id}`}
+          {product.rating_average ? (
+            <a className="rating-link" href="#reviews-heading"><Stars value={Number(product.rating_average)} />
+              <strong>{product.rating_average}</strong>
+              <span>({product.rating_count} review{product.rating_count === 1 ? "" : "s"})</span></a>
+          ) : <p className="muted">No reviews yet</p>}
+          <div className="price-panel">
+            <p className="price detail-price">{formatPrice(product.unit_price_vnd)}</p>
+            <StockStatus available={product.in_stock} />
+          </div>
+          {account.status === "signed_in" && account.buyer.role === "buyer" && <AddToCart key={`${account.buyer.id}:${id}`}
             buyerId={account.buyer.id} productId={id} inStock={product.in_stock} />}
           {account.status === "guest" && product.in_stock && <p><a href="/sign-in">Sign in</a> to add to your cart.</p>}
           {account.status === "error" && product.in_stock && <p role="alert">Reload the page to check your session.</p>}
-          <dl className="product-facts">
-            <div><dt>Shop</dt><dd>{product.shop.name}</dd></div>
-            <div><dt>Seller province</dt><dd>{product.shop.province_code}</dd></div>
-          </dl>
+          <div className="seller-card">
+            <span className="seller-avatar"><Icon name="store" size={20} /></span>
+            <div><strong>{product.shop.name}</strong><small><Icon name="pin" size={12} /> Ships from province {product.shop.province_code}</small></div>
+          </div>
+          <ul className="trust-list">
+            <li><Icon name="shield" size={16} /> Prices and stock rechecked at checkout</li>
+            <li><Icon name="truck" size={16} /> Track each shop order from dispatch to delivery</li>
+            <li><Icon name="receipt" size={16} /> Cancel free of charge before the shop dispatches</li>
+          </ul>
         </div>
       </article>
       {product.description && (
         <section className="description">
-          <h2>Description</h2>
+          <h2 className="section-title">Description</h2>
           <p>{product.description}</p>
         </section>
       )}
+      <ProductReviews key={`reviews-${product.id}`} productId={product.id} account={account} />
       <SimilarProducts key={product.id} productId={product.id} />
     </>
   );
@@ -159,7 +178,7 @@ function AddToCart({ buyerId, productId, inStock }: { buyerId: string; productId
 
   return (
     <div className="product-cart-action">
-      <button type="button" disabled={!inStock || pending || reviewCart} onClick={() => void add()}>Add to cart</button>
+      <button type="button" disabled={!inStock || pending || reviewCart} onClick={() => void add()}><Icon name="cart" size={18} /> Add to cart</button>
       {feedback && <p role={feedback.error ? "alert" : "status"}>{feedback.message}</p>}
       {uncertain && <button type="button" disabled={pending} onClick={() => void checkCart()}>Check cart</button>}
       {feedback && <a href="/cart">View cart</a>}

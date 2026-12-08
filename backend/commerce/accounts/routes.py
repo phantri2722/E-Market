@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request, Response
 
 from . import authentication as auth
 from . import service
-from .authentication import BEARER_CREDENTIALS, BUYER, REFRESH_TOKEN, SESSION
+from .authentication import BEARER_CREDENTIALS, BUYER, REFRESH_TOKEN, SESSION, USER
 from .google_identity import (
     CHALLENGE_COOKIE, CHALLENGE_PATH, CHALLENGE_SECONDS, GoogleVerifier, create_google_challenge,
     get_google_verifier, verified_google_subject,
@@ -15,7 +15,7 @@ from .schemas import (
     GoogleChallengeRequest, GoogleChallengeResponse, GoogleCredentialRequest, PasswordLoginRequest, RegisterRequest,
 )
 
-router = APIRouter(prefix="/api/v1", tags=["Buyer accounts"])
+router = APIRouter(prefix="/api/v1", tags=["Accounts"])
 LIMITED_WRITE = [Depends(auth.limit_account_attempts)]
 ERRORS = {
     401: {"model": AccountError, "description": "Authentication failed"},
@@ -72,8 +72,8 @@ def refresh_session(response: Response, session: SESSION, refresh_token: REFRESH
 
 
 @router.get("/users/me", responses=_responses(401, 403, 503))
-def get_buyer_profile(buyer: BUYER, session: SESSION) -> BuyerProfile:
-    user = session.get(User, buyer.user_id)
+def get_buyer_profile(account: USER, session: SESSION) -> BuyerProfile:
+    user = session.get(User, account.user_id)
     if user is None:
         raise auth.unauthorized()
     return service.buyer_profile(session, user)
@@ -81,8 +81,8 @@ def get_buyer_profile(buyer: BUYER, session: SESSION) -> BuyerProfile:
 
 @router.put("/users/me/password", dependencies=LIMITED_WRITE,
             responses=_responses(401, 403, 422, 429, 503, cookie=True))
-def change_password(body: ChangePasswordRequest, response: Response, buyer: BUYER, session: SESSION) -> BuyerSession:
-    return _send_session(response, service.change_password(session, buyer, body))
+def change_password(body: ChangePasswordRequest, response: Response, account: USER, session: SESSION) -> BuyerSession:
+    return _send_session(response, service.change_password(session, account, body))
 
 
 @router.delete("/auth/sessions/current", status_code=204, response_class=Response,

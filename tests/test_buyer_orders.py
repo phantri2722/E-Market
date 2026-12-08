@@ -100,7 +100,7 @@ def test_orders_authorization_validation_and_contract(checkout_db):
         paths = client.get("/openapi.json").json()["paths"]
         for path, method in ((ORDERS, "get"), (ORDERS + "/{order_id}", "get"), (ORDERS + "/{order_id}/cancel", "post")):
             operation = paths[path][method]
-            assert operation["security"] == [{"BuyerAccessToken": []}]
+            assert operation["security"] == [{"AccessToken": []}]
             assert "Cache-Control" in operation["responses"]["200"]["headers"]
             assert "Cache-Control" in operation["responses"]["422"]["headers"]
 

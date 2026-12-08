@@ -156,7 +156,7 @@ def test_view_ingestion_sessions_origin_and_limits(checkout_db, monkeypatch):
             assert guest.post(url, headers=ORIGIN | {"Cookie": f"{activity.GUEST_COOKIE}=tampered"}).status_code == 204
         assert guest.post(url, headers=ORIGIN).status_code == 429
         spec = client_openapi(guest)
-        assert spec["/api/v1/products/{product_id}/views"]["post"]["security"] == [{"BuyerAccessToken": []}, {}]
+        assert spec["/api/v1/products/{product_id}/views"]["post"]["security"] == [{"AccessToken": []}, {}]
         assert spec["/api/v1/popular"]["get"]["operationId"] == "listPopularProducts"
 
 

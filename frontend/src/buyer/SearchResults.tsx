@@ -1,3 +1,4 @@
+import { PageTitle, ProductGridSkeleton } from "./catalogDisplay";
 import { useEffect, useState, type FormEvent } from "react";
 import { CatalogRequestError, fetchCategories, type Category, type ProductPage } from "../api/catalog";
 import { fetchSearch, searchFilters, searchUrl, type SearchFilters } from "../api/search";
@@ -34,6 +35,12 @@ function FilterForm({ query, filters, categories }: { query: string; filters: Se
       </label>
       <label>Brand
         <input name="brand" defaultValue={filters.brand} maxLength={100} />
+      </label>
+      <label>Minimum rating
+        <select name="min_rating" defaultValue={filters.min_rating ?? ""}>
+          <option value="">Any</option>
+          {["4", "3", "2", "1"].map((stars) => <option key={stars} value={stars}>{stars}★ & up</option>)}
+        </select>
       </label>
       <label>Seller province code
         <input name="province_code" defaultValue={filters.province_code} maxLength={16} />
@@ -72,18 +79,18 @@ export function SearchResults({ query, filters, offset }: { query: string; filte
     return () => controller.abort();
   }, [query, filters, offset, retry]);
 
-  if (!query) return <h1>Enter a product to search for</h1>;
+  if (!query) return <PageTitle icon="search" title="Enter a product to search for" />;
 
   return (
     <section>
-      <h1>Results for “{query}”</h1>
+      <PageTitle icon="search" eyebrow="Search results" title={`“${query}”`} subtitle="Ranked by keyword relevance and meaning. Narrow the list with the filters below." />
       <FilterForm query={query} filters={filters} categories={categories} />
       {error ? (
         <div className="notice" role="alert">
           <p>{error}</p>
           <button type="button" onClick={() => { setError(undefined); setRetry(retry + 1); }}>Try again</button>
         </div>
-      ) : !page ? <p role="status">Searching products…</p> : (
+      ) : !page ? <ProductGridSkeleton label="Searching products…" /> : (
         <>
           {page.items.length ? (
             <div className="product-grid">

@@ -117,4 +117,4 @@ def test_hint_checks_buyer_model_availability_and_recent_phrase_popularity(check
             category = session.scalar(select(Category).where(Category.slug == "headphones"))
             category.name = "Audio accessories"
         assert hint(buyer) is None
-        assert client.get("/openapi.json").json()["paths"][PATH]["get"]["security"] == [{"BuyerAccessToken": []}]
+        assert client.get("/openapi.json").json()["paths"][PATH]["get"]["security"] == [{"AccessToken": []}]

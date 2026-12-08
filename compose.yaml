@@ -19,6 +19,7 @@ services:
       - ./database/migrations/008_popularity.sql:/docker-entrypoint-initdb.d/008_popularity.sql:ro
       - ./database/migrations/009_recommended.sql:/docker-entrypoint-initdb.d/009_recommended.sql:ro
       - ./database/migrations/010_similar_products.sql:/docker-entrypoint-initdb.d/010_similar_products.sql:ro
+      - ./database/migrations/011_marketplace_operations.sql:/docker-entrypoint-initdb.d/011_marketplace_operations.sql:ro
       - ./database/seeds/demo_product_catalog.sql:/seeds/demo_product_catalog.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U emarket -d emarket"]

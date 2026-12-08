@@ -1,7 +1,7 @@
 import { getCatalogResponse, type Category, type Product, type ProductPage } from "./catalog";
 import { postBuyerActivity, requestForBuyer } from "./accounts";
 
-export const SEARCH_FILTERS = ["category", "min_price_vnd", "max_price_vnd", "brand", "province_code"] as const;
+export const SEARCH_FILTERS = ["category", "min_price_vnd", "max_price_vnd", "brand", "province_code", "min_rating"] as const;
 export type SearchFilter = (typeof SEARCH_FILTERS)[number];
 export type SearchFilters = Partial<Record<SearchFilter, string>>;
 

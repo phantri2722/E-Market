@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { fetchSimilarProducts, type Product } from "../api/catalog";
+import { ProductGridSkeleton } from "./catalogDisplay";
 import { ProductCard } from "./ProductCard";
 
 export function SimilarProducts({ productId }: { productId: string }) {
@@ -20,13 +21,13 @@ export function SimilarProducts({ productId }: { productId: string }) {
   if (items?.length === 0) return null;
   return (
     <section className="similar-products" aria-labelledby={titleId}>
-      <h2 id={titleId}>Similar products</h2>
+      <h2 id={titleId} className="section-title">You may also like</h2>
       {failed ? <div className="notice" role="alert">
         <p>Could not load similar products.</p>
         <button type="button" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>Try again</button>
       </div> : items ? (
         <div className="product-grid">{items.map((product) => <ProductCard key={product.id} product={product} />)}</div>
-      ) : <p role="status">Loading similar products…</p>}
+      ) : <ProductGridSkeleton count={5} label="Loading similar products…" />}
     </section>
   );
 }

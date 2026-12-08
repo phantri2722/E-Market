@@ -1,6 +1,6 @@
 # Marketplace software specifications
 
-These proposed specifications define software behavior and acceptance checks for the [requirements](Requirements.md). Rows cite applicable [risks](Risks.md) where documented. The requirements record the applicable [assumptions](Assumptions.md) and [use cases](Use_Cases.md). The [discovery feature decisions](recommendation/features.md) describe the agreed shopper experience.
+These proposed specifications define software behavior and acceptance checks for the [requirements](Requirements.md). Rows cite applicable [risks](Risks.md) where documented. The requirements record the applicable [assumptions](Assumptions.md) and [use cases](Use_Cases.md). The [discovery feature decisions](features.md) describe the agreed shopper experience.
 
 ## V1 — First release
 
@@ -52,7 +52,7 @@ These proposed specifications define software behavior and acceptance checks for
 | SPEC-16 | REQ-16 · RSK-03, RSK-12 | Commit each new shop order as `paid` on successful simulated checkout. Its seller records dispatch to move it to `shipping`, then records delivery to move it to `completed`. Show the same state in buyer order history. | Verify checkout success exposes paid orders and payment failure exposes no order. Dispatch and complete one order from a two-shop checkout and verify only that order advances. Reject another shop's seller and completion before dispatch. |
 | SPEC-17 | REQ-17 · RSK-12 | Allow cancellation from `paid` before recorded dispatch. In one transaction, set `cancelled`, restore stock, reverse the allocation, and write the outbox event. Serialize cancellation with dispatch. Repeating cancellation returns the existing outcome. | Cancel one order twice and verify one restoration, reversal, and outbox event, with its sibling untouched. Race dispatch with cancellation and verify the final status and stock match the winning transition. |
 
-## V2 — Deferred features
+## V2 — Features delivered in API 1.3.0
 
 | SPEC | Requirement and risks | Software behavior | Acceptance check |
 | --- | --- | --- | --- |
@@ -62,12 +62,15 @@ These proposed specifications define software behavior and acceptance checks for
 | SPEC-21 | REQ-21 · RSK-15, RSK-16 | Resolve each review report to its review and product. Present both to the admin. Retaining the review preserves its current publication state. Removal excludes it from public reviews and the rating calculation. | Moderate one of two reviews for the same product. Verify that retaining it preserves both reviews and removing it changes the aggregate using only the remaining review. |
 | SPEC-22 | REQ-22 · RSK-16 | Resolve each listing flag to the exact shop listing. Let an admin retain it or invoke the same withdrawal behavior used for seller withdrawal. Keep saved order items intact. | Flag one of two shops' listings for the same product. Retain it, then withdraw it. Check that only the withdrawn listing becomes unavailable at checkout and both shops' past orders keep their purchased details. |
 
+**SPEC-18 as built.** A rule interpreter (Vietnamese and English budgets, clarification for ambiguous totals) is the default so the assistant works offline; setting `EMARKET_ASSISTANT_PROVIDER=anthropic` switches interpretation to the Claude API with the rules as fallback. Every suggestion is rechecked against current status, stock, and price, and each reason quotes catalog fields only.
+
 Retrieval-augmented generation (RAG) over product descriptions or manuals is an optional extension to SPEC-18. Current price and stock come from the catalog when the assistant recommends a listing.
 
 ## Decisions awaiting the team
 
+Resolved: SPEC-20 excludes unrated products when a minimum rating is selected ([Requirements](Requirements.md)).
+
 | Specification | Decision needed to finalize acceptance |
 | --- | --- |
-| SPEC-20 | Decide whether unrated products appear when a buyer applies a rating filter. |
 | SPEC-06, SPEC-25, SPEC-26 | Set retrieval limits and the rank-fusion parameters for search results, product previews, and similar products. |
 | SPEC-27–31 | Set the expected delay from a committed event to visible results, alert thresholds, and the retry and dead-letter policy for events that persistently fail. |

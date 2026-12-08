@@ -1,6 +1,6 @@
 # RabbitMQ discovery events
 
-The search relay and worker are implemented. This document also describes the planned producers and consumers in the [marketplace architecture](architecture.md) and [RabbitMQ diagram](rabbitmq-architecture.md).
+The relay and all three workers are implemented. Since API 1.3.0 the seller center emits the listing events and the admin console emits the category events and moderation withdrawals. This document describes the producers and consumers in the [marketplace architecture](architecture.md) and [RabbitMQ diagram](rabbitmq-architecture.md).
 
 ## 1. Producers
 
@@ -8,7 +8,7 @@ A producer creates an event when a marketplace change or activity is recorded. I
 
 | Producer | What it records |
 | --- | --- |
-| Catalog | Listing creation, edits, and withdrawal, plus category creation, renames, and moves. Listing edits include brand and category assignment. |
+| Catalog | Listing creation, edits, and withdrawal from the seller center (`listing.*`), withdrawal by admin moderation (`listing.withdrawn`), and category creation, renames, and moves from the admin console (`category.*`). Listing edits include brand and category assignment. |
 | Shopper activity | A product view by an authenticated shopper or a guest with a server-issued session ID. |
 | Cart | A shopper adds a product to their cart. |
 | Checkout | Successful simulated payment. Creates one event for each paid shop order in the checkout transaction. |
@@ -37,7 +37,7 @@ The search, homepage, and product-page workers retry failed processing after one
 
 ## 4. Events
 
-The event envelope carries a stable `event_id`, `routing_key`, `occurred_at`, `schema_version`, and `payload`. The listing and category routing keys below are proposed names, as are the activity, cart, and search keys. Payloads identify the source record or entity so workers can read current data as needed.
+The event envelope carries a stable `event_id`, `routing_key`, `occurred_at`, `schema_version`, and `payload`. All routing keys below are in use. Payloads identify the source record or entity so workers can read current data as needed.
 
 | Routing key | Published when | Key payload fields | Queues |
 | --- | --- | --- | --- |

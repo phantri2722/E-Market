@@ -3,12 +3,12 @@ import { AccountRequestError } from "../api/accounts";
 import { canCheckout, fetchBuyerCart, removeBuyerCartItem, updateBuyerCartItem, type Cart, type CartLine } from "../api/cart";
 import { checkoutStorageKey } from "../api/checkout";
 import type { AccountState } from "./BuyerAccount";
-import { CatalogImage, formatPrice } from "./catalogDisplay";
+import { CatalogImage, PageTitle, formatPrice } from "./catalogDisplay";
 
 export function BuyerCart({ account }: { account: AccountState }) {
   return (
     <>
-      <h1>Your cart</h1>
+      <PageTitle icon="cart" title="Your cart" subtitle="Items are grouped by shop. Prices and stock are checked again at checkout." />
       {account.status === "loading" && <p role="status">Loading your cart...</p>}
       {account.status === "guest" && <p><a href="/sign-in">Sign in</a> to view your cart.</p>}
       {account.status === "error" && <p role="alert">Your session could not load. <a href="/cart">Reload cart</a>.</p>}

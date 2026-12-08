@@ -38,6 +38,8 @@ class SearchParameters(PreviewParameters):
     max_price_vnd: Price | None = None
     brand: Annotated[str, StringConstraints(min_length=1, max_length=100), BeforeValidator(trim_text)] | None = None
     province_code: Annotated[str, StringConstraints(min_length=1, max_length=16), BeforeValidator(reject_controls)] | None = None
+    min_rating: Annotated[int, Field(ge=1, le=5, description="Keep products whose published average rating is at "
+                                     "least this value. Unrated products are excluded.")] | None = None
     limit: Annotated[int, Field(ge=1, le=60)] = 24
     offset: Annotated[int, Field(ge=0, le=400)] = 0
 
@@ -58,6 +60,7 @@ class SearchParameters(PreviewParameters):
             max_price=int(self.max_price_vnd) if self.max_price_vnd is not None else None,
             brand=self.brand,
             province_code=self.province_code,
+            min_rating=self.min_rating,
         )
 
 

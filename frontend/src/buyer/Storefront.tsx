@@ -1,9 +1,51 @@
 import { useEffect, useState } from "react";
 import { CatalogRequestError, fetchCategories, fetchProducts, type Category } from "../api/catalog";
-import { catalogUrl } from "./catalogDisplay";
+import { Icon, type IconName } from "../icons";
+import { ProductGridSkeleton, catalogUrl } from "./catalogDisplay";
 import { ProductCard } from "./ProductCard";
 
 const PAGE_SIZE = 24;
+
+const CATEGORY_ICONS: Record<string, IconName> = {
+  "dien-tu": "bolt", "thoi-trang": "tag", "nha-cua-va-doi-song": "store", "sach-va-van-phong-pham": "receipt",
+};
+
+function Hero() {
+  return (
+    <section className="hero" aria-labelledby="hero-title">
+      <div className="hero-copy">
+        <p className="hero-badge"><Icon name="sparkle" size={16} /> New: AI shopping assistant</p>
+        <h1 id="hero-title">Everything you need, <span className="gradient-text">from shops you trust.</span></h1>
+        <p>Search across every shop at once, get picks tuned to your taste, and check out from several shops in one payment.</p>
+        <div className="hero-actions">
+          <a className="button-primary" href="/assistant"><Icon name="sparkle" /> Ask the assistant</a>
+          <a className="button-ghost" href="/popular"><Icon name="flame" /> See what’s trending</a>
+        </div>
+      </div>
+      <ul className="hero-features" aria-label="Why shop here">
+        <li><span><Icon name="search" /></span><div><strong>Smart search</strong><small>Keywords and meaning, in one ranking</small></div></li>
+        <li><span><Icon name="store" /></span><div><strong>Many shops, one cart</strong><small>A single checkout split per shop</small></div></li>
+        <li><span><Icon name="star" /></span><div><strong>Verified reviews</strong><small>Only from delivered orders</small></div></li>
+        <li><span><Icon name="shield" /></span><div><strong>Safe retries</strong><small>Never charged twice for one order</small></div></li>
+      </ul>
+    </section>
+  );
+}
+
+function CategoryChips({ categories, selected }: { categories: Category[]; selected: string | null }) {
+  const top = categories.filter((category) => category.parent_slug === null);
+  if (top.length === 0) return null;
+  return (
+    <nav className="category-chips" aria-label="Top categories">
+      <a href={catalogUrl()} aria-current={selected === null ? "page" : undefined}><Icon name="grid" /> All</a>
+      {top.map((category) => (
+        <a key={category.slug} href={catalogUrl(category.slug)} aria-current={category.slug === selected ? "page" : undefined}>
+          <Icon name={CATEGORY_ICONS[category.slug] ?? "tag"} /> {category.name}
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 function CategoryLinks({ categories, selected }: { categories: Category[]; selected: string | null }) {
   const byParent = new Map<string | null, Category[]>();
@@ -77,6 +119,9 @@ export function Storefront({ category, offset }: { category: string | null; offs
   const heading = categories.find((item) => item.slug === category)?.name ?? "Products";
 
   return (
+    <>
+    {category === null && offset === 0 && <Hero />}
+    <CategoryChips categories={categories} selected={category} />
     <div className="catalog-layout">
       <details className="category-panel" open={window.matchMedia("(min-width: 761px)").matches}>
         <summary>Categories</summary>
@@ -89,13 +134,18 @@ export function Storefront({ category, offset }: { category: string | null; offs
         )}
       </details>
       <section aria-labelledby="catalog-heading">
-        <h1 id="catalog-heading">{heading}</h1>
+        <div className="section-head">
+          {category === null && offset === 0
+            ? <h2 id="catalog-heading" className="section-title">Browse all products</h2>
+            : <h1 id="catalog-heading">{heading}</h1>}
+          {page && <span className="muted">Page {Math.floor(offset / PAGE_SIZE) + 1}</span>}
+        </div>
         {error ? (
           <div className="notice" role="alert">
             <p>{error}</p>
             <button onClick={() => { setError(undefined); setRetry(retry + 1); }}>Try again</button>
           </div>
-        ) : !page ? <p role="status">Loading products…</p> : (
+        ) : !page ? <ProductGridSkeleton count={12} /> : (
           <>
             {page.items.length > 0 ? (
               <div className="product-grid">
@@ -112,5 +162,6 @@ export function Storefront({ category, offset }: { category: string | null; offs
         )}
       </section>
     </div>
+    </>
   );
 }

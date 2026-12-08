@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, aliased, joinedload
 
+from backend.commerce.reviews.models import Review
+
 from .models import Category, Inventory, Product, ProductImage, Shop
 from .schemas import CategorySummary, ProductCollection, ProductDetail, ProductSummary, ShopSummary
 
@@ -85,6 +87,7 @@ class SearchFilters:
     max_price: int | None = None
     brand: str | None = None
     province_code: str | None = None
+    min_rating: int | None = None
 
     def conditions(self, session: Session):
         clauses = []
@@ -101,6 +104,12 @@ class SearchFilters:
             clauses.append(func.lower(func.btrim(Product.brand)) == func.lower(self.brand))
         if self.province_code is not None:
             clauses.append(Shop.province_code == self.province_code)
+        if self.min_rating is not None:
+            # Decision (defer.md, SPEC-20): unrated products are excluded when a minimum rating is selected.
+            clauses.append(Product.id.in_(
+                select(Review.product_id).where(Review.status == "published").group_by(Review.product_id)
+                .having(func.avg(Review.rating) >= self.min_rating)
+            ))
         return clauses
 
 
@@ -149,9 +158,15 @@ def get_product(session: Session, product_id: int) -> ProductDetail | None:
         product.inventory.quantity if product.inventory is not None else None,
         next((image.url for image in product.images if image.position == 0), None),
     )
+    count, average = session.execute(
+        select(func.count(), func.avg(Review.rating))
+        .where(Review.product_id == product.id, Review.status == "published")
+    ).one()
     return ProductDetail(
         **summary.model_dump(),
         category_name=product.category.name,
         description=product.description,
         image_urls=[image.url for image in product.images],
+        rating_average=f"{average:.2f}" if count else None,
+        rating_count=count,
     )

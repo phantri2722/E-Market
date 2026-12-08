@@ -322,7 +322,7 @@ def test_checkout_validation_authorization_and_openapi(checkout_db):
             session.get(User, other_id).role = "seller"
         assert pay(client, other, body).status_code == 403
         spec = client.get("/openapi.json").json()["paths"][CHECKOUTS]["post"]
-        assert spec["security"] == [{"BuyerAccessToken": []}]
+        assert spec["security"] == [{"AccessToken": []}]
         for code in ("200", "201"):
             assert set(spec["responses"][code]["headers"]) == {"Cache-Control", "Location"}
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchPopularProducts, PopularRequestError, type PopularProducts } from "../api/popular";
+import { PageTitle, ProductGridSkeleton } from "./catalogDisplay";
 import { ProductCard } from "./ProductCard";
 
 export function PopularPage({ cursor }: { cursor: string | null }) {
@@ -21,7 +22,7 @@ export function PopularPage({ cursor }: { cursor: string | null }) {
 
   return (
     <>
-      <h1>Popular</h1>
+      <PageTitle icon="flame" eyebrow="Trending now" title="Popular" subtitle="What shoppers are viewing, adding to cart, and buying across E-Market." />
       {error === "expired" && <div className="notice" role="alert">
         <p>This ranking has expired.</p><a href="/popular">Back to newest ranking</a>
       </div>}
@@ -30,7 +31,7 @@ export function PopularPage({ cursor }: { cursor: string | null }) {
         <button type="button" onClick={() => { setError(undefined); setAttempt(attempt + 1); }}>Try again</button>
         {cursor !== null && <> <a href="/popular">Back to newest ranking</a></>}
       </div>}
-      {!error && !page && <p role="status">Loading products...</p>}
+      {!error && !page && <ProductGridSkeleton />}
       {page && (page.items.length > 0 ? (
         <div className="product-grid">{page.items.map((product) => <ProductCard key={product.id} product={product} />)}</div>
       ) : cursor === null ? <p>No products are currently available.</p> : <p>No more available products in this ranking.</p>)}

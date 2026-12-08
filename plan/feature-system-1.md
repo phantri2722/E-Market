@@ -68,39 +68,45 @@ Buyer accounts, cart, checkout, order history, and cancellation passed the Phase
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-007 | Connect the homepage and product-page workers to product and activity events. Build Popular, Trending, Recommended, the personalized search hint, and similar products. | | |
-| TASK-008 | Verify with the seeded catalog and test fixtures that eligibility uses current prices and stock, paid orders contribute once, and cancellation removes its purchase signal even when events arrive out of order. Exercise catalog event processing before the seller catalog screens are available. | | |
-| TASK-009 | After TASK-008, add the shopping assistant. Use a language-model API to interpret the buyer's needs and budget, ask for clarification when needed, and pass the constraints to the recommendation engine. Link to eligible products, explain suggestions using catalog facts, and report when there is no confirmed match. Verify ambiguous budgets, unavailable products, and unsupported product claims. | | |
+| TASK-007 | Connect the homepage and product-page workers to product and activity events. Build Popular, Trending, Recommended, the personalized search hint, and similar products. | ✅ | 2026-12-08 |
+| TASK-008 | Verify with the seeded catalog and test fixtures that eligibility uses current prices and stock, paid orders contribute once, and cancellation removes its purchase signal even when events arrive out of order. Exercise catalog event processing before the seller catalog screens are available. | ✅ | 2026-12-08 |
+| TASK-009 | After TASK-008, add the shopping assistant. Use a language-model API to interpret the buyer's needs and budget, ask for clarification when needed, and pass the constraints to the recommendation engine. Link to eligible products, explain suggestions using catalog facts, and report when there is no confirmed match. Verify ambiguous budgets, unavailable products, and unsupported product claims. | ✅ | 2026-12-08 |
 
-Popular, Trending, Recommended, the personalized search hint, and Similar Products are implemented. The shopping assistant remains in Phase 4. [Popular implementation and verification](feature-popular-1.md) · [Recommended implementation and verification](feature-recommended-1.md) · [Search implementation and verification](feature-search-1.md#implementation-phase-7) · [Similar Products implementation and verification](feature-similar-products-1.md)
+Popular, Trending, Recommended, the personalized search hint, Similar Products, and the shopping assistant are implemented. The assistant uses a rule interpreter by default with an optional Claude interpreter, and ranks with the hybrid search engine so guests can use it (`tests/test_shopping_assistant.py`). [Popular implementation and verification](feature-popular-1.md) · [Recommended implementation and verification](feature-recommended-1.md) · [Search implementation and verification](feature-search-1.md#implementation-phase-7) · [Similar Products implementation and verification](feature-similar-products-1.md)
 
 ### Implementation Phase 5
+
+- [x] Phase 5 complete. Seller center and admin console: `tests/test_seller_center.py`, `tests/test_admin_console.py`. Listing and category changes append `listing.*`/`category.*` outbox events in the same transaction.
 
 - **GOAL-005**: Sellers can manage orders and products for their assigned shops, and admins can manage categories.
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-010 | Set up shop-level seller access. Add seller dispatch and delivery controls first. Verify that the buyer sees status changes and that dispatch and cancellation cannot both succeed on the same order. | | |
-| TASK-011 | Add seller catalog management. Verify that publishing, editing, and withdrawing a product from the seller workflow updates discovery through RabbitMQ. | | |
-| TASK-012 | Set up admin access and category management. Verify that category changes flow into discovery. | | |
+| TASK-010 | Set up shop-level seller access. Add seller dispatch and delivery controls first. Verify that the buyer sees status changes and that dispatch and cancellation cannot both succeed on the same order. | ✅ | 2026-12-08 |
+| TASK-011 | Add seller catalog management. Verify that publishing, editing, and withdrawing a product from the seller workflow updates discovery through RabbitMQ. | ✅ | 2026-12-08 |
+| TASK-012 | Set up admin access and category management. Verify that category changes flow into discovery. | ✅ | 2026-12-08 |
 
 ### Implementation Phase 6
+
+- [x] Phase 6 complete. Reviews, ratings, `min_rating` (unrated excluded), and moderation: `tests/test_reviews_and_moderation.py`.
 
 - **GOAL-006**: Verified reviews and moderation work with the marketplace.
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
-| TASK-013 | Add reviews after recorded delivery, published ratings, and admin moderation of reviews and products. Connect rating updates to discovery. Implement the deferred unrated-product rule when it is decided. | | |
-| TASK-014 | Complete the phase when product pages and search reflect changes to published ratings, and products withdrawn through moderation are unavailable for new purchases. | | |
+| TASK-013 | Add reviews after recorded delivery, published ratings, and admin moderation of reviews and products. Connect rating updates to discovery. Implement the deferred unrated-product rule when it is decided. | ✅ | 2026-12-08 |
+| TASK-014 | Complete the phase when product pages and search reflect changes to published ratings, and products withdrawn through moderation are unavailable for new purchases. | ✅ | 2026-12-08 |
 
 ### Implementation Phase 7
+
+TASK-015 status: the buyer, seller, and admin journeys pass as the Postman collection against the demo database, the backend suite covers checkout concurrency and broker recovery, and the load test is recorded in `docs/course/06-Performance-Report.md`. A rehearsal on a freshly provisioned machine is still to be run before tagging the release. TASK-016 is covered by the README, `docs/course/04-API-Guide.md`, and the runbook in `docs/course/08-API-Lifecycle.md`.
 
 - **GOAL-007**: The full marketplace is ready for release.
 
 | Task | Description | Completed | Date |
 | ---- | ----------- | --------- | ---- |
 | TASK-015 | Run the buyer, seller, and admin journeys on a fresh environment and verify search relevance, checkout concurrency, worker retries, and recovery after an outage. | | |
-| TASK-016 | Document startup, import and rebuild, monitoring, and recovery. Complete the roadmap when the release checks pass and any remaining release decisions have been recorded. | | |
+| TASK-016 | Document startup, import and rebuild, monitoring, and recovery. Complete the roadmap when the release checks pass and any remaining release decisions have been recorded. | ✅ | 2026-12-08 |
 
 ## 3. Alternatives
 

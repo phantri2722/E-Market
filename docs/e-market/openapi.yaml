@@ -1,7 +1,22 @@
 openapi: 3.1.0
 info:
   title: E-Market API
-  version: 0.1.0
+  description: "\nPublic API of **E-Market**, a multi-shop marketplace with product\
+    \ discovery.\n\n* **Consumers:** the React storefront, seller center, and admin\
+    \ console, plus integrators using the same contract.\n* **Authentication:** `POST\
+    \ /api/v1/auth/sessions` returns a 15-minute access JWT (send it as\n  `Authorization:\
+    \ Bearer <token>`) and sets an HttpOnly refresh cookie. Roles: buyer, seller,\
+    \ admin.\n* **CSRF guard:** state-changing requests to private areas must send\
+    \ the storefront `Origin` header.\n* **Errors:** every error is JSON with `detail`;\
+    \ business conflicts add a stable `code`.\n* **Versioning:** URI versioning. `/api/v2/products`\
+    \ supersedes the deprecated v1 catalog reads\n  (`Deprecation`/`Sunset` headers,\
+    \ sunset 2027-06-30). Quickstart: `docs/course/04-API-Guide.md`;\n  migration\
+    \ guide: `docs/course/08-API-Lifecycle.md`.\n"
+  contact:
+    name: E-Market team (INT3505E 2, Group 9)
+  license:
+    name: Coursework use
+  version: 1.3.0
 paths:
   /api/v1/categories:
     get:
@@ -34,7 +49,10 @@ paths:
       tags:
       - Catalog
       summary: List Products
+      description: 'Deprecated: use GET /api/v2/products (cursor paging, structured
+        price). Sunset 2027-06-30.'
       operationId: listProducts
+      deprecated: true
       parameters:
       - name: category
         in: query
@@ -77,6 +95,18 @@ paths:
               schema:
                 type: string
                 const: no-store
+            Deprecation:
+              description: RFC 9745 deprecation date (@unix-seconds)
+              schema:
+                type: string
+            Sunset:
+              description: RFC 8594 date after which v1 catalog reads return 410
+              schema:
+                type: string
+            Link:
+              description: successor-version link to the v2 resource
+              schema:
+                type: string
         '500':
           description: Unexpected server error
         '503':
@@ -102,7 +132,10 @@ paths:
       tags:
       - Catalog
       summary: Get Product
+      description: 'Deprecated: use GET /api/v2/products/{product_id}. v1 detail remains
+        available until 2027-06-30.'
       operationId: getProduct
+      deprecated: true
       parameters:
       - name: product_id
         in: path
@@ -125,6 +158,18 @@ paths:
               schema:
                 type: string
                 const: no-store
+            Deprecation:
+              description: RFC 9745 deprecation date (@unix-seconds)
+              schema:
+                type: string
+            Sunset:
+              description: RFC 8594 date after which v1 catalog reads return 410
+              schema:
+                type: string
+            Link:
+              description: successor-version link to the v2 resource
+              schema:
+                type: string
         '500':
           description: Unexpected server error
         '503':
@@ -139,6 +184,154 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v2/products:
+    get:
+      tags:
+      - Catalog v2
+      summary: List Products V2
+      operationId: listProductsV2
+      parameters:
+      - name: category
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          - type: 'null'
+          title: Category
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 24
+          title: Limit
+      - name: after
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          description: Cursor from page.next_cursor
+          title: After
+        description: Cursor from page.next_cursor
+      - name: fields
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          description: 'Comma-separated subset of: id, name, brand, category, shop,
+            price, availability, primary_image_url, rating'
+          examples:
+          - id,name,price
+          title: Fields
+        description: 'Comma-separated subset of: id, name, brand, category, shop,
+          price, availability, primary_image_url, rating'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListV2'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '400':
+          description: Invalid cursor or field mask
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Catalog temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v2/products/{product_id}:
+    get:
+      tags:
+      - Catalog v2
+      summary: Get Product V2
+      operationId: getProductV2
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Product Id
+      - name: fields
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          description: 'Comma-separated subset of: id, name, brand, category, shop,
+            price, availability, primary_image_url, rating'
+          examples:
+          - id,name,price
+          title: Fields
+        description: 'Comma-separated subset of: id, name, brand, category, shop,
+          price, availability, primary_image_url, rating'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductV2'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '400':
+          description: Invalid cursor or field mask
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Catalog temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+          description: Not Found
         '422':
           description: Validation Error
           content:
@@ -209,6 +402,18 @@ paths:
             maxLength: 16
           - type: 'null'
           title: Province Code
+      - name: min_rating
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 5
+            minimum: 1
+            description: Keep products whose published average rating is at least
+              this value. Unrated products are excluded.
+          - type: 'null'
+          title: Min Rating
       - name: limit
         in: query
         required: false
@@ -354,7 +559,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogError'
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
   /api/v1/search-submissions:
     post:
       tags:
@@ -403,12 +608,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       - {}
   /api/v1/users:
     post:
       tags:
-      - Buyer accounts
+      - Accounts
       summary: Register Buyer
       operationId: register_buyer_api_v1_users_post
       requestBody:
@@ -475,7 +680,7 @@ paths:
   /api/v1/auth/sessions:
     post:
       tags:
-      - Buyer accounts
+      - Accounts
       summary: Sign In With Password
       operationId: sign_in_with_password_api_v1_auth_sessions_post
       requestBody:
@@ -542,7 +747,7 @@ paths:
   /api/v1/auth/tokens:
     post:
       tags:
-      - Buyer accounts
+      - Accounts
       summary: Refresh Session
       operationId: refresh_session_api_v1_auth_tokens_post
       responses:
@@ -585,11 +790,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccountError'
       security:
-      - BuyerRefreshCookie: []
+      - RefreshCookie: []
   /api/v1/users/me:
     get:
       tags:
-      - Buyer accounts
+      - Accounts
       summary: Get Buyer Profile
       operationId: get_buyer_profile_api_v1_users_me_get
       responses:
@@ -629,11 +834,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccountError'
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
   /api/v1/users/me/password:
     put:
       tags:
-      - Buyer accounts
+      - Accounts
       summary: Change Password
       operationId: change_password_api_v1_users_me_password_put
       requestBody:
@@ -698,11 +903,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccountError'
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
   /api/v1/auth/sessions/current:
     delete:
       tags:
-      - Buyer accounts
+      - Accounts
       summary: Sign Out
       operationId: sign_out_api_v1_auth_sessions_current_delete
       responses:
@@ -735,12 +940,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccountError'
       security:
-      - BuyerRefreshCookie: []
+      - RefreshCookie: []
       - {}
   /api/v1/auth/google-challenge:
     post:
       tags:
-      - Buyer accounts
+      - Accounts
       summary: Start Google Challenge
       operationId: start_google_challenge_api_v1_auth_google_challenge_post
       requestBody:
@@ -805,12 +1010,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccountError'
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       - {}
   /api/v1/auth/sessions/google:
     post:
       tags:
-      - Buyer accounts
+      - Accounts
       summary: Sign In With Google
       operationId: sign_in_with_google_api_v1_auth_sessions_google_post
       requestBody:
@@ -883,11 +1088,11 @@ paths:
   /api/v1/users/me/identities/google:
     post:
       tags:
-      - Buyer accounts
+      - Accounts
       summary: Link Google Identity
       operationId: link_google_identity_api_v1_users_me_identities_google_post
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       requestBody:
         required: true
         content:
@@ -1004,7 +1209,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogError'
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
   /api/v1/cart/items:
     post:
       tags:
@@ -1072,7 +1277,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
   /api/v1/cart/items/{product_id}:
     patch:
       tags:
@@ -1080,7 +1285,7 @@ paths:
       summary: Change Cart Item
       operationId: updateBuyerCartItem
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       parameters:
       - name: product_id
         in: path
@@ -1157,7 +1362,7 @@ paths:
       summary: Remove Cart Item
       operationId: removeBuyerCartItem
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       parameters:
       - name: product_id
         in: path
@@ -1318,7 +1523,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CheckoutConflictOut'
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
   /api/v1/checkouts/{checkout_id}:
     get:
       tags:
@@ -1326,7 +1531,7 @@ paths:
       summary: Get Receipt
       operationId: getBuyerCheckoutReceipt
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       parameters:
       - name: checkout_id
         in: path
@@ -1420,7 +1625,7 @@ paths:
       summary: List Orders
       operationId: listBuyerOrders
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       parameters:
       - name: limit
         in: query
@@ -1514,7 +1719,7 @@ paths:
       summary: Get Order
       operationId: getBuyerOrder
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       parameters:
       - name: order_id
         in: path
@@ -1608,7 +1813,7 @@ paths:
       summary: Cancel Order
       operationId: cancelBuyerOrder
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       parameters:
       - name: order_id
         in: path
@@ -1782,7 +1987,7 @@ paths:
         emarket_guest cookie. Origin must match the configured storefront.
       operationId: recordProductView
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       - {}
       parameters:
       - name: product_id
@@ -1854,7 +2059,7 @@ paths:
       summary: Get Recommended
       operationId: listRecommendedProducts
       security:
-      - BuyerAccessToken: []
+      - AccessToken: []
       parameters:
       - name: limit
         in: query
@@ -1965,9 +2170,2543 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/products/{product_id}/reviews:
+    get:
+      tags:
+      - Reviews and reports
+      summary: List Product Reviews
+      description: Published reviews, newest first, with the aggregate rating of published
+        reviews.
+      operationId: listProductReviews
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          description: A positive int64 as a decimal string.
+          title: Product Id
+        description: A positive int64 as a decimal string.
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 10
+          title: Limit
+      - name: before_review_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before Review Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductReviewPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: Unexpected review error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Reviews temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/reviews:
+    post:
+      tags:
+      - Reviews and reports
+      summary: Create Review
+      operationId: createReview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerReview'
+        '200':
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: Unexpected review error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Reviews temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Buyer role or storefront origin required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Order item not found for this buyer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: review_not_allowed or review_exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - AccessToken: []
+  /api/v1/orders/{order_id}/reviews:
+    get:
+      tags:
+      - Reviews and reports
+      summary: List Order Reviews
+      operationId: listOrderReviews
+      security:
+      - AccessToken: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerReviewCollection'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: Unexpected review error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Reviews temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Buyer role or storefront origin required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/reviews/{review_id}:
+    patch:
+      tags:
+      - Reviews and reports
+      summary: Update Review
+      operationId: updateReview
+      security:
+      - AccessToken: []
+      parameters:
+      - name: review_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Review Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerReview'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '500':
+          description: Unexpected review error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Reviews temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Buyer role or storefront origin required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Review not found for this buyer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: The review was removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Reviews and reports
+      summary: Remove Review
+      description: Remove your review. The item cannot be reviewed again. Repeating
+        the call succeeds.
+      operationId: removeReview
+      security:
+      - AccessToken: []
+      parameters:
+      - name: review_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Review Id
+      responses:
+        '204':
+          description: Successful Response
+        '200':
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          description: OK
+        '500':
+          description: Unexpected review error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Reviews temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Buyer role or storefront origin required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Review not found for this buyer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/reviews/{review_id}/reports:
+    post:
+      tags:
+      - Reviews and reports
+      summary: Report Review
+      operationId: reportReview
+      security:
+      - AccessToken: []
+      parameters:
+      - name: review_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Review Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewReportCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportReceipt'
+        '200':
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          description: OK
+        '500':
+          description: Unexpected review error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Reviews temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Buyer role or storefront origin required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Published review not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: own_review or already_reported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '429':
+          description: Too many reports
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/products/{product_id}/reports:
+    post:
+      tags:
+      - Reviews and reports
+      summary: Report Product
+      operationId: reportProduct
+      security:
+      - AccessToken: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          description: A positive int64 as a decimal string.
+          title: Product Id
+        description: A positive int64 as a decimal string.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductReportCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportReceipt'
+        '200':
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          description: OK
+        '500':
+          description: Unexpected review error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Reviews temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Buyer role or storefront origin required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Active product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: already_reported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '429':
+          description: Too many reports
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/users/me/shops:
+    get:
+      tags:
+      - Seller center
+      summary: List My Shops
+      operationId: listMyShops
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerShopCollection'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+      security:
+      - AccessToken: []
+  /api/v1/shops/{shop_id}/orders:
+    get:
+      tags:
+      - Seller center
+      summary: List Shop Orders
+      description: Orders placed with the shop, newest first. Filter by status and
+        page with the cursor.
+      operationId: listShopOrders
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - paid
+            - shipping
+            - completed
+            - cancelled
+            type: string
+          - type: 'null'
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: before_order_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrderPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/shops/{shop_id}/orders/{order_id}:
+    get:
+      tags:
+      - Seller center
+      summary: Get Shop Order
+      operationId: getShopOrder
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrderDetail'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/shops/{shop_id}/orders/{order_id}/dispatch:
+    post:
+      tags:
+      - Seller center
+      summary: Dispatch Shop Order
+      description: 'Custom method: record dispatch (paid -> shipping). Repeating it
+        returns the current order.'
+      operationId: dispatchShopOrder
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrderDetail'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: The order is not in a state that allows this step
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/shops/{shop_id}/orders/{order_id}/deliver:
+    post:
+      tags:
+      - Seller center
+      summary: Deliver Shop Order
+      description: 'Custom method: record delivery (shipping -> completed). Repeating
+        it returns the current order.'
+      operationId: deliverShopOrder
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrderDetail'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: The order is not in a state that allows this step
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/shops/{shop_id}/products:
+    get:
+      tags:
+      - Seller center
+      summary: List Shop Products
+      operationId: listShopProducts
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - draft
+            - active
+            - withdrawn
+            type: string
+          - type: 'null'
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: before_product_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before Product Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerProductPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Seller center
+      summary: Create Shop Product
+      operationId: createShopProduct
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerProduct'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              description: Quoted product version
+              schema:
+                type: string
+            Location:
+              schema:
+                type: string
+        '200':
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          description: OK
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Invalid listing or unknown category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+  /api/v1/shops/{shop_id}/products/{product_id}:
+    get:
+      tags:
+      - Seller center
+      summary: Get Shop Product
+      operationId: getShopProduct
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Product Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerProduct'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              description: Quoted product version
+              schema:
+                type: string
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - Seller center
+      summary: Update Shop Product
+      description: Partial update with JSON Merge Patch semantics. Send If-Match with
+        the ETag to reject the edit when someone changed the listing meanwhile.
+      operationId: updateShopProduct
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Product Id
+      - name: if-match
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: If-Match
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerProduct'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              description: Quoted product version
+              schema:
+                type: string
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Listing is under admin moderation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '412':
+          description: If-Match does not match the current version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/shops/{shop_id}/products/{product_id}/withdraw:
+    post:
+      tags:
+      - Seller center
+      summary: Withdraw Shop Product
+      description: 'Custom method: stop selling the listing. Existing orders keep
+        their purchased details.'
+      operationId: withdrawShopProduct
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Product Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerProduct'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              description: Quoted product version
+              schema:
+                type: string
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Seller role or shop membership required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Shop, order, or product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected seller error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Seller center temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/categories:
+    get:
+      tags:
+      - Admin console
+      summary: List Categories
+      operationId: adminListCategories
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryCollection'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+      security:
+      - AccessToken: []
+    post:
+      tags:
+      - Admin console
+      summary: Create Category
+      operationId: adminCreateCategory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategory'
+        '200':
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Business rule conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Invalid input or unknown reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+      security:
+      - AccessToken: []
+  /api/v1/admin/categories/{category_id}:
+    patch:
+      tags:
+      - Admin console
+      summary: Update Category
+      description: Rename or move a category. Moving under a descendant returns 409
+        category_cycle.
+      operationId: adminUpdateCategory
+      security:
+      - AccessToken: []
+      parameters:
+      - name: category_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Category Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategory'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Business rule conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Invalid input or unknown reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+  /api/v1/admin/users:
+    get:
+      tags:
+      - Admin console
+      summary: List Users
+      operationId: adminListUsers
+      security:
+      - AccessToken: []
+      parameters:
+      - name: role
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - buyer
+            - seller
+            - admin
+            type: string
+          - type: 'null'
+          title: Role
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: before_user_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Admin console
+      summary: Create Staff
+      description: Create a seller or admin account with an initial password.
+      operationId: adminCreateStaffUser
+      security:
+      - AccessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Location:
+              schema:
+                type: string
+        '200':
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          description: OK
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/shops:
+    get:
+      tags:
+      - Admin console
+      summary: List Shops
+      operationId: adminListShops
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminShopCollection'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+      security:
+      - AccessToken: []
+    post:
+      tags:
+      - Admin console
+      summary: Create Shop
+      operationId: adminCreateShop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShopCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminShop'
+        '200':
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Business rule conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - AccessToken: []
+  /api/v1/admin/shops/{shop_id}/members:
+    get:
+      tags:
+      - Admin console
+      summary: List Members
+      operationId: adminListShopMembers
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShopMembershipCollection'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/shops/{shop_id}/members/{user_id}:
+    put:
+      tags:
+      - Admin console
+      summary: Add Member
+      description: 'Association resource: grant a seller access to a shop. Idempotent;
+        returns 201 when created and 200 when it already existed.'
+      operationId: adminAddShopMember
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShopMembership'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '201':
+          description: Membership created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShopMembership'
+        '422':
+          description: Invalid input or unknown reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+    delete:
+      tags:
+      - Admin console
+      summary: Remove Member
+      operationId: adminRemoveShopMember
+      security:
+      - AccessToken: []
+      parameters:
+      - name: shop_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Shop Id
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: User Id
+      responses:
+        '204':
+          description: Successful Response
+        '200':
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          description: OK
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/review-reports:
+    get:
+      tags:
+      - Admin console
+      summary: List Review Reports
+      operationId: adminListReviewReports
+      security:
+      - AccessToken: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - open
+            - retained
+            - removed
+            type: string
+          - type: 'null'
+          default: open
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: before_report_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before Report Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewReportPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/review-reports/{report_id}/resolve:
+    post:
+      tags:
+      - Admin console
+      summary: Resolve Review Report
+      description: 'Custom method: retain the review or remove it from public reviews
+        and the rating.'
+      operationId: adminResolveReviewReport
+      security:
+      - AccessToken: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Report Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewDecision'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewReportOut'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Business rule conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/product-reports:
+    get:
+      tags:
+      - Admin console
+      summary: List Product Reports
+      operationId: adminListProductReports
+      security:
+      - AccessToken: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - open
+            - retained
+            - withdrawn
+            type: string
+          - type: 'null'
+          default: open
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: before_report_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before Report Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductReportPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/product-reports/{report_id}/resolve:
+    post:
+      tags:
+      - Admin console
+      summary: Resolve Product Report
+      description: 'Custom method: retain the listing or withdraw it with a moderation
+        hold.'
+      operationId: adminResolveProductReport
+      security:
+      - AccessToken: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Report Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductDecision'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductReportOut'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Business rule conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/products/{product_id}/lift-moderation:
+    post:
+      tags:
+      - Admin console
+      summary: Lift Moderation
+      description: Allow the seller to republish a listing withdrawn through moderation.
+      operationId: adminLiftProductModeration
+      security:
+      - AccessToken: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Product Id
+      responses:
+        '204':
+          description: Successful Response
+        '200':
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          description: OK
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/system/status:
+    get:
+      tags:
+      - Admin console
+      summary: System Status
+      description: 'Operations view: discovery outbox backlog (REQ-31), open moderation
+        work, and RED metrics.'
+      operationId: adminSystemStatus
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemStatus'
+        '401':
+          description: Session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected admin error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Admin console temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+      security:
+      - AccessToken: []
+  /api/v1/assistant/replies:
+    post:
+      tags:
+      - Shopping assistant
+      summary: Reply
+      description: Interpret the shopper's need and budget, ask a clarifying question
+        when the budget or product is ambiguous, and otherwise return up to five eligible
+        listings with catalog-based reasons. Every suggestion is active, in stock,
+        and at or below the per-item cap.
+      operationId: replyShoppingAssistant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantReply'
+        '429':
+          description: Too many assistant requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Assistant temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/health:
     get:
+      tags:
+      - Operations
       summary: Health
+      description: 'Liveness: the API process is serving requests.'
       operationId: health_api_v1_health_get
       responses:
         '200':
@@ -1979,6 +4718,26 @@ paths:
                   type: string
                 type: object
                 title: Response Health Api V1 Health Get
+  /api/v1/health/ready:
+    get:
+      tags:
+      - Operations
+      summary: Ready
+      description: 'Readiness: the API can reach PostgreSQL. Returns 503 when the
+        database is unavailable.'
+      operationId: ready_api_v1_health_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Ready Api V1 Health Ready Get
+        '503':
+          description: Database unavailable
 components:
   schemas:
     AccountError:
@@ -2021,6 +4780,234 @@ components:
       - quantity
       - product_id
       title: AddCartItem
+    AdminCategory:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        slug:
+          type: string
+          title: Slug
+        name:
+          type: string
+          title: Name
+        parent_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Parent Id
+        version:
+          type: integer
+          title: Version
+        product_count:
+          type: integer
+          title: Product Count
+          description: Listings directly assigned to the category, any status.
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - parent_id
+      - version
+      - product_count
+      title: AdminCategory
+    AdminCategoryCollection:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AdminCategory'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: AdminCategoryCollection
+    AdminShop:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        slug:
+          type: string
+          title: Slug
+        name:
+          type: string
+          title: Name
+        province_code:
+          type: string
+          title: Province Code
+        member_count:
+          type: integer
+          title: Member Count
+        product_count:
+          type: integer
+          title: Product Count
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - province_code
+      - member_count
+      - product_count
+      title: AdminShop
+    AdminShopCollection:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AdminShop'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: AdminShopCollection
+    AdminUser:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        email:
+          type: string
+          title: Email
+        full_name:
+          type: string
+          title: Full Name
+        role:
+          type: string
+          enum:
+          - buyer
+          - seller
+          - admin
+          title: Role
+      type: object
+      required:
+      - id
+      - email
+      - full_name
+      - role
+      title: AdminUser
+    AdminUserPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AdminUser'
+          type: array
+          title: Items
+        next_before_user_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Next Before User Id
+      type: object
+      required:
+      - items
+      - next_before_user_id
+      title: AdminUserPage
+    ApiErrorOut:
+      properties:
+        detail:
+          type: string
+          title: Detail
+        code:
+          type: string
+          title: Code
+      type: object
+      required:
+      - detail
+      - code
+      title: ApiErrorOut
+    AssistantReply:
+      properties:
+        message:
+          type: string
+          title: Message
+        needs_clarification:
+          type: boolean
+          title: Needs Clarification
+        query:
+          type: string
+          title: Query
+          description: Search phrase the assistant used.
+        max_price_vnd:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Max Price Vnd
+          description: Per-item cap applied to every suggestion.
+        suggestions:
+          items:
+            $ref: '#/components/schemas/Suggestion'
+          type: array
+          title: Suggestions
+        interpreter:
+          type: string
+          enum:
+          - rules
+          - claude
+          title: Interpreter
+          description: Which interpreter extracted the constraints.
+      type: object
+      required:
+      - message
+      - needs_clarification
+      - query
+      - max_price_vnd
+      - suggestions
+      - interpreter
+      title: AssistantReply
+    AssistantRequest:
+      properties:
+        messages:
+          items:
+            $ref: '#/components/schemas/AssistantTurn'
+          type: array
+          maxItems: 12
+          minItems: 1
+          title: Messages
+        max_price_vnd:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Max Price Vnd
+      additionalProperties: false
+      type: object
+      required:
+      - messages
+      title: AssistantRequest
+      description: 'Stateless conversation: the client sends the turns so far, ending
+        with the shopper''s message.'
+      examples:
+      - messages:
+        - content: Tôi cần tai nghe bluetooth dưới 500k
+          role: user
+    AssistantTurn:
+      properties:
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+          title: Role
+        content:
+          type: string
+          maxLength: 1000
+          minLength: 1
+          title: Content
+      additionalProperties: false
+      type: object
+      required:
+      - role
+      - content
+      title: AssistantTurn
     BuyerOrderAllocation:
       properties:
         amount_vnd:
@@ -2166,7 +5153,10 @@ components:
           title: Full Name
         role:
           type: string
-          const: buyer
+          enum:
+          - buyer
+          - seller
+          - admin
           title: Role
           default: buyer
         google_linked:
@@ -2179,6 +5169,65 @@ components:
       - full_name
       - google_linked
       title: BuyerProfile
+      description: Profile of the signed-in account. Sellers and admins share the
+        same shape.
+    BuyerReview:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Order Id
+        product_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Product Id
+        rating:
+          type: integer
+          title: Rating
+        body:
+          type: string
+          title: Body
+        status:
+          type: string
+          enum:
+          - published
+          - removed_by_author
+          - removed_by_admin
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - order_id
+      - product_id
+      - rating
+      - body
+      - status
+      - created_at
+      - updated_at
+      title: BuyerReview
+    BuyerReviewCollection:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/BuyerReview'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: BuyerReviewCollection
     BuyerSession:
       properties:
         access_token:
@@ -2347,6 +5396,68 @@ components:
       required:
       - items
       title: CategoryCollection
+    CategoryCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Name
+        slug:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          title: Slug
+        parent_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Parent Id
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - slug
+      title: CategoryCreate
+      examples:
+      - name: Running Shoes
+        parent_id: '2'
+        slug: running-shoes
+    CategoryPatch:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+          - type: 'null'
+          title: Name
+        parent_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Parent Id
+      additionalProperties: false
+      type: object
+      title: CategoryPatch
+      description: 'Rename and/or move. ``parent_id: null`` moves the category to
+        the top level.'
+    CategoryRef:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - slug
+      - name
+      title: CategoryRef
     CategorySummary:
       properties:
         slug:
@@ -2511,6 +5622,22 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    Money:
+      properties:
+        amount:
+          type: integer
+          title: Amount
+          examples:
+          - 249000
+        currency:
+          type: string
+          const: VND
+          title: Currency
+          default: VND
+      type: object
+      required:
+      - amount
+      title: Money
     OrderConflictOut:
       properties:
         detail:
@@ -2527,6 +5654,41 @@ components:
       - detail
       - code
       title: OrderConflictOut
+    OutboxStatus:
+      properties:
+        pending:
+          type: integer
+          title: Pending
+        oldest_pending_age_seconds:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Oldest Pending Age Seconds
+        retried_pending:
+          type: integer
+          title: Retried Pending
+          description: Pending events that already failed at least one publish attempt.
+      type: object
+      required:
+      - pending
+      - oldest_pending_age_seconds
+      - retried_pending
+      title: OutboxStatus
+    PageInfo:
+      properties:
+        limit:
+          type: integer
+          title: Limit
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      type: object
+      required:
+      - limit
+      - next_cursor
+      title: PageInfo
     PasswordLoginRequest:
       properties:
         email:
@@ -2587,6 +5749,90 @@ components:
       - items
       - next_offset
       title: ProductCollection
+    ProductCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Name
+        brand:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+          - type: 'null'
+          title: Brand
+        description:
+          type: string
+          maxLength: 5000
+          title: Description
+          default: ''
+        category_slug:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          title: Category Slug
+        unit_price_vnd:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Unit Price Vnd
+          examples:
+          - '249000'
+        stock_quantity:
+          type: integer
+          maximum: 2147483647.0
+          minimum: 0.0
+          title: Stock Quantity
+        image_urls:
+          items:
+            type: string
+            maxLength: 2048
+            pattern: ^https?://[^\s]+$
+          type: array
+          maxItems: 8
+          minItems: 1
+          title: Image Urls
+        status:
+          type: string
+          enum:
+          - draft
+          - active
+          title: Status
+          default: active
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - category_slug
+      - unit_price_vnd
+      - stock_quantity
+      - image_urls
+      title: ProductCreate
+      examples:
+      - brand: Acme
+        category_slug: thoi-trang
+        description: Lightweight shoes for rocky trails.
+        image_urls:
+        - https://example.com/shoes.jpg
+        name: Trail running shoes
+        status: active
+        stock_quantity: 12
+        unit_price_vnd: '890000'
+    ProductDecision:
+      properties:
+        decision:
+          type: string
+          enum:
+          - retain
+          - withdraw
+          title: Decision
+      additionalProperties: false
+      type: object
+      required:
+      - decision
+      title: ProductDecision
     ProductDetail:
       properties:
         id:
@@ -2629,6 +5875,19 @@ components:
             type: string
           type: array
           title: Image Urls
+        rating_average:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rating Average
+          description: Mean of published ratings, two decimals; null when the product
+            has no published rating.
+          examples:
+          - '4.50'
+        rating_count:
+          type: integer
+          title: Rating Count
+          default: 0
       type: object
       required:
       - id
@@ -2643,6 +5902,192 @@ components:
       - category_name
       - image_urls
       title: ProductDetail
+    ProductListV2:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ProductV2'
+          type: array
+          title: Data
+        page:
+          $ref: '#/components/schemas/PageInfo'
+      type: object
+      required:
+      - data
+      - page
+      title: ProductListV2
+    ProductPatch:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Name
+        brand:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+          - type: 'null'
+          title: Brand
+        description:
+          anyOf:
+          - type: string
+            maxLength: 5000
+          - type: 'null'
+          title: Description
+        category_slug:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          - type: 'null'
+          title: Category Slug
+        unit_price_vnd:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+            examples:
+            - '249000'
+          - type: 'null'
+          title: Unit Price Vnd
+        stock_quantity:
+          anyOf:
+          - type: integer
+            maximum: 2147483647.0
+            minimum: 0.0
+          - type: 'null'
+          title: Stock Quantity
+        image_urls:
+          anyOf:
+          - items:
+              type: string
+              maxLength: 2048
+              pattern: ^https?://[^\s]+$
+            type: array
+            maxItems: 8
+            minItems: 1
+          - type: 'null'
+          title: Image Urls
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - draft
+            - active
+          - type: 'null'
+          title: Status
+      additionalProperties: false
+      type: object
+      title: ProductPatch
+      description: 'JSON Merge Patch (RFC 7396): fields that are absent stay unchanged;
+        ``brand: null`` clears it.'
+      examples:
+      - stock_quantity: 20
+        unit_price_vnd: '790000'
+    ProductReportCreate:
+      properties:
+        reason:
+          type: string
+          enum:
+          - counterfeit
+          - prohibited
+          - misleading
+          - other
+          title: Reason
+        details:
+          type: string
+          maxLength: 500
+          title: Details
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      title: ProductReportCreate
+    ProductReportOut:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        status:
+          type: string
+          enum:
+          - open
+          - retained
+          - withdrawn
+          title: Status
+        reason:
+          type: string
+          title: Reason
+        details:
+          type: string
+          title: Details
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        resolved_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Resolved At
+        product:
+          $ref: '#/components/schemas/ReportedProduct'
+      type: object
+      required:
+      - id
+      - status
+      - reason
+      - details
+      - created_at
+      - resolved_at
+      - product
+      title: ProductReportOut
+    ProductReportPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProductReportOut'
+          type: array
+          title: Items
+        next_before_report_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Next Before Report Id
+      type: object
+      required:
+      - items
+      - next_before_report_id
+      title: ProductReportPage
+    ProductReviewPage:
+      properties:
+        summary:
+          $ref: '#/components/schemas/RatingSummary'
+        items:
+          items:
+            $ref: '#/components/schemas/PublicReview'
+          type: array
+          title: Items
+        next_before_review_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Next Before Review Id
+      type: object
+      required:
+      - summary
+      - items
+      - next_before_review_id
+      title: ProductReviewPage
     ProductSummary:
       properties:
         id:
@@ -2685,6 +6130,86 @@ components:
       - in_stock
       - primary_image_url
       title: ProductSummary
+    ProductV2:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        brand:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Brand
+        category:
+          anyOf:
+          - $ref: '#/components/schemas/CategoryRef'
+          - type: 'null'
+        shop:
+          anyOf:
+          - $ref: '#/components/schemas/ShopRef'
+          - type: 'null'
+        price:
+          anyOf:
+          - $ref: '#/components/schemas/Money'
+          - type: 'null'
+        availability:
+          anyOf:
+          - type: string
+            enum:
+            - in_stock
+            - out_of_stock
+          - type: 'null'
+          title: Availability
+        primary_image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Image Url
+        rating:
+          anyOf:
+          - $ref: '#/components/schemas/Rating'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      title: ProductV2
+    PublicReview:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        rating:
+          type: integer
+          title: Rating
+        body:
+          type: string
+          title: Body
+        author_name:
+          type: string
+          title: Author Name
+          description: First name and last initial only.
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        edited:
+          type: boolean
+          title: Edited
+      type: object
+      required:
+      - id
+      - rating
+      - body
+      - author_name
+      - created_at
+      - edited
+      title: PublicReview
     RankingExpiredError:
       properties:
         detail:
@@ -2699,6 +6224,46 @@ components:
       - detail
       - code
       title: RankingExpiredError
+    Rating:
+      properties:
+        average:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Average
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - average
+      - count
+      title: Rating
+    RatingSummary:
+      properties:
+        average:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Average
+          description: Mean of published ratings with two decimals, or null when unrated.
+          examples:
+          - '4.50'
+        count:
+          type: integer
+          title: Count
+        distribution:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Distribution
+          description: Published rating counts keyed by star value 1–5.
+      type: object
+      required:
+      - average
+      - count
+      - distribution
+      title: RatingSummary
     ReceiptItem:
       properties:
         product_id:
@@ -2816,6 +6381,238 @@ components:
       - full_name
       - password
       title: RegisterRequest
+    ReportReceipt:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        status:
+          type: string
+          enum:
+          - open
+          - retained
+          - removed
+          - withdrawn
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - status
+      - created_at
+      title: ReportReceipt
+    ReportedProduct:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        name:
+          type: string
+          title: Name
+        status:
+          type: string
+          enum:
+          - draft
+          - active
+          - withdrawn
+          title: Status
+        shop_name:
+          type: string
+          title: Shop Name
+        unit_price_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Unit Price Vnd
+      type: object
+      required:
+      - id
+      - name
+      - status
+      - shop_name
+      - unit_price_vnd
+      title: ReportedProduct
+    ReportedReview:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        rating:
+          type: integer
+          title: Rating
+        body:
+          type: string
+          title: Body
+        status:
+          type: string
+          enum:
+          - published
+          - removed_by_author
+          - removed_by_admin
+          title: Status
+        product_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Product Id
+        product_name:
+          type: string
+          title: Product Name
+      type: object
+      required:
+      - id
+      - rating
+      - body
+      - status
+      - product_id
+      - product_name
+      title: ReportedReview
+    ReviewCreate:
+      properties:
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+        product_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Product Id
+        rating:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Rating
+        body:
+          type: string
+          maxLength: 2000
+          title: Body
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - order_id
+      - product_id
+      - rating
+      title: ReviewCreate
+      examples:
+      - body: Fits well and arrived quickly.
+        order_id: '12'
+        product_id: '345'
+        rating: 5
+    ReviewDecision:
+      properties:
+        decision:
+          type: string
+          enum:
+          - retain
+          - remove
+          title: Decision
+      additionalProperties: false
+      type: object
+      required:
+      - decision
+      title: ReviewDecision
+    ReviewPatch:
+      properties:
+        rating:
+          anyOf:
+          - type: integer
+            maximum: 5.0
+            minimum: 1.0
+          - type: 'null'
+          title: Rating
+        body:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Body
+      additionalProperties: false
+      type: object
+      title: ReviewPatch
+    ReviewReportCreate:
+      properties:
+        reason:
+          type: string
+          enum:
+          - spam
+          - offensive
+          - off_topic
+          - other
+          title: Reason
+        details:
+          type: string
+          maxLength: 500
+          title: Details
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - reason
+      title: ReviewReportCreate
+    ReviewReportOut:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        status:
+          type: string
+          enum:
+          - open
+          - retained
+          - removed
+          title: Status
+        reason:
+          type: string
+          title: Reason
+        details:
+          type: string
+          title: Details
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        resolved_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Resolved At
+        review:
+          $ref: '#/components/schemas/ReportedReview'
+      type: object
+      required:
+      - id
+      - status
+      - reason
+      - details
+      - created_at
+      - resolved_at
+      - review
+      title: ReviewReportOut
+    ReviewReportPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ReviewReportOut'
+          type: array
+          title: Items
+        next_before_report_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Next Before Report Id
+      type: object
+      required:
+      - items
+      - next_before_report_id
+      title: ReviewReportPage
     ReviewedItem:
       properties:
         quantity:
@@ -2838,6 +6635,39 @@ components:
       - product_id
       - unit_price_vnd
       title: ReviewedItem
+    RouteMetrics:
+      properties:
+        route:
+          type: string
+          title: Route
+        requests:
+          type: integer
+          title: Requests
+        server_errors:
+          type: integer
+          title: Server Errors
+        client_errors:
+          type: integer
+          title: Client Errors
+        mean_ms:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Mean Ms
+        p95_upper_bound_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: P95 Upper Bound Ms
+      type: object
+      required:
+      - route
+      - requests
+      - server_errors
+      - client_errors
+      - mean_ms
+      - p95_upper_bound_ms
+      title: RouteMetrics
     SearchHint:
       properties:
         category:
@@ -2884,6 +6714,327 @@ components:
       - submission_id
       - query
       title: SearchSubmissionInput
+    SellerOrderDetail:
+      properties:
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Order Id
+        checkout_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Checkout Id
+        status:
+          type: string
+          enum:
+          - paid
+          - shipping
+          - completed
+          - cancelled
+          title: Status
+        buyer_name:
+          type: string
+          title: Buyer Name
+        placed_at:
+          type: string
+          format: date-time
+          title: Placed At
+        total_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Total Vnd
+        item_count:
+          type: integer
+          title: Item Count
+        dispatched_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Dispatched At
+        delivered_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Delivered At
+        cancelled_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Cancelled At
+        items:
+          items:
+            $ref: '#/components/schemas/ReceiptItem'
+          type: array
+          title: Items
+      type: object
+      required:
+      - order_id
+      - checkout_id
+      - status
+      - buyer_name
+      - placed_at
+      - total_vnd
+      - item_count
+      - dispatched_at
+      - delivered_at
+      - cancelled_at
+      - items
+      title: SellerOrderDetail
+    SellerOrderPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SellerOrderSummary'
+          type: array
+          title: Items
+        next_before_order_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Next Before Order Id
+      type: object
+      required:
+      - items
+      - next_before_order_id
+      title: SellerOrderPage
+    SellerOrderSummary:
+      properties:
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Order Id
+        checkout_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Checkout Id
+        status:
+          type: string
+          enum:
+          - paid
+          - shipping
+          - completed
+          - cancelled
+          title: Status
+        buyer_name:
+          type: string
+          title: Buyer Name
+        placed_at:
+          type: string
+          format: date-time
+          title: Placed At
+        total_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Total Vnd
+        item_count:
+          type: integer
+          title: Item Count
+      type: object
+      required:
+      - order_id
+      - checkout_id
+      - status
+      - buyer_name
+      - placed_at
+      - total_vnd
+      - item_count
+      title: SellerOrderSummary
+    SellerProduct:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        shop_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Id
+        name:
+          type: string
+          title: Name
+        brand:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Brand
+        description:
+          type: string
+          title: Description
+        category_slug:
+          type: string
+          title: Category Slug
+        unit_price_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Unit Price Vnd
+        stock_quantity:
+          type: integer
+          title: Stock Quantity
+        status:
+          type: string
+          enum:
+          - draft
+          - active
+          - withdrawn
+          title: Status
+        moderated:
+          type: boolean
+          title: Moderated
+          description: True when an admin withdrew the listing; the seller cannot
+            republish it.
+        image_urls:
+          items:
+            type: string
+          type: array
+          title: Image Urls
+        version:
+          type: integer
+          title: Version
+          description: Source version. Also returned as the ETag header for optimistic
+            concurrency.
+      type: object
+      required:
+      - id
+      - shop_id
+      - name
+      - brand
+      - description
+      - category_slug
+      - unit_price_vnd
+      - stock_quantity
+      - status
+      - moderated
+      - image_urls
+      - version
+      title: SellerProduct
+    SellerProductPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SellerProduct'
+          type: array
+          title: Items
+        next_before_product_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Next Before Product Id
+      type: object
+      required:
+      - items
+      - next_before_product_id
+      title: SellerProductPage
+    SellerShop:
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Id
+        slug:
+          type: string
+          title: Slug
+        name:
+          type: string
+          title: Name
+        province_code:
+          type: string
+          title: Province Code
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - province_code
+      title: SellerShop
+    SellerShopCollection:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SellerShop'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: SellerShopCollection
+    ShopCreate:
+      properties:
+        slug:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          title: Slug
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Name
+        province_code:
+          type: string
+          maxLength: 16
+          minLength: 1
+          pattern: ^[A-Z0-9-]+$
+          title: Province Code
+      additionalProperties: false
+      type: object
+      required:
+      - slug
+      - name
+      - province_code
+      title: ShopCreate
+    ShopMembership:
+      properties:
+        shop_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Shop Id
+        user_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: User Id
+        email:
+          type: string
+          title: Email
+        full_name:
+          type: string
+          title: Full Name
+      type: object
+      required:
+      - shop_id
+      - user_id
+      - email
+      - full_name
+      title: ShopMembership
+    ShopMembershipCollection:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ShopMembership'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: ShopMembershipCollection
+    ShopRef:
+      properties:
+        name:
+          type: string
+          title: Name
+        province_code:
+          type: string
+          title: Province Code
+      type: object
+      required:
+      - name
+      - province_code
+      title: ShopRef
     ShopSummary:
       properties:
         name:
@@ -2909,6 +7060,80 @@ components:
       required:
       - items
       title: SimilarProducts
+    StaffCreate:
+      properties:
+        email:
+          type: string
+          maxLength: 320
+          title: Email
+        full_name:
+          type: string
+          maxLength: 320
+          title: Full Name
+        role:
+          type: string
+          enum:
+          - seller
+          - admin
+          title: Role
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+          format: password
+          title: Password
+          writeOnly: true
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - full_name
+      - role
+      - password
+      title: StaffCreate
+    Suggestion:
+      properties:
+        product:
+          $ref: '#/components/schemas/ProductSummary'
+        reasons:
+          items:
+            type: string
+          type: array
+          title: Reasons
+          description: Explanations built only from current catalog fields.
+      type: object
+      required:
+      - product
+      - reasons
+      title: Suggestion
+    SystemStatus:
+      properties:
+        database:
+          type: string
+          const: ok
+          title: Database
+        outbox:
+          $ref: '#/components/schemas/OutboxStatus'
+        open_review_reports:
+          type: integer
+          title: Open Review Reports
+        open_product_reports:
+          type: integer
+          title: Open Product Reports
+        routes:
+          items:
+            $ref: '#/components/schemas/RouteMetrics'
+          type: array
+          title: Routes
+          description: RED metrics for this API process since it started.
+      type: object
+      required:
+      - database
+      - outbox
+      - open_review_reports
+      - open_product_reports
+      - routes
+      title: SystemStatus
     ValidationError:
       properties:
         loc:
@@ -2936,11 +7161,39 @@ components:
       - type
       title: ValidationError
   securitySchemes:
-    BuyerAccessToken:
+    AccessToken:
       type: http
+      description: Short-lived access JWT returned by POST /api/v1/auth/sessions.
+        Buyer, seller, and admin accounts use the same token; each operation checks
+        the account role and resource ownership.
       scheme: bearer
       bearerFormat: JWT
-    BuyerRefreshCookie:
+    RefreshCookie:
       type: apiKey
+      description: HttpOnly rotating refresh token scoped to /api/v1/auth.
       in: cookie
       name: emarket_refresh
+tags:
+- name: Catalog
+  description: Category tree and published listings (v1, deprecated reads).
+- name: Catalog v2
+  description: 'Cursor-paged catalog with structured price, rating, and field masks.
+    Migrating from v1: `unit_price_vnd` → `price.amount` (integer) + `price.currency`;
+    `in_stock` → `availability`; `offset`/`next_offset` → `after`/`page.next_cursor`;
+    list items are under `data`. v1 `/products` reads are deprecated since 2026-12-15
+    and sunset on 2027-06-30.'
+- name: Search
+  description: Hybrid BM25 + semantic search, previews, and personalized hint.
+- name: Accounts
+  description: Registration, sessions, refresh, password, and Google linking.
+- name: Buyer cart
+- name: Buyer checkout
+- name: Buyer orders
+- name: Reviews and reports
+  description: Verified reviews after delivery, ratings, and abuse reports.
+- name: Seller center
+  description: Shop-scoped fulfillment and listing management.
+- name: Admin console
+  description: Categories, staff accounts, shop memberships, moderation, operations.
+- name: Shopping assistant
+  description: Chat-based discovery grounded in catalog facts.

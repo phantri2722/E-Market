@@ -67,11 +67,16 @@ class GoogleChallengeResponse(BaseModel):
     nonce: str
 
 
+Role = Literal["buyer", "seller", "admin"]
+
+
 class BuyerProfile(BaseModel):
+    """Profile of the signed-in account. Sellers and admins share the same shape."""
+
     id: str
     email: str
     full_name: str
-    role: Literal["buyer"] = "buyer"
+    role: Role = "buyer"
     google_linked: bool
 
 

@@ -19,6 +19,8 @@ export type ProductDetail = Product & {
   category_name: string;
   description: string;
   image_urls: string[];
+  rating_average: string | null;
+  rating_count: number;
 };
 
 export type ProductPage = { items: Product[]; next_offset: number | null };

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AccountRequestError } from "../api/accounts";
 import { fetchRecommendedProducts, recommendedUrl } from "../api/recommended";
 import type { AccountState } from "./BuyerAccount";
+import { PageTitle, ProductGridSkeleton } from "./catalogDisplay";
 import { ProductCard } from "./ProductCard";
 
 export function RecommendedPage({ account, offset, maxPrice }: { account: AccountState; offset: number; maxPrice: string }) {
@@ -14,7 +15,7 @@ export function RecommendedPage({ account, offset, maxPrice }: { account: Accoun
   }, []);
 
   return <>
-    <h1>Recommended</h1>
+    <PageTitle icon="heart" eyebrow="Picked for you" title="Recommended" subtitle="Products ranked by similarity to what you browse, search, and buy." />
     {account.status === "loading" && <p role="status">Loading your session...</p>}
     {account.status === "guest" && <p><a href="/sign-in">Sign in</a> for recommendations, or <a href="/popular">browse Popular</a>.</p>}
     {account.status === "error" && <p role="alert">Could not load your session. <a href="/recommended">Try again</a>.</p>}
@@ -56,7 +57,7 @@ function BuyerRecommendations({ buyerId, offset, maxPrice }: { buyerId: string; 
     {error && <div className="notice" role="alert"><p>{error}</p>
       <a href={recommendedUrl(offset, maxPrice)}>Try again</a> · <a href="/popular">Browse Popular</a>
     </div>}
-    {!page && !error && <p role="status">Loading products...</p>}
+    {!page && !error && <ProductGridSkeleton />}
     {page?.mode === "catalog" && <>
       <h2>Browse products</h2>
       <p>View or add products to your cart to see recommendations based on your activity.</p>
