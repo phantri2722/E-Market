@@ -1193,17 +1193,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
-        '403':
-          description: Checkout request is forbidden
-          headers:
-            Cache-Control:
-              schema:
-                type: string
-                const: no-store
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CatalogError'
         '422':
           description: Validation Error
           headers:
@@ -1215,6 +1204,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+        '403':
+          description: Checkout request is forbidden
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
         '500':
           description: Unexpected checkout error
           headers:
@@ -1303,17 +1303,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
-        '403':
-          description: Checkout request is forbidden
-          headers:
-            Cache-Control:
-              schema:
-                type: string
-                const: no-store
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CatalogError'
         '422':
           description: Validation Error
           headers:
@@ -1325,6 +1314,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+        '403':
+          description: Checkout request is forbidden
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
         '500':
           description: Unexpected checkout error
           headers:
@@ -1358,6 +1358,299 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+  /api/v1/orders:
+    get:
+      tags:
+      - Buyer orders
+      summary: List Orders
+      operationId: listBuyerOrders
+      security:
+      - BuyerAccessToken: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: before_order_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,18}$
+          - type: 'null'
+          title: Before Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerOrderPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Buyer session required
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '403':
+          description: Order request is forbidden
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected order error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Orders temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+  /api/v1/orders/{order_id}:
+    get:
+      tags:
+      - Buyer orders
+      summary: Get Order
+      operationId: getBuyerOrder
+      security:
+      - BuyerAccessToken: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerOrderDetail'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Buyer session required
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '403':
+          description: Order request is forbidden
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected order error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Orders temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Order not found
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+  /api/v1/orders/{order_id}/cancel:
+    post:
+      tags:
+      - Buyer orders
+      summary: Cancel Order
+      operationId: cancelBuyerOrder
+      security:
+      - BuyerAccessToken: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerOrderDetail'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Buyer session required
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '403':
+          description: Order request is forbidden
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '500':
+          description: Unexpected order error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Orders temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Order not found
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '409':
+          description: Order cannot be cancelled
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderConflictOut'
   /api/v1/health:
     get:
       summary: Health
@@ -1414,6 +1707,138 @@ components:
       - quantity
       - product_id
       title: AddCartItem
+    BuyerOrderAllocation:
+      properties:
+        amount_vnd:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Amount Vnd
+        reversed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Reversed At
+      type: object
+      required:
+      - amount_vnd
+      - reversed_at
+      title: BuyerOrderAllocation
+    BuyerOrderDetail:
+      properties:
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Order Id
+        checkout_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Checkout Id
+        shop:
+          $ref: '#/components/schemas/CartShop'
+        status:
+          type: string
+          enum:
+          - paid
+          - shipping
+          - completed
+          - cancelled
+          title: Status
+        placed_at:
+          type: string
+          format: date-time
+          title: Placed At
+        allocation:
+          $ref: '#/components/schemas/BuyerOrderAllocation'
+        dispatched_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Dispatched At
+        delivered_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Delivered At
+        cancelled_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Cancelled At
+        items:
+          items:
+            $ref: '#/components/schemas/ReceiptItem'
+          type: array
+          title: Items
+      type: object
+      required:
+      - order_id
+      - checkout_id
+      - shop
+      - status
+      - placed_at
+      - allocation
+      - dispatched_at
+      - delivered_at
+      - cancelled_at
+      - items
+      title: BuyerOrderDetail
+    BuyerOrderPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/BuyerOrderSummary'
+          type: array
+          title: Items
+        next_before_order_id:
+          anyOf:
+          - type: string
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Next Before Order Id
+      type: object
+      required:
+      - items
+      - next_before_order_id
+      title: BuyerOrderPage
+    BuyerOrderSummary:
+      properties:
+        order_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Order Id
+        checkout_id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          title: Checkout Id
+        shop:
+          $ref: '#/components/schemas/CartShop'
+        status:
+          type: string
+          enum:
+          - paid
+          - shipping
+          - completed
+          - cancelled
+          title: Status
+        placed_at:
+          type: string
+          format: date-time
+          title: Placed At
+        allocation:
+          $ref: '#/components/schemas/BuyerOrderAllocation'
+      type: object
+      required:
+      - order_id
+      - checkout_id
+      - shop
+      - status
+      - placed_at
+      - allocation
+      title: BuyerOrderSummary
     BuyerProfile:
       properties:
         id:
@@ -1772,6 +2197,22 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    OrderConflictOut:
+      properties:
+        detail:
+          type: string
+          title: Detail
+        code:
+          type: string
+          enum:
+          - order_not_cancellable
+          - inventory_capacity_exceeded
+          title: Code
+      type: object
+      required:
+      - detail
+      - code
+      title: OrderConflictOut
     PasswordLoginRequest:
       properties:
         email:

@@ -2,7 +2,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, UUID4, model_validator
 
-from backend.commerce.cart.schemas import CartOut, CartProductId, CartQuantity
+from backend.commerce.cart.schemas import CartOut, CartProductId, CartQuantity, CartShop
 from backend.commerce.catalog.schemas import CatalogError, PositiveDecimal
 
 CheckoutCode = Literal[
@@ -66,3 +66,37 @@ class CheckoutReceipt(BaseModel):
 class CheckoutConflictOut(CatalogError):
     code: CheckoutCode
     cart: CartOut | None = None
+
+
+OrderStatus = Literal["paid", "shipping", "completed", "cancelled"]
+OrderConflictCode = Literal["order_not_cancellable", "inventory_capacity_exceeded"]
+
+
+class BuyerOrderAllocation(BaseModel):
+    amount_vnd: PositiveDecimal
+    reversed_at: AwareDatetime | None
+
+
+class BuyerOrderSummary(BaseModel):
+    order_id: PositiveDecimal
+    checkout_id: PositiveDecimal
+    shop: CartShop
+    status: OrderStatus
+    placed_at: AwareDatetime
+    allocation: BuyerOrderAllocation
+
+
+class BuyerOrderDetail(BuyerOrderSummary):
+    dispatched_at: AwareDatetime | None
+    delivered_at: AwareDatetime | None
+    cancelled_at: AwareDatetime | None
+    items: list[ReceiptItem]
+
+
+class BuyerOrderPage(BaseModel):
+    items: list[BuyerOrderSummary]
+    next_before_order_id: PositiveDecimal | None
+
+
+class OrderConflictOut(CatalogError):
+    code: OrderConflictCode

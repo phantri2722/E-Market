@@ -173,7 +173,7 @@ function CheckoutReceipt({ buyerId, checkoutId }: { buyerId: string; checkoutId:
       <p>Simulated payment <strong>{formatPrice(receipt.payment.amount_vnd)}</strong></p>
       {receipt.orders.map((order) => (
         <section className="cart-group" key={order.shop_order_id}>
-          <h2>Order #{order.shop_order_id}</h2>
+          <h2><a href={`/orders/${order.shop_order_id}`}>Order #{order.shop_order_id}</a></h2>
           <p>Shop #{order.shop_id}</p>
           <ul className="checkout-items">
             {order.items.map((item) => <li key={item.product_id}>

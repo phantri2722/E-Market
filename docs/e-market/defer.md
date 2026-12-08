@@ -12,13 +12,13 @@ Update a shopper’s interest vector when they explicitly submit a search.
 
 ## Seller and admin workflows
 
-Schedule seller and admin work after buyer accounts. Decide how the first admin is created, how sellers get access to specific shops, and whether the operator manages that access through a terminal command or an admin screen. Plan seller catalog management and admin category management after those access rules are in place. Seller fulfillment and admin moderation follow their respective roadmap phases.
+Schedule seller and admin work after Phase 4 discovery. Start with shop-level seller access, dispatch, and delivery, then implement seller catalog management. Decide how the first admin is created and whether access is managed through a terminal command or an admin screen before implementing admin category management. Admin moderation follows in the reviews phase.
 
 Related [system roadmap](../../plan/feature-system-1.md) and [authorization specification SPEC-03](Specifications.md).
 
 ## Shopping assistant
 
-Schedule this work after the recommendation engine is available.
+Scheduled for Phase 4, TASK-009, after the recommendation engine is available. [System roadmap](../../plan/feature-system-1.md)
 
 - [ ] Add a chat interface and use a language-model API to extract shopping needs and the buyer’s budget. Ask a clarifying question when ambiguity affects the results.
 - [ ] Pass the clarified constraints to the recommendation engine. Check current price, stock, and availability before returning product links.
