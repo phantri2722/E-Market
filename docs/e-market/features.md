@@ -67,7 +67,7 @@ Combine the two rankings using weighted rank fusion. The weights apply to contri
 
 ### Empty search bar
 
-Show one faint hint inside the empty search field, such as *Search for running shoes*. Use catalog search phrases that lead to available products. Embed each phrase with the same MiniLM model used for product text, then pick the phrase most similar to the shopper's interest vector. Use phrase popularity to break ties. Show *Search products* if a shopper has no usable interest vector or no suitable phrase matches.
+Show one faint hint inside the empty search field, such as *Search for Shoes*. Start with English category names from the catalog. A category is eligible when at least one active, in-stock product is assigned to it. Precompute category-name embeddings with the same MiniLM model used for product text. Pick the highest positive cosine similarity to the buyer's current interest vector. Use exact category-phrase submission counts over the last 30 UTC dates to break ties, followed by category ID. Show *Search products* when a buyer has no usable interest vector or eligible match. More specific phrases and refined hint wording are deferred.
 
 The hint disappears as soon as the shopper types. The field remains empty until the shopper types, and pressing Enter or clicking Search on an empty field leaves it empty. The separate **Trending** section below the search bar shows products ranked by the marketplace-wide product popularity score.
 

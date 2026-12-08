@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 
+import numpy as np
 from sqlalchemy import and_, func, or_, select, union, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -12,7 +13,15 @@ from backend.discovery.search.embeddings import MODEL_VERSION
 from backend.discovery.search.models import ProductTextEmbedding, SearchIndexState, SearchPhrase, SearchPhraseEmbedding, SearchSubmission
 
 from .models import OrderProductContribution, ProductActivity, ShopperProfile
-from .profiles import Evidence, InterestVector, WINDOW, current_product_vector
+from .profiles import Evidence, InterestVector, WINDOW, current_product_vector, unit_vector
+
+
+def load_current_interest(session: Session, buyer_id: int, now: datetime) -> np.ndarray | None:
+    profile = session.get(ShopperProfile, buyer_id)
+    if (profile and profile.text_model_version == MODEL_VERSION and not profile.needs_revalidation
+            and profile.valid_until is not None and profile.valid_until > now):
+        return unit_vector(profile.interest_embedding)
+    return None
 
 
 def request_profile_refresh(session: Session, shopper_id: int, *, invalidate: bool = False) -> None:

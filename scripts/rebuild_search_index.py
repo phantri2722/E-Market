@@ -5,13 +5,14 @@ from backend.app.database import get_session_factory
 from backend.discovery.search.backfill import backfill_embeddings
 from backend.discovery.search.embeddings import MiniLMEncoder
 from backend.discovery.search.index import rebuild_search_index
+from backend.discovery.search.phrase_embeddings import pending_category_phrases, store_category_phrases
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Rebuild the E-Market search index")
     parser.add_argument(
         "--embeddings", action="store_true",
-        help="Download MiniLM if needed and backfill missing or changed product vectors",
+        help="Download MiniLM if needed and prepare product and category phrase vectors",
     )
     args = parser.parse_args()
     database_url = os.environ.get("DATABASE_URL")
@@ -24,7 +25,11 @@ def main() -> int:
         generation = rebuild_search_index(session)
     print(f"Rebuilt the keyword search projection at generation {generation}.")
     if args.embeddings:
-        count = backfill_embeddings(sessions, MiniLMEncoder(download=True))
+        encoder = MiniLMEncoder(download=True)
+        phrases = pending_category_phrases(sessions)
+        store_category_phrases(sessions, encoder, phrases)
+        print(f"Prepared {len(phrases):,} missing category phrase vectors.")
+        count = backfill_embeddings(sessions, encoder)
         print(f"Stored {count:,} new or updated MiniLM product vectors.")
     return 0
 

@@ -1,5 +1,5 @@
 import { getCatalogResponse, type Category, type Product, type ProductPage } from "./catalog";
-import { postBuyerActivity } from "./accounts";
+import { postBuyerActivity, requestForBuyer } from "./accounts";
 
 export const SEARCH_FILTERS = ["category", "min_price_vnd", "max_price_vnd", "brand", "province_code"] as const;
 export type SearchFilter = (typeof SEARCH_FILTERS)[number];
@@ -36,6 +36,10 @@ export function fetchSearchPreviews(query: string, category: string | undefined,
   return getCatalogResponse<{ products: Product[]; categories: Category[] }>(
     `/api/v1/search/previews?${searchQuery(query, { category }, 0)}`, signal,
   );
+}
+
+export function fetchSearchHint(buyerId: string) {
+  return requestForBuyer<{ category: string | null }>(buyerId, "/search/hint");
 }
 
 export async function captureSearchSubmission(query: string, buyerId?: string) {

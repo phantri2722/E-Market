@@ -315,6 +315,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/search/hint:
+    get:
+      tags:
+      - Search
+      summary: Search Hint
+      description: Return the best available category for the authenticated buyer's
+        search placeholder.
+      operationId: getSearchHint
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchHint'
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Buyer role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Search temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+      security:
+      - BuyerAccessToken: []
   /api/v1/search-submissions:
     post:
       tags:
@@ -2752,6 +2792,17 @@ components:
       - product_id
       - unit_price_vnd
       title: ReviewedItem
+    SearchHint:
+      properties:
+        category:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+      type: object
+      required:
+      - category
+      title: SearchHint
     SearchPreviews:
       properties:
         products:

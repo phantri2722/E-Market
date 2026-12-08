@@ -18,6 +18,7 @@ from .backfill import pending_embeddings, store_embeddings
 from .embeddings import MiniLMEncoder
 from .events import apply_search_event
 from .models import SearchIndexState
+from .phrase_embeddings import pending_category_phrases, store_category_phrases
 
 logger = logging.getLogger(__name__)
 
@@ -37,12 +38,17 @@ def maintain_embeddings(sessions: sessionmaker[Session], stop: Event) -> None:
                 generation = state.generation if state else None
             if generation is not None and generation != last_generation:
                 pending = pending_embeddings(sessions)
-                if pending:
+                phrases = pending_category_phrases(sessions)
+                if pending or phrases:
                     if encoder is None:
                         encoder = MiniLMEncoder()
                         logger.info("search_embedding_model_ready")
-                    written = store_embeddings(sessions, encoder, pending)
-                    logger.info("search_embeddings_updated requested=%d written=%d", len(pending), written)
+                    if phrases:
+                        store_category_phrases(sessions, encoder, phrases)
+                        logger.info("search_category_embeddings_prepared count=%d", len(phrases))
+                    if pending:
+                        written = store_embeddings(sessions, encoder, pending)
+                        logger.info("search_embeddings_updated requested=%d written=%d", len(pending), written)
                 last_generation = generation
         except Exception as exc:
             logger.warning("search_embedding_retry error=%s", type(exc).__name__)

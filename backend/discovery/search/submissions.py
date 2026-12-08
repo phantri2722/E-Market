@@ -1,5 +1,3 @@
-import unicodedata
-
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -7,11 +5,12 @@ from sqlalchemy.orm import Session
 from backend.messaging.outbox import append_event
 
 from .models import SearchPhrase, SearchSubmission
+from .phrase_embeddings import normalize_phrase
 from .schemas import SearchSubmissionInput
 
 
 def record_submission(session: Session, submission: SearchSubmissionInput, shopper_id: int | None = None) -> bool:
-    normalized = " ".join(unicodedata.normalize("NFKC", submission.query).casefold().split())
+    normalized = normalize_phrase(submission.query)
     phrase_id = session.scalar(
         insert(SearchPhrase)
         .values(normalized_phrase=normalized)
