@@ -163,6 +163,7 @@ h1 { margin: 0 0 1.25rem; font-size: clamp(1.6rem, 4vw, 2.55rem); line-height: 1
 @media (max-width: 500px) {
   .site-header .shell { flex-wrap: wrap; gap: .65rem; }
   .search-bar { flex-basis: 100%; order: 1; }
+  .account-nav { flex-wrap: wrap; justify-content: flex-end; }
 }
 
 @media (max-width: 359px) {

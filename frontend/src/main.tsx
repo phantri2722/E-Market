@@ -8,6 +8,7 @@ import { BuyerCheckout } from "./buyer/BuyerCheckout";
 import { BuyerOrders } from "./buyer/BuyerOrders";
 import { PopularPage } from "./buyer/PopularPage";
 import { ProductDetail } from "./buyer/ProductDetail";
+import { RecommendedPage } from "./buyer/RecommendedPage";
 import { SearchBar } from "./buyer/SearchBar";
 import { SearchResults } from "./buyer/SearchResults";
 import { Storefront } from "./buyer/Storefront";
@@ -55,12 +56,12 @@ function App() {
       <header className="site-header">
         <div className="shell">
           <a className="site-name" href="/catalog">E-Market</a>
-          <SearchBar query={query} filters={filters} />
+          <SearchBar query={query} filters={filters} buyerId={account.status === "signed_in" ? account.buyer.id : undefined} />
           <nav className="account-nav" aria-label="Buyer">
             <a href="/popular">Popular</a>
             <a href="/cart">Cart</a>
             {account.status === "signed_in"
-              ? <><a href="/orders">My orders</a><a href="/account">My account</a></>
+              ? <><a href="/recommended">Recommended</a><a href="/orders">My orders</a><a href="/account">My account</a></>
               : account.status !== "loading" && <a href="/sign-in">Sign in</a>}
           </nav>
         </div>
@@ -80,6 +81,8 @@ function App() {
           <SearchResults query={query} filters={filters} offset={pageOffset} />
         ) : path === "/popular" || path === "/popular/" ? (
           <PopularPage cursor={params.get("cursor")} />
+        ) : path === "/recommended" || path === "/recommended/" ? (
+          <RecommendedPage account={account} offset={pageOffset} maxPrice={params.get("max_price_vnd") ?? ""} />
         ) : path === "/" || path === "/catalog" ? (
           <Storefront category={params.get("category")} offset={pageOffset} />
         ) : (
