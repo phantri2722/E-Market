@@ -112,6 +112,21 @@ described below.
 uv run --locked python -m pytest tests/test_buyer_cart.py
 ```
 
+## Buyer checkout
+
+Sign in, add available products from two shops, and select **Checkout** from
+**Cart**. Review both shop totals and select **Confirm and pay**. The receipt
+shows one simulated payment split across two shop orders. If a price changes,
+review the updated amount before confirming again. If a response is lost, return
+to checkout in the same tab and select **Retry confirmation**.
+
+Use the seeded test database and isolated RabbitMQ virtual host described below.
+
+```powershell
+uv run --locked python -m pytest tests/test_buyer_checkout.py
+uv run --locked python -m scripts.export_openapi --check
+```
+
 ## Local catalog database
 
 Start Docker Desktop, then run these commands from the repository root:
@@ -129,8 +144,9 @@ Compose host port. For an existing empty PostgreSQL database, apply
 [`002_search_documents.sql`](database/migrations/002_search_documents.sql),
 [`003_product_text_embeddings.sql`](database/migrations/003_product_text_embeddings.sql),
 [`004_search_submissions.sql`](database/migrations/004_search_submissions.sql),
-[`005_search_event_processing.sql`](database/migrations/005_search_event_processing.sql), and
-[`006_cart_items.sql`](database/migrations/006_cart_items.sql)
+[`005_search_event_processing.sql`](database/migrations/005_search_event_processing.sql),
+[`006_cart_items.sql`](database/migrations/006_cart_items.sql), and
+[`007_checkout.sql`](database/migrations/007_checkout.sql)
 before running the seed. On an existing Compose volume, apply only the
 migrations that are missing, in the order shown below:
 
@@ -140,6 +156,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/004_search_submissions.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/005_search_event_processing.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/006_cart_items.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/007_checkout.sql
 ```
 
 The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
@@ -176,7 +193,7 @@ After five unsuccessful processing attempts, the worker sends an event to
 `search.events.dead`. The relay reports its pending outbox count and oldest
 pending event. The worker reports queue depth and embedding refreshes.
 
-## Verify the buyer catalog, search, accounts, and cart
+## Verify the buyer catalog, search, accounts, cart, and checkout
 
 Create and seed a separate test database once:
 
@@ -188,6 +205,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/004_search_submissions.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/005_search_event_processing.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/006_cart_items.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/007_checkout.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/demo_product_catalog.sql
 ```
 
