@@ -15,7 +15,7 @@ npm --prefix frontend ci
 
 Set up PostgreSQL, RabbitMQ, and the initial search index using the commands below.
 Run each block in its own PowerShell terminal from the repository root.
-Both FastAPI apps, the relay, and the worker load the same root `.env`.
+Both FastAPI apps, the relay, and the workers load the same root `.env`.
 
 For a fresh checkout, copy the template and generate a local signing key:
 
@@ -66,7 +66,13 @@ uv run --locked --env-file .env python -m backend.messaging.relay
 uv run --locked --env-file .env python -m backend.discovery.search.worker
 ```
 
-The relay and worker use `amqp://emarket:emarket_dev@127.0.0.1:5672/%2F` by
+**Terminal 6 — homepage worker**
+
+```powershell
+uv run --locked --env-file .env python -m backend.discovery.homepage.worker
+```
+
+The relay and workers use `amqp://emarket:emarket_dev@127.0.0.1:5672/%2F` by
 default. Set `AMQP_URL` in `.env` if you change the broker address,
 credentials, or virtual host. The local RabbitMQ management page is at
 `http://127.0.0.1:15672` and uses the Compose development credentials.
@@ -143,6 +149,25 @@ host described below.
 uv run --locked python -m pytest tests/test_buyer_orders.py
 ```
 
+## Popular products
+
+Open **Popular** in the storefront as a guest or a signed-in buyer. Before
+products earn a popularity score, the page uses the eligible catalog order.
+Open a product to record a view, or sign in and add it to the cart. The
+homepage worker processes activity from RabbitMQ and publishes the shared
+ranking at startup and at each five-minute UTC interval. Reload the first
+Popular page to see the newest published ranking. Product prices and stock
+are checked on each read. Watch the homepage worker logs for
+`popularity_published` and `homepage_queue_depth`.
+
+The `emarket_guest` cookie is signed with the existing
+`EMARKET_JWT_SIGNING_KEY` and uses the same secure-cookie setting as buyer
+accounts. The configured storefront origin applies to product-view writes.
+
+```powershell
+uv run --locked python -m pytest tests/test_popularity_events.py tests/test_popular_api.py
+```
+
 ## Local catalog database
 
 Start Docker Desktop, then run these commands from the repository root:
@@ -161,8 +186,9 @@ Compose host port. For an existing empty PostgreSQL database, apply
 [`003_product_text_embeddings.sql`](database/migrations/003_product_text_embeddings.sql),
 [`004_search_submissions.sql`](database/migrations/004_search_submissions.sql),
 [`005_search_event_processing.sql`](database/migrations/005_search_event_processing.sql),
-[`006_cart_items.sql`](database/migrations/006_cart_items.sql), and
-[`007_checkout.sql`](database/migrations/007_checkout.sql)
+[`006_cart_items.sql`](database/migrations/006_cart_items.sql),
+[`007_checkout.sql`](database/migrations/007_checkout.sql), and
+[`008_popularity.sql`](database/migrations/008_popularity.sql)
 before running the seed. On an existing Compose volume, apply only the
 migrations that are missing, in the order shown below:
 
@@ -173,6 +199,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/005_search_event_processing.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/006_cart_items.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/007_checkout.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/008_popularity.sql
 ```
 
 The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
@@ -209,7 +236,7 @@ After five unsuccessful processing attempts, the worker sends an event to
 `search.events.dead`. The relay reports its pending outbox count and oldest
 pending event. The worker reports queue depth and embedding refreshes.
 
-## Verify the buyer catalog, search, accounts, cart, checkout, and orders
+## Verify the buyer catalog, search, accounts, cart, checkout, orders, and Popular
 
 Create and seed a separate test database once:
 
@@ -222,6 +249,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/005_search_event_processing.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/006_cart_items.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/007_checkout.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/008_popularity.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/demo_product_catalog.sql
 ```
 
