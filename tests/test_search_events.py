@@ -1,17 +1,11 @@
-import os
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
 from time import monotonic, sleep
-from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 
 import numpy as np
 import pytest
 from pika.exceptions import AMQPConnectionError
-from sqlalchemy import create_engine, func, select
-from sqlalchemy.engine import make_url
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.schema import CreateSchema, DropSchema
+from sqlalchemy import func, select
 
 from backend.commerce.catalog.models import Category, Product, Shop
 from backend.commerce.catalog.queries import SearchFilters, search_candidate_ids
@@ -29,53 +23,6 @@ from backend.messaging.rabbitmq import (
     connect, declare_topology,
 )
 from backend.messaging.relay import relay_once
-
-MIGRATIONS = Path(__file__).resolve().parents[1] / "database" / "migrations"
-
-
-@pytest.fixture
-def event_sessions():
-    url = os.environ.get("TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("Set TEST_DATABASE_URL to run search event tests.")
-    url = make_url(url)
-    if not url.database or not url.database.endswith("_test"):
-        pytest.fail("TEST_DATABASE_URL must point to a separate database ending in _test.")
-
-    schema = "search_events_" + uuid4().hex
-    engine = create_engine(url, hide_parameters=True)
-    scoped = create_engine(url, hide_parameters=True, connect_args={"options": f"-c search_path={schema}"})
-    with engine.begin() as connection:
-        connection.execute(CreateSchema(schema))
-    try:
-        with scoped.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
-            driver = connection.connection.driver_connection
-            for migration in sorted(MIGRATIONS.glob("*.sql")):
-                driver.execute(migration.read_text(encoding="utf-8"), prepare=False)
-        yield sessionmaker(scoped)
-    finally:
-        scoped.dispose()
-        with engine.begin() as connection:
-            connection.execute(DropSchema(schema, cascade=True))
-        engine.dispose()
-
-
-@pytest.fixture
-def broker():
-    url = os.environ.get("TEST_AMQP_URL")
-    if not url:
-        pytest.skip("Set TEST_AMQP_URL to an isolated RabbitMQ virtual host ending in _test.")
-    test_vhost = unquote(urlsplit(url).path).lstrip("/")
-    app_vhost = unquote(urlsplit(os.environ.get("AMQP_URL", "amqp://127.0.0.1/%2F")).path).lstrip("/")
-    if not test_vhost.endswith("_test") or test_vhost == app_vhost:
-        pytest.fail("TEST_AMQP_URL must point to a separate RabbitMQ virtual host ending in _test.")
-    with connect(url) as connection:
-        channel = connection.channel()
-        declare_topology(channel)
-        for queue in (SEARCH_QUEUE, SEARCH_DEAD_LETTER_QUEUE):
-            channel.queue_purge(queue)
-        yield channel, ConfirmedPublisher(channel)
-
 
 def enqueue(session, routing_key, **payload):
     append_event(session, routing_key, payload)

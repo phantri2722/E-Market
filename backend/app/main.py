@@ -8,6 +8,8 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from backend.commerce.accounts.authentication import valid_storefront_origin
 from backend.commerce.accounts.routes import router as account_router
+from backend.commerce.cart.routes import router as cart_router
+from backend.commerce.cart.service import CartConflict
 from backend.commerce.catalog.routes import router as catalog_router
 from backend.discovery.search.routes import router as search_router
 
@@ -17,6 +19,7 @@ app = FastAPI(title="E-Market API")
 app.include_router(catalog_router)
 app.include_router(search_router)
 app.include_router(account_router)
+app.include_router(cart_router)
 
 SEARCH_READ_PATHS = {"/api/v1/search", "/api/v1/search/previews"}
 SEARCH_PATHS = SEARCH_READ_PATHS | {"/api/v1/search-submissions"}
@@ -29,22 +32,34 @@ def is_account_path(path: str) -> bool:
     return path == "/api/v1/users" or path.startswith(("/api/v1/users/", "/api/v1/auth/"))
 
 
+def is_cart_path(path: str) -> bool:
+    return path == "/api/v1/cart" or path.startswith("/api/v1/cart/")
+
+
 @app.middleware("http")
 async def disable_private_response_caching(request: Request, call_next: RequestResponseEndpoint) -> Response:
     account_path = is_account_path(request.url.path)
-    if account_path and request.method in {"POST", "PUT", "DELETE", "PATCH"} and not valid_storefront_origin(request):
+    cart_path = is_cart_path(request.url.path)
+    private_path = account_path or cart_path
+    if private_path and request.method in {"POST", "PUT", "DELETE", "PATCH"} and not valid_storefront_origin(request):
         response = JSONResponse(status_code=403, content={"detail": "Request origin is not allowed"})
     else:
         try:
             response = await call_next(request)
         except Exception as exc:
-            if not account_path:
+            if not private_path:
                 raise
-            logger.error("account_request_failed error=%s", type(exc).__name__)
-            response = JSONResponse(status_code=500, content={"detail": "Account request failed"})
-    if request.url.path.rstrip("/") in SEARCH_READ_PATHS or account_path:
+            area = "Account" if account_path else "Cart"
+            logger.error("%s request failed error=%s", area, type(exc).__name__)
+            response = JSONResponse(status_code=500, content={"detail": f"{area} request failed"})
+    if request.url.path.rstrip("/") in SEARCH_READ_PATHS or private_path:
         response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.exception_handler(CartConflict)
+async def cart_conflict(_request: Request, error: CartConflict) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": error.detail, "code": error.code})
 
 
 @app.exception_handler(RequestValidationError)
@@ -63,6 +78,8 @@ async def validation_error(request: Request, error: RequestValidationError) -> R
 async def database_unavailable(request: Request, _error: DatabaseUnavailable) -> JSONResponse:
     if is_account_path(request.url.path):
         area = "Account"
+    elif is_cart_path(request.url.path):
+        area = "Cart"
     else:
         area = "Search" if request.url.path.rstrip("/") in SEARCH_PATHS else "Catalog"
     return JSONResponse(status_code=503, content={"detail": f"{area} temporarily unavailable"})

@@ -41,7 +41,7 @@ async function request<T>(path: string, method = "GET", body?: object, bearer?: 
     const error = await response.json().catch(() => null);
     throw new AccountRequestError(
       response.status,
-      typeof error?.detail === "string" ? error.detail : "The account request failed. Try again.",
+      typeof error?.detail === "string" ? error.detail : "The request failed. Try again.",
     );
   }
   return response.status === 204 ? undefined as T : response.json();
@@ -97,6 +97,15 @@ export async function getBuyerProfile(): Promise<BuyerProfile | null> {
   }
   const buyer = await restoreSession();
   return buyer && accessToken ? request<BuyerProfile>("/users/me", "GET", undefined, accessToken) : null;
+}
+
+export function requestForBuyer<T>(buyerId: string, path: string, method = "GET", body?: object) {
+  return withSessionLock(async () => {
+    if (activeBuyerId !== buyerId) {
+      throw new AccountRequestError(401, "Your session has ended or changed. Reload the page to continue.");
+    }
+    return request<T>(path, method, body, await freshBuyerToken(method !== "GET"));
+  });
 }
 
 export function registerBuyer(input: { email: string; full_name: string; password: string }) {
