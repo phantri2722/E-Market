@@ -46,11 +46,13 @@ def category_previews(query: str, categories: list[CategorySummary]) -> list[Cat
     return [category for _, _, _, category in matches[:CATEGORY_PREVIEW_LIMIT]]
 
 
-def reciprocal_rank_fusion(*rankings: list[int]) -> list[int]:
+def reciprocal_rank_fusion(*rankings: list[int], weights: tuple[float, ...] | None = None) -> list[int]:
     scores: dict[int, float] = defaultdict(float)
-    for ranking in rankings:
+    if weights is None:
+        weights = (1.0,) * len(rankings)
+    for ranking, weight in zip(rankings, weights, strict=True):
         for position, product_id in enumerate(dict.fromkeys(ranking), 1):
-            scores[product_id] += 1 / (RRF_CONSTANT + position)
+            scores[product_id] += weight / (RRF_CONSTANT + position)
     return sorted(scores, key=lambda product_id: (-scores[product_id], product_id))
 
 
