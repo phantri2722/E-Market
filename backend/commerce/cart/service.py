@@ -20,7 +20,7 @@ class CartConflict(Exception):
         self.detail = detail
 
 
-def _cart_contents(session: Session, buyer_id: int) -> CartOut:
+def cart_contents(session: Session, buyer_id: int) -> CartOut:
     groups = []
     total = 0
     for _, rows in groupby(queries.cart_rows(session, buyer_id), key=lambda row: row[1].id):
@@ -48,7 +48,7 @@ def _cart_contents(session: Session, buyer_id: int) -> CartOut:
     return CartOut(groups=groups, subtotal_vnd=str(total))
 
 
-def _lock_cart(session: Session, buyer: CurrentBuyer, *, read: bool = False) -> None:
+def lock_cart(session: Session, buyer: CurrentBuyer, *, read: bool = False) -> None:
     if not queries.lock_buyer_cart(session, buyer.user_id, read=read):
         raise HTTPException(403, "Buyer access required")
     if get_active_session(session, buyer.user_id, buyer.session_id, lock=not read) is None:
@@ -68,18 +68,18 @@ def _check_quantity(product: Product | None, stock: int, quantity: int) -> None:
 
 
 def _commit_cart(session: Session, buyer_id: int) -> CartOut:
-    cart = _cart_contents(session, buyer_id)
+    cart = cart_contents(session, buyer_id)
     session.commit()
     return cart
 
 
 def get_cart(session: Session, buyer: CurrentBuyer) -> CartOut:
-    _lock_cart(session, buyer, read=True)
-    return _cart_contents(session, buyer.user_id)
+    lock_cart(session, buyer, read=True)
+    return cart_contents(session, buyer.user_id)
 
 
 def add_item(session: Session, buyer: CurrentBuyer, product_id: int, quantity: int) -> CartOut:
-    _lock_cart(session, buyer)
+    lock_cart(session, buyer)
     product, stock = queries.lock_product_stock(session, product_id)
     if product is None:
         raise HTTPException(404, "Product not found")
@@ -91,7 +91,7 @@ def add_item(session: Session, buyer: CurrentBuyer, product_id: int, quantity: i
 
 
 def set_quantity(session: Session, buyer: CurrentBuyer, product_id: int, quantity: int) -> CartOut:
-    _lock_cart(session, buyer)
+    lock_cart(session, buyer)
     product, stock = queries.lock_product_stock(session, product_id)
     item = queries.lock_item(session, buyer.user_id, product_id)
     if item is None:
@@ -102,6 +102,6 @@ def set_quantity(session: Session, buyer: CurrentBuyer, product_id: int, quantit
 
 
 def remove_item(session: Session, buyer: CurrentBuyer, product_id: int) -> CartOut:
-    _lock_cart(session, buyer)
+    lock_cart(session, buyer)
     queries.remove_item(session, buyer.user_id, product_id)
     return _commit_cart(session, buyer.user_id)
