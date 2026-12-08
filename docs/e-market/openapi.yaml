@@ -1651,6 +1651,146 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrderConflictOut'
+  /api/v1/popular:
+    get:
+      tags:
+      - Popular
+      summary: Get Popular
+      operationId: listPopularProducts
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 24
+          title: Limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 192
+            pattern: ^[A-Za-z0-9_-]+$
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PopularPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '409':
+          description: The cursor's ranking expired
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RankingExpiredError'
+        '503':
+          description: Popularity temporarily unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/products/{product_id}/views:
+    post:
+      tags:
+      - Popular
+      summary: Post Product View
+      description: Record a visit using a buyer bearer token or the server-issued
+        emarket_guest cookie. Origin must match the configured storefront.
+      operationId: recordProductView
+      security:
+      - BuyerAccessToken: []
+      - {}
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          description: A positive int64 as a decimal string.
+          title: Product Id
+        description: A positive int64 as a decimal string.
+      responses:
+        '204':
+          description: Successful Response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+              description: Issues a guest session when needed
+        '401':
+          description: Invalid buyer session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Role or origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '429':
+          description: Guest view rate limit exceeded
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: View ingestion temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/health:
     get:
       summary: Health
@@ -2232,6 +2372,30 @@ components:
       - email
       - password
       title: PasswordLoginRequest
+    PopularPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+          type: array
+          title: Items
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+        ranking_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ranking At
+      type: object
+      required:
+      - items
+      - next_cursor
+      - ranking_at
+      title: PopularPage
     ProductCollection:
       properties:
         items:
@@ -2347,6 +2511,20 @@ components:
       - in_stock
       - primary_image_url
       title: ProductSummary
+    RankingExpiredError:
+      properties:
+        detail:
+          type: string
+          title: Detail
+        code:
+          type: string
+          const: ranking_expired
+          title: Code
+      type: object
+      required:
+      - detail
+      - code
+      title: RankingExpiredError
     ReceiptItem:
       properties:
         product_id:

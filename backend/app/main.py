@@ -13,6 +13,7 @@ from backend.commerce.cart.service import CartConflict
 from backend.commerce.catalog.routes import router as catalog_router
 from backend.commerce.orders.routes import orders_router, router as checkout_router
 from backend.commerce.orders.service import CheckoutConflict, OrderConflict
+from backend.discovery.homepage.routes import router as popular_router
 from backend.discovery.search.routes import router as search_router
 
 from .database import DatabaseUnavailable
@@ -24,6 +25,7 @@ app.include_router(account_router)
 app.include_router(cart_router)
 app.include_router(checkout_router)
 app.include_router(orders_router)
+app.include_router(popular_router)
 
 SEARCH_READ_PATHS = {"/api/v1/search", "/api/v1/search/previews"}
 SEARCH_PATHS = SEARCH_READ_PATHS | {"/api/v1/search-submissions"}
@@ -49,6 +51,9 @@ def private_area(path: str) -> str | None:
         return "Checkout"
     if path == "/api/v1/orders" or path.startswith("/api/v1/orders/"):
         return "Orders"
+    path = path.rstrip("/")
+    if path == "/api/v1/popular" or (path.startswith("/api/v1/products/") and path.endswith("/views")):
+        return "Popularity"
     return None
 
 

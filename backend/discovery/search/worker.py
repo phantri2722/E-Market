@@ -8,8 +8,9 @@ from pika.exceptions import AMQPError
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.database import get_session_factory
+from backend.messaging.consumer import ATTEMPT_HEADER, consume_delivery
 from backend.messaging.rabbitmq import (
-    SEARCH_DEAD_LETTER_QUEUE, SEARCH_QUEUE, ConfirmedPublisher, EventEnvelope, RejectedPublish,
+    SEARCH_DEAD_LETTER_QUEUE, SEARCH_QUEUE, ConfirmedPublisher, RejectedPublish,
     UnroutablePublish, connect, declare_topology,
 )
 
@@ -19,39 +20,11 @@ from .events import apply_search_event
 from .models import SearchIndexState
 
 logger = logging.getLogger(__name__)
-MAX_ATTEMPTS = 5
-ATTEMPT_HEADER = "x-emarket-attempt"
 
 
 def consume_once(sessions: sessionmaker[Session], channel: Channel, publisher: ConfirmedPublisher) -> bool:
-    method, properties, body = channel.basic_get(queue=SEARCH_QUEUE, auto_ack=False)
-    if method is None:
-        return False
-
-    attempt = (properties.headers or {}).get(ATTEMPT_HEADER, 1)
-    if type(attempt) is not int or not 1 <= attempt <= MAX_ATTEMPTS:
-        attempt = 1
-    event = None
-    try:
-        event = EventEnvelope.model_validate_json(body)
-        with sessions.begin() as session:
-            apply_search_event(session, event)
-    except Exception as exc:
-        target = SEARCH_DEAD_LETTER_QUEUE
-        if attempt < MAX_ATTEMPTS:
-            sleep(2 ** (attempt - 1))
-            target = SEARCH_QUEUE
-        logger.warning(
-            "search_event_failed event_id=%s attempt=%d target=%s error=%s",
-            event.event_id if event else None, attempt, target, type(exc).__name__,
-        )
-        # Default-exchange routing keeps a search retry out of other discovery queues.
-        # A failed or uncertain handoff leaves the original unacknowledged.
-        publisher.publish("", target, body, properties.message_id,
-                          headers={ATTEMPT_HEADER: min(attempt + 1, MAX_ATTEMPTS)})
-
-    channel.basic_ack(delivery_tag=method.delivery_tag)
-    return True
+    return consume_delivery(sessions, channel, publisher, queue=SEARCH_QUEUE,
+                            dead_letter_queue=SEARCH_DEAD_LETTER_QUEUE, apply_event=apply_search_event, wait=sleep)
 
 
 def maintain_embeddings(sessions: sessionmaker[Session], stop: Event) -> None:
