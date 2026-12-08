@@ -8,8 +8,9 @@ from backend.commerce.catalog.queries import product_summary, product_summary_qu
 from backend.discovery.search.embeddings import MODEL_VERSION
 from backend.discovery.search.models import ProductTextEmbedding
 
-from .models import ProductPopularityRank, ProductPopularityRanking, ShopperProfile
-from .profiles import current_product_vector, unit_vector
+from .models import ProductPopularityRank, ProductPopularityRanking
+from .profile_queries import load_current_interest
+from .profiles import current_product_vector
 from .schemas import PopularCursor, PopularPage, RecommendedPage
 
 
@@ -54,11 +55,7 @@ def list_popular_products(session: Session, limit: int, cursor: PopularCursor | 
 
 def list_recommended_products(session: Session, buyer_id: int, limit: int, offset: int,
                               max_price_vnd: int | None) -> RecommendedPage:
-    profile = session.get(ShopperProfile, buyer_id)
-    interest = None
-    if (profile and profile.text_model_version == MODEL_VERSION and not profile.needs_revalidation
-            and profile.valid_until is not None and profile.valid_until > datetime.now(UTC)):
-        interest = unit_vector(profile.interest_embedding)
+    interest = load_current_interest(session, buyer_id, datetime.now(UTC))
 
     query = product_summary_query().where(Inventory.quantity > 0)
     if max_price_vnd is not None:

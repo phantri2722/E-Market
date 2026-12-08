@@ -79,6 +79,10 @@ class SearchPreviews(BaseModel):
     categories: Annotated[list[CategorySummary], Field(max_length=CATEGORY_PREVIEW_LIMIT)]
 
 
+class SearchHint(BaseModel):
+    category: str | None
+
+
 class SearchSubmissionInput(BaseModel):
     submission_id: UUID
     query: SearchText

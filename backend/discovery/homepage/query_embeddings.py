@@ -2,11 +2,8 @@ import os
 
 import httpx
 from pydantic import ValidationError
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
 
 from backend.discovery.search.embeddings import MODEL_VERSION
-from backend.discovery.search.models import SearchPhraseEmbedding
 from backend.discovery.search.schemas import QueryEmbeddingResponse
 
 from .profiles import unit_vector
@@ -24,11 +21,3 @@ def fetch_query_embedding(client: httpx.Client, phrase: str) -> list[float] | No
         return None
     vector = unit_vector(result.embedding)
     return vector.tolist() if vector is not None else None
-
-
-def cache_query_embeddings(session: Session, vectors: dict[int, list[float]]) -> None:
-    if vectors:
-        session.execute(insert(SearchPhraseEmbedding).values([
-            {"phrase_id": phrase, "model_version": MODEL_VERSION, "embedding": vector}
-            for phrase, vector in sorted(vectors.items())
-        ]).on_conflict_do_nothing())

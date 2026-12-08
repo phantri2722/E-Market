@@ -1,4 +1,5 @@
 import os
+from datetime import UTC, datetime
 from typing import Annotated
 
 import httpx
@@ -7,13 +8,16 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from backend.app.database import get_session
-from backend.commerce.accounts.authentication import BEARER_CREDENTIALS, get_current_buyer, unauthorized, valid_storefront_origin
+from backend.commerce.accounts.authentication import (
+    BEARER_CREDENTIALS, BUYER, SESSION, get_current_buyer, unauthorized, valid_storefront_origin,
+)
 from backend.commerce.catalog.queries import SearchFilters, search_candidate_ids, search_product_summaries
 from backend.commerce.catalog.schemas import CatalogError, ProductCollection
 
+from .hints import select_category_hint
 from .schemas import (
     PRODUCT_PREVIEW_LIMIT, PreviewParameters, RankedPreviews, RankedProducts, RankRequest, SearchParameters,
-    SearchPreviews, SearchSubmissionInput,
+    SearchHint, SearchPreviews, SearchSubmissionInput,
 )
 from .submissions import record_submission
 
@@ -90,6 +94,21 @@ def preview_search(
     )
     products = search_product_summaries(session, ranking.product_ids, filters)
     return SearchPreviews(products=products[:PRODUCT_PREVIEW_LIMIT], categories=ranking.categories)
+
+
+@router.get(
+    "/search/hint",
+    operation_id="getSearchHint",
+    description="Return the best available category for the authenticated buyer's search placeholder.",
+    responses={
+        200: SEARCH_READ_RESPONSES[200],
+        401: {"model": CatalogError, "description": "Buyer session required"},
+        403: {"model": CatalogError, "description": "Buyer role required"},
+        503: SEARCH_READ_RESPONSES[503],
+    },
+)
+def search_hint(buyer: BUYER, session: SESSION) -> SearchHint:
+    return SearchHint(category=select_category_hint(session, buyer.user_id, datetime.now(UTC)))
 
 
 @router.post(

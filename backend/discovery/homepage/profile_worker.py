@@ -6,9 +6,11 @@ import httpx
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
+from backend.discovery.search.phrase_embeddings import cache_query_embeddings
+
 from .profile_queries import due_profile_ids, initialize_profiles, load_profile_inputs, publish_profile
 from .profiles import build_interest_vector, qualifies, unit_vector
-from .query_embeddings import cache_query_embeddings, fetch_query_embedding
+from .query_embeddings import fetch_query_embedding
 
 logger = logging.getLogger(__name__)
 

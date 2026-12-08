@@ -27,7 +27,7 @@ app.include_router(checkout_router)
 app.include_router(orders_router)
 app.include_router(popular_router)
 
-SEARCH_READ_PATHS = {"/api/v1/search", "/api/v1/search/previews"}
+SEARCH_READ_PATHS = {"/api/v1/search", "/api/v1/search/previews", "/api/v1/search/hint"}
 SEARCH_PATHS = SEARCH_READ_PATHS | {"/api/v1/search-submissions"}
 ACCOUNT_FIELDS = {"email", "full_name", "password", "current_password", "new_password", "purpose", "credential"}
 logger = logging.getLogger(__name__)
