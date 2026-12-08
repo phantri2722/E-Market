@@ -35,13 +35,24 @@ Popular makes all eligible products available across pages. Sort products with a
 
 The rebuild assumes personalization is always permitted. Signed-in shoppers share their activity history across devices through their account. There is no personalization off switch. See [ASM-21](../Assumptions.md).
 
-Build the shopper's interest vector as a weighted average of the existing text embeddings of products they interacted with. Weight each contribution by action type and recency. For qualified shoppers, make all eligible products available across pages. Rank products with a usable text embedding by cosine similarity to the interest vector, and follow them with eligible products without usable embeddings in default catalog order. Apply any selected per-item price cap to the results, including the fallback.
+Build one interest vector per signed-in shopper by averaging normalized embeddings in the same MiniLM text space. Within the most recent 60 UTC dates, multiply each contribution by `0.5^(days ago / 14)` before averaging. Use the event's UTC date for views, cart additions, and searches, and the UTC payment date for paid orders.
+
+| Activity | Base weight | Counting rule |
+| --- | ---: | --- |
+| Product view | 1 | One product embedding per shopper, product, and UTC day. |
+| Submitted search | 2 | One query embedding per shopper, normalized phrase, and UTC day. Count explicit nonempty submissions. |
+| Cart addition | 3 | One product embedding per shopper, product, and UTC day. |
+| Valid paid shop order | 5 total | Split equally across the order's distinct products with usable text embeddings. Cancellation removes the order's contributions. |
+
+Refresh the affected shopper's vector after activity or cancellation. Target an update within one minute of event commit during normal operation. Recheck as evidence expires or becomes usable through the shared embedding pipeline.
+
+For qualified shoppers, make all eligible products available across pages. Rank products with a usable text embedding by cosine similarity to the interest vector, and follow them with eligible products without usable embeddings in default catalog order. Apply any selected per-item price cap to the results, including the fallback.
 
 Recommended requires sign-in. Guests can browse Popular. Signed-in shoppers with insufficient activity see the eligible catalog in default order under **Browse products**, with a short message explaining that recommendations appear as they browse.
 
 If personalized ranking fails or times out for a shopper who qualifies, the Recommended page displays “Recommendations are temporarily unavailable” and a link to Popular.
 
-A signed-in shopper qualifies for recommendations after viewing **two distinct products**, adding **one product** to the cart, or **successfully checking out a shop order** that has not been canceled. The purchase signal starts at successful checkout, before delivery. Canceling a shop order removes that order's purchase signal. Only interactions with products that have a usable text embedding count toward this threshold. Three views of the same product count as one distinct product view, so those views alone leave the catalog fallback in place.
+A signed-in shopper qualifies within the 60-day window after viewing **two distinct products**, adding **one product** to the cart, or **successfully checking out a shop order** that has not been canceled. The purchase signal starts at successful checkout, before delivery. Only interactions with products that have a usable text embedding count toward eligibility. Submitted searches help shape the vector after the product-activity threshold is met. Three views of the same product count as one distinct product view, so those views alone leave the catalog fallback in place.
 
 ## Similar products on the product page
 

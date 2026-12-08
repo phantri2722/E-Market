@@ -13,7 +13,7 @@ A producer creates an event when a marketplace change or activity is recorded. I
 | Cart | A shopper adds a product to their cart. |
 | Checkout | Successful simulated payment. Creates one event for each paid shop order in the checkout transaction. |
 | Orders | Cancellation of a paid shop order. Creates the event in the same transaction as the status change, stock restoration, and allocation reversal. |
-| Search | A submitted, nonempty search query. Search previews and placeholder display do not produce this event. |
+| Search | A submitted, nonempty search query. For Recommended, a submission records the buyer ID when a valid buyer session is present. Search previews and placeholder display do not produce this event. |
 
 ## 2. Publishers
 
@@ -33,7 +33,7 @@ Run one relay locally. It waits up to five seconds for a confirmation. An uncert
 
 Each worker acknowledges after a durable update. An incremental PostgreSQL update and its `processed_events` marker, keyed by consumer and event ID, commit in one transaction. Version-aware index writes and deletions allow safe replay. The homepage worker retries profile updates that need a temporarily unavailable text vector independently of unrelated work. See [SPEC-28–31](Specifications.md).
 
-The search worker retries failed processing after one, two, four, and eight seconds. It confirms each retry or final handoff to `search.events.dead` before acknowledging the original delivery. The current setup declares the search queues and includes bindings for future homepage and product-page workers.
+The search and homepage workers retry failed processing after one, two, four, and eight seconds. Each confirms its retry or final handoff to its dead-letter queue before acknowledging the original delivery. The current setup declares the search and homepage queues and defines bindings for the future product-page worker.
 
 ## 4. Events
 
@@ -51,7 +51,7 @@ The event envelope carries a stable `event_id`, `routing_key`, `occurred_at`, `s
 | `cart.item_added` | A cart addition is recorded. | Shopper ID, product ID | Homepage |
 | `order.paid` | Successful checkout commits a shop order as `paid`. | Shop order ID | Homepage |
 | `order.cancelled` | A paid shop order is canceled. | Shop order ID | Homepage |
-| `search.submitted` | A shopper submits a nonempty query. | `submission_id` (UUID) | Search |
+| `search.submitted` | A shopper submits a nonempty query. | `submission_id` (UUID) | Search counts the phrase. Homepage schedules a profile refresh when the submission belongs to a signed-in buyer. |
 
 Both order events cause the homepage worker to reconcile the shop order's contribution by order and product. A canceled order contributes zero to Popular and Recommended, even if its paid event arrives later. Recorded delivery completes fulfillment and establishes review eligibility.
 
