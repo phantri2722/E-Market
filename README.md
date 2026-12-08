@@ -185,6 +185,28 @@ uv run --locked --env-file .env python -m scripts.initialize_shopper_profiles
 uv run --locked python -m pytest tests/test_interest_profiles.py tests/test_recommended_api.py
 ```
 
+## Similar products
+
+Open a product page to see up to ten alternative cards below the description.
+The product-page worker prepares CLIP vectors for the catalog's primary images
+and updates them when image references change. The product page can use its
+text ranking while image work is pending.
+
+Apply migration 010 and run the first command once to cache the pinned CLIP
+model and queue missing images. Start the second command in its own terminal.
+The relay must be running for live catalog updates.
+
+```powershell
+uv run --locked --env-file .env python -m scripts.backfill_product_image_embeddings --download-model
+uv run --locked --env-file .env python -m backend.discovery.similar_products.worker
+```
+
+The CLIP cache defaults to `.cache/clip`. Set `EMARKET_CLIP_CACHE` to share a
+different path between the setup command and worker. For direct catalog edits
+without an outbox event, rerun the backfill command. Use `--retry-failed` after
+resolving a media or connectivity failure. The worker logs pending and failed
+image jobs and the ready and dead-letter queue depths.
+
 ## Local catalog database
 
 Start Docker Desktop, then run these commands from the repository root:
@@ -205,8 +227,9 @@ Compose host port. For an existing empty PostgreSQL database, apply
 [`005_search_event_processing.sql`](database/migrations/005_search_event_processing.sql),
 [`006_cart_items.sql`](database/migrations/006_cart_items.sql),
 [`007_checkout.sql`](database/migrations/007_checkout.sql),
-[`008_popularity.sql`](database/migrations/008_popularity.sql), and
-[`009_recommended.sql`](database/migrations/009_recommended.sql)
+[`008_popularity.sql`](database/migrations/008_popularity.sql),
+[`009_recommended.sql`](database/migrations/009_recommended.sql), and
+[`010_similar_products.sql`](database/migrations/010_similar_products.sql)
 before running the seed. On an existing Compose volume, apply only the
 migrations that are missing, in the order shown below:
 
@@ -219,6 +242,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/007_checkout.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/008_popularity.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/009_recommended.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/010_similar_products.sql
 ```
 
 The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
@@ -260,7 +284,7 @@ After five unsuccessful processing attempts, the worker sends an event to
 `search.events.dead`. The relay reports its pending outbox count and oldest
 pending event. The worker reports queue depth and embedding refreshes.
 
-## Verify the buyer catalog, search, accounts, cart, checkout, orders, and Popular
+## Verify buyer workflows and discovery
 
 Create and seed a separate test database once:
 
@@ -275,6 +299,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/007_checkout.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/008_popularity.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/009_recommended.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/010_similar_products.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/demo_product_catalog.sql
 ```
 

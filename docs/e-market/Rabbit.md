@@ -33,7 +33,7 @@ Run one relay locally. It waits up to five seconds for a confirmation. An uncert
 
 Each worker acknowledges after a durable update. An incremental PostgreSQL update and its `processed_events` marker, keyed by consumer and event ID, commit in one transaction. Version-aware index writes and deletions allow safe replay. The homepage worker retries profile updates that need a temporarily unavailable text vector independently of unrelated work. See [SPEC-28–31](Specifications.md).
 
-The search and homepage workers retry failed processing after one, two, four, and eight seconds. Each confirms its retry or final handoff to its dead-letter queue before acknowledging the original delivery. The current setup declares the search and homepage queues and defines bindings for the future product-page worker.
+The search, homepage, and product-page workers retry failed processing after one, two, four, and eight seconds. Each confirms its retry or final handoff to its dead-letter queue before acknowledging the original delivery. The relay declares all three queues before publishing. The product-page worker records image preparation jobs in PostgreSQL and retries downloads and inference independently of message acknowledgments.
 
 ## 4. Events
 

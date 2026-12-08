@@ -215,6 +215,22 @@ Table PRODUCT_IMAGE_EMBEDDINGS {
   }
 }
 
+Table PRODUCT_IMAGE_EMBEDDING_JOBS {
+  product_id bigint
+  model_version text
+  image_id bigint [not null]
+  input_hash text [not null]
+  attempts integer [not null, default: 0]
+  next_attempt_at timestamptz [note: 'Null after a terminal failure']
+  lease_token uuid
+  lease_expires_at timestamptz
+  failure_reason text
+
+  indexes {
+    (product_id, model_version) [pk]
+  }
+}
+
 Table DAILY_PRODUCT_POPULARITY {
   product_id bigint [not null]
   utc_day date
@@ -373,6 +389,8 @@ Ref product_activity_product_id_attracts: PRODUCTS.id < PRODUCT_ACTIVITY.product
 Ref product_activity_shopper_id_generates: USERS.id < PRODUCT_ACTIVITY.shopper_id
 Ref product_text_embeddings_product_id_represents: PRODUCTS.id < PRODUCT_TEXT_EMBEDDINGS.product_id
 Ref product_image_embeddings_image_id_represents: PRODUCT_IMAGES.id < PRODUCT_IMAGE_EMBEDDINGS.image_id
+Ref product_image_embedding_jobs_product_id_schedules: PRODUCTS.id < PRODUCT_IMAGE_EMBEDDING_JOBS.product_id
+Ref product_image_embedding_jobs_image_id_targets: PRODUCT_IMAGES.id < PRODUCT_IMAGE_EMBEDDING_JOBS.image_id
 Ref daily_product_popularity_product_id_summarizes: PRODUCTS.id < DAILY_PRODUCT_POPULARITY.product_id
 Ref daily_product_activity_actors_product_id: PRODUCTS.id < DAILY_PRODUCT_ACTIVITY_ACTORS.product_id
 Ref product_popularity_ranks_ranking_id: PRODUCT_POPULARITY_RANKINGS.id < PRODUCT_POPULARITY_RANKS.ranking_id [delete: cascade]
