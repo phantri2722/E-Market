@@ -12,7 +12,7 @@ tags: ['feature', 'checkout', 'buyer', 'commerce']
 
 ![Status: Completed](https://img.shields.io/badge/status-Completed-green)
 
-Buyer checkout continues **Phase 3, TASK-006** after the buyer cart. The buyer reviews the entire cart, confirms once, and receives a receipt with one simulated payment and one paid order per shop. Buyer order history, cancellation, and seller fulfillment are subsequent work under TASK-006. [System roadmap](feature-system-1.md) · [Buyer use case B06](../docs/e-market/Use_Cases.md)
+Buyer checkout continues **Phase 3, TASK-006** after the buyer cart. The buyer reviews the entire cart, confirms once, and receives a receipt with one simulated payment and one paid order per shop. Buyer order history and cancellation follow under TASK-006. Seller fulfillment follows discovery in Phase 5. [System roadmap](feature-system-1.md) · [Buyer use case B06](../docs/e-market/Use_Cases.md)
 
 ## 1. Requirements & Constraints
 
