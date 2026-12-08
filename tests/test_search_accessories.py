@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from backend.discovery.search.accessories import configured_penalty, content_words, is_accessory
+from backend.discovery.search.accessories import configured_penalty, content_words, head_noun, is_accessory
 from backend.discovery.search.bm25 import BM25Index
 from backend.discovery.search.embeddings import DIMENSIONS
 from backend.discovery.search.ranking import SearchSnapshot
@@ -29,9 +29,13 @@ def query(text):
     ("bakcpack for school", "Backpack for Girls, Waterproof Kids Backpacks Princess School Bag", False),
     ("crossbody pruse", "Kipling Callie Crossbody Bag", False),
     ("notebook", "ANECDOTE. Lined Journal Notebook. Hard Cover, Ruled, Thick Paper", False),
+    ("laptop", "LOVEVOOK Laptop Backpack for Women Work Travel", True),
+    ("crossbody purse", "Rkrouco Women Crossbody Bag Multi-Pocket Nylon", False),
+    ("planner", "Law of Attraction Life & Goal Planner - A 90 Day Journey Creating Your Dream Life - Organizer"
+                " + Planner Stickers", False),
 ])
 def test_accessories_of_the_searched_product_are_recognised(text, title, expected):
-    assert is_accessory(title, query(text)) is expected
+    assert is_accessory(title, query(text), head_noun(text)) is expected
 
 
 def catalog(laptops, accessories):
