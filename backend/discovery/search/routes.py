@@ -2,11 +2,12 @@ import os
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from backend.app.database import get_session
+from backend.commerce.accounts.authentication import BEARER_CREDENTIALS, get_current_buyer, unauthorized, valid_storefront_origin
 from backend.commerce.catalog.queries import SearchFilters, search_candidate_ids, search_product_summaries
 from backend.commerce.catalog.schemas import CatalogError, ProductCollection
 
@@ -95,19 +96,30 @@ def preview_search(
     "/search-submissions",
     status_code=204,
     operation_id="recordSearchSubmission",
-    description="Record a submitted query and queue its event in the same transaction. Retry with the same ID and trimmed query.",
+    description="Record a submitted query. Retry with the same ID, buyer identity, and trimmed query.",
     response_class=Response,
+    openapi_extra={"security": [{}]},
     responses={
         204: {"description": "Submission saved or an identical submission already exists"},
-        409: {"model": CatalogError, "description": "Submission ID already used for a different query"},
+        401: {"model": CatalogError, "description": "Invalid buyer session"},
+        403: {"model": CatalogError, "description": "Role or origin rejected"},
+        409: {"model": CatalogError, "description": "Submission ID already used for a different query or buyer"},
         503: {"model": CatalogError, "description": "Search temporarily unavailable"},
     },
 )
 def submit_search(
     submission: SearchSubmissionInput,
+    request: Request,
+    credentials: BEARER_CREDENTIALS,
     session: Annotated[Session, Depends(get_session)],
 ) -> Response:
-    if not record_submission(session, submission):
+    headers = request.headers.getlist("authorization")
+    if len(headers) > 1:
+        raise unauthorized()
+    buyer = get_current_buyer(credentials, session) if headers else None
+    if buyer and not valid_storefront_origin(request):
+        raise HTTPException(403, "Request origin is not allowed")
+    if not record_submission(session, submission, buyer.user_id if buyer else None):
         raise HTTPException(409, "Submission ID already used for a different query")
     session.commit()
     return Response(status_code=204)

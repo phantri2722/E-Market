@@ -8,7 +8,7 @@ type Suggestions = Awaited<ReturnType<typeof fetchSearchPreviews>>;
 type PreviewResult = { query: string; category: string | undefined; suggestions: Suggestions };
 const TRENDING_LIMIT = 6;
 
-export function SearchBar({ query, filters }: { query: string; filters: SearchFilters }) {
+export function SearchBar({ query, filters, buyerId }: { query: string; filters: SearchFilters; buyerId?: string }) {
   const listId = useId();
   const [input, setInput] = useState(query);
   const [open, setOpen] = useState(false);
@@ -76,7 +76,7 @@ export function SearchBar({ query, filters }: { query: string; filters: SearchFi
       }
       return;
     }
-    void captureSearchSubmission(trimmed).catch(() => {});
+    void captureSearchSubmission(trimmed, buyerId).catch(() => {});
     window.location.assign(searchUrl(trimmed, filters));
   }
 

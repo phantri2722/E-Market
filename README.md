@@ -168,6 +168,23 @@ accounts. The configured storefront origin applies to product-view writes.
 uv run --locked python -m pytest tests/test_popularity_events.py tests/test_popular_api.py
 ```
 
+## Recommended products
+
+Sign in and open **Recommended**. Buyers with too little product activity see
+the eligible catalog in its default order. View two distinct products, add a
+product to the cart, or complete a purchase to qualify once the products have
+usable text embeddings. Submitted searches can help shape a qualified buyer's
+recommendations. The homepage worker refreshes affected profiles in the
+background. Keep the internal search API running to encode new search phrases.
+
+On startup, the homepage worker initializes profiles from recent saved buyer
+activity. You can run the same initialization for an existing database:
+
+```powershell
+uv run --locked --env-file .env python -m scripts.initialize_shopper_profiles
+uv run --locked python -m pytest tests/test_interest_profiles.py tests/test_recommended_api.py
+```
+
 ## Local catalog database
 
 Start Docker Desktop, then run these commands from the repository root:
@@ -187,8 +204,9 @@ Compose host port. For an existing empty PostgreSQL database, apply
 [`004_search_submissions.sql`](database/migrations/004_search_submissions.sql),
 [`005_search_event_processing.sql`](database/migrations/005_search_event_processing.sql),
 [`006_cart_items.sql`](database/migrations/006_cart_items.sql),
-[`007_checkout.sql`](database/migrations/007_checkout.sql), and
-[`008_popularity.sql`](database/migrations/008_popularity.sql)
+[`007_checkout.sql`](database/migrations/007_checkout.sql),
+[`008_popularity.sql`](database/migrations/008_popularity.sql), and
+[`009_recommended.sql`](database/migrations/009_recommended.sql)
 before running the seed. On an existing Compose volume, apply only the
 migrations that are missing, in the order shown below:
 
@@ -200,6 +218,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/006_cart_items.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/007_checkout.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/008_popularity.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket -f /docker-entrypoint-initdb.d/009_recommended.sql
 ```
 
 The [catalog seed](database/seeds/demo_product_catalog.sql) contains the supplied
@@ -250,6 +269,7 @@ docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/006_cart_items.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/007_checkout.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/008_popularity.sql
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /docker-entrypoint-initdb.d/009_recommended.sql
 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U emarket -d emarket_catalog_test -f /seeds/demo_product_catalog.sql
 ```
 

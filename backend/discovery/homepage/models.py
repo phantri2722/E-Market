@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, Numeric, Text, UniqueConstraint
+from sqlalchemy import ARRAY, REAL, BigInteger, DateTime, ForeignKey, Identity, Numeric, Text, UniqueConstraint, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.database import Base
@@ -66,3 +66,18 @@ class ProductPopularityRank(Base):
     product_id: Mapped[int] = mapped_column(ForeignKey(Product.id), primary_key=True)
     position: Mapped[int]
     score: Mapped[Decimal] = mapped_column(Numeric(32, 12))
+
+
+class ShopperProfile(Base):
+    __tablename__ = "shopper_profiles"
+
+    shopper_id: Mapped[int] = mapped_column(ForeignKey(User.id), primary_key=True, autoincrement=False)
+    text_model_version: Mapped[str | None] = mapped_column(Text)
+    interest_embedding: Mapped[list[float] | None] = mapped_column(ARRAY(REAL))
+    calculated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    source_embedding_generation: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    requested_revision: Mapped[int] = mapped_column(BigInteger, server_default="1")
+    built_revision: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    next_refresh_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    needs_revalidation: Mapped[bool] = mapped_column(server_default=false())

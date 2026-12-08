@@ -1,4 +1,5 @@
 import { getCatalogResponse, type Category, type Product, type ProductPage } from "./catalog";
+import { postBuyerActivity } from "./accounts";
 
 export const SEARCH_FILTERS = ["category", "min_price_vnd", "max_price_vnd", "brand", "province_code"] as const;
 export type SearchFilter = (typeof SEARCH_FILTERS)[number];
@@ -37,11 +38,13 @@ export function fetchSearchPreviews(query: string, category: string | undefined,
   );
 }
 
-export async function captureSearchSubmission(query: string) {
+export async function captureSearchSubmission(query: string, buyerId?: string) {
+  const submission = { submission_id: crypto.randomUUID(), query };
+  if (buyerId !== undefined) return postBuyerActivity(buyerId, "/search-submissions", submission);
   await fetch("/api/v1/search-submissions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ submission_id: crypto.randomUUID(), query }),
+    body: JSON.stringify(submission),
     keepalive: true,
   });
 }

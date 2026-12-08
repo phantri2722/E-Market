@@ -19,6 +19,7 @@ flowchart LR
         SearchData[("Search data<br/>daily_search_phrase_counts<br/>search_documents, product_text_embeddings")]
         PopularityData[("Homepage data<br/>product_activity, daily_product_activity_actors<br/>order_product_contributions, daily_product_popularity")]
         Rankings[("Published ranking<br/>product_popularity_rankings<br/>product_popularity_ranks")]
+        Profiles[("Recommendation data<br/>shopper_profiles, search_phrase_embeddings")]
     end
 
     Search -->|search.submitted| Outbox
@@ -40,7 +41,7 @@ flowchart LR
         SearchDead["search.events.dead"]
         HomepageDead["homepage.events.dead"]
         Exchange -->|search.submitted| SearchQueue
-        Exchange -->|product.viewed, cart.item_added, order.paid, order.cancelled| HomepageQueue
+        Exchange -->|search.submitted, product.viewed, cart.item_added, order.paid, order.cancelled| HomepageQueue
     end
 
     Relay -->|Publish persistent message by routing key| Exchange
@@ -51,14 +52,17 @@ flowchart LR
         SearchWorker["Search worker<br/>Deduplicate event and count submitted phrase"]
         HomepageWorker["Homepage worker<br/>Deduplicate daily views and adds<br/>Reconcile paid or cancelled orders"]
         Refresher["Homepage ranking refresh<br/>Every five minutes"]
+        ProfileRefresher["Buyer interest profile refresh<br/>Checks for due profiles every five seconds"]
+        QueryEncoder["Internal search service<br/>MiniLM query embedding"]
     end
 
     SearchQueue -->|Deliver event| SearchWorker
     HomepageQueue -->|Deliver event| HomepageWorker
     Sources -.->|Load stored search submission| SearchWorker
-    Sources -.->|Read current order status, items, and payment date| HomepageWorker
+    Sources -.->|Read buyer search attribution and current order evidence| HomepageWorker
     SearchWorker -->|Write phrase counts or catalog projections| SearchData
     HomepageWorker -->|Write activity, contributions, and daily counts| PopularityData
+    HomepageWorker -->|Schedule affected buyer in the same transaction| Profiles
     SearchWorker -->|Commit receipt with projection| Receipts
     HomepageWorker -->|Commit receipt with projection| Receipts
 
@@ -70,5 +74,12 @@ flowchart LR
     PopularityData -->|Read 30 UTC days of counts| Refresher
     Refresher -->|Commit complete ranking generation| Rankings
     Rankings --> PopularAPI["Public Popular API<br/>Checks current price and stock"]
+    Profiles -->|Read due profiles and cached query vectors| ProfileRefresher
+    Sources -->|Read submitted searches and current orders| ProfileRefresher
+    PopularityData -->|Read recorded product activity and paid contributions| ProfileRefresher
+    SearchData -->|Read current product text vectors| ProfileRefresher
+    ProfileRefresher <-->|Request uncached phrase vectors| QueryEncoder
+    ProfileRefresher -->|Save interest vectors and cache query vectors| Profiles
+    Profiles --> RecommendedAPI["Buyer Recommended API<br/>Checks current price, stock, and product vectors"]
 
     %% Both queues also bind catalog change keys. The arrows show events emitted by current FastAPI producers.

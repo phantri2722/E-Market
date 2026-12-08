@@ -54,6 +54,8 @@ def private_area(path: str) -> str | None:
     path = path.rstrip("/")
     if path == "/api/v1/popular" or (path.startswith("/api/v1/products/") and path.endswith("/views")):
         return "Popularity"
+    if path == "/api/v1/recommended":
+        return "Recommendations"
     return None
 
 
@@ -69,7 +71,10 @@ async def disable_private_response_caching(request: Request, call_next: RequestR
             if not area:
                 raise
             logger.error("%s request failed error=%s", area, type(exc).__name__)
-            response = JSONResponse(status_code=500, content={"detail": f"{area} request failed"})
+            if area == "Recommendations":
+                response = JSONResponse(status_code=503, content={"detail": "Recommendations temporarily unavailable"})
+            else:
+                response = JSONResponse(status_code=500, content={"detail": f"{area} request failed"})
     if request.url.path.rstrip("/") in SEARCH_READ_PATHS or area:
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -93,6 +98,10 @@ async def order_conflict(_request: Request, error: OrderConflict) -> JSONRespons
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, error: RequestValidationError) -> Response:
+    if request.url.path.rstrip("/") == "/api/v1/search-submissions":
+        return JSONResponse(status_code=422, content={"detail": [
+            {field: issue[field] for field in ("loc", "msg", "type")} for issue in error.errors()
+        ]})
     if not is_account_path(request.url.path):
         return await request_validation_exception_handler(request, error)
     errors = []

@@ -17,6 +17,35 @@ paths:
                   type: string
                 type: object
                 title: Response Health Internal V1 Health Get
+  /internal/v1/embeddings/query:
+    post:
+      summary: Embed Search Query
+      operationId: embedSearchQuery
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryEmbeddingRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryEmbeddingResponse'
+        '503':
+          description: MiniLM temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /internal/v1/search:
     post:
       summary: Rank Products
@@ -114,6 +143,34 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    QueryEmbeddingRequest:
+      properties:
+        text:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Text
+      type: object
+      required:
+      - text
+      title: QueryEmbeddingRequest
+    QueryEmbeddingResponse:
+      properties:
+        model_version:
+          type: string
+          title: Model Version
+        embedding:
+          items:
+            type: number
+          type: array
+          maxItems: 384
+          minItems: 384
+          title: Embedding
+      type: object
+      required:
+      - model_version
+      - embedding
+      title: QueryEmbeddingResponse
     RankRequest:
       properties:
         q:

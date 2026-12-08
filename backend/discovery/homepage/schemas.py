@@ -1,12 +1,20 @@
 from base64 import b64decode, urlsafe_b64encode
 from binascii import Error as Base64Error
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from backend.commerce.catalog.schemas import ProductSummary
+from backend.commerce.orders.schemas import validate_bigint
 
 BigintId = Annotated[int, Field(gt=0, le=9_223_372_036_854_775_807)]
+RecommendedMaxPrice = Annotated[str, Field(pattern=r"^(0|[1-9][0-9]{0,18})$"), AfterValidator(validate_bigint)]
+
+
+class RecommendedPage(BaseModel):
+    items: list[ProductSummary]
+    next_offset: int | None
+    mode: Literal["personalized", "catalog"]
 
 
 class PopularPage(BaseModel):

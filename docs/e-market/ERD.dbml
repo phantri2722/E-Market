@@ -251,6 +251,16 @@ Table SHOPPER_PROFILES {
   text_model_version text
   interest_embedding real_array [note: 'Nullable until usable']
   calculated_at timestamptz
+  valid_until timestamptz
+  source_embedding_generation bigint [not null, default: 0]
+  requested_revision bigint [not null, default: 1]
+  built_revision bigint [not null, default: 0]
+  next_refresh_at timestamptz
+  needs_revalidation boolean [not null, default: false]
+
+  indexes {
+    (next_refresh_at, shopper_id) [note: 'Partial index for scheduled profiles']
+  }
 }
 
 Table ORDER_PRODUCT_CONTRIBUTIONS {
@@ -274,6 +284,20 @@ Table SEARCH_SUBMISSIONS {
   shopper_id bigint [note: 'Nullable']
   query text [not null]
   occurred_at timestamptz
+
+  indexes {
+    (shopper_id, occurred_at) [note: 'Partial index for attributed submissions']
+  }
+}
+
+Table SEARCH_PHRASE_EMBEDDINGS {
+  phrase_id bigint [not null]
+  model_version text [not null]
+  embedding real_array [not null, note: '384 dimensions']
+
+  indexes {
+    (phrase_id, model_version) [pk]
+  }
 }
 
 Table DAILY_SEARCH_PHRASE_COUNTS {
@@ -354,6 +378,7 @@ Ref daily_product_activity_actors_product_id: PRODUCTS.id < DAILY_PRODUCT_ACTIVI
 Ref product_popularity_ranks_ranking_id: PRODUCT_POPULARITY_RANKINGS.id < PRODUCT_POPULARITY_RANKS.ranking_id [delete: cascade]
 Ref product_popularity_ranks_product_id: PRODUCTS.id < PRODUCT_POPULARITY_RANKS.product_id
 Ref shopper_profiles_shopper_id_personalizes: USERS.id - SHOPPER_PROFILES.shopper_id
+Ref search_phrase_embeddings_phrase_id: SEARCH_PHRASES.id < SEARCH_PHRASE_EMBEDDINGS.phrase_id
 Ref order_product_contributions_shop_order_id_contributes: SHOP_ORDERS.id < ORDER_PRODUCT_CONTRIBUTIONS.shop_order_id
 Ref order_product_contributions_product_id_receives: PRODUCTS.id < ORDER_PRODUCT_CONTRIBUTIONS.product_id
 Ref search_submissions_shopper_id_submits: USERS.id < SEARCH_SUBMISSIONS.shopper_id

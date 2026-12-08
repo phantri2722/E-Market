@@ -320,8 +320,8 @@ paths:
       tags:
       - Search
       summary: Submit Search
-      description: Record a submitted query and queue its event in the same transaction.
-        Retry with the same ID and trimmed query.
+      description: Record a submitted query. Retry with the same ID, buyer identity,
+        and trimmed query.
       operationId: recordSearchSubmission
       requestBody:
         content:
@@ -332,8 +332,20 @@ paths:
       responses:
         '204':
           description: Submission saved or an identical submission already exists
+        '401':
+          description: Invalid buyer session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Role or origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
         '409':
-          description: Submission ID already used for a different query
+          description: Submission ID already used for a different query or buyer
           content:
             application/json:
               schema:
@@ -350,6 +362,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - BuyerAccessToken: []
+      - {}
   /api/v1/users:
     post:
       tags:
@@ -1791,6 +1806,79 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/recommended:
+    get:
+      tags:
+      - Popular
+      - Recommended
+      summary: Get Recommended
+      operationId: listRecommendedProducts
+      security:
+      - BuyerAccessToken: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 24
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: max_price_vnd
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(0|[1-9][0-9]{0,18})$
+          - type: 'null'
+          title: Max Price Vnd
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendedPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          description: Buyer session required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '403':
+          description: Buyer role required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '503':
+          description: Recommendations temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/health:
     get:
       summary: Health
@@ -2594,6 +2682,30 @@ components:
       - amount_vnd
       - paid_at
       title: ReceiptPayment
+    RecommendedPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+          type: array
+          title: Items
+        next_offset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next Offset
+        mode:
+          type: string
+          enum:
+          - personalized
+          - catalog
+          title: Mode
+      type: object
+      required:
+      - items
+      - next_offset
+      - mode
+      title: RecommendedPage
     RegisterRequest:
       properties:
         email:
@@ -2715,11 +2827,11 @@ components:
       - type
       title: ValidationError
   securitySchemes:
-    BuyerRefreshCookie:
-      type: apiKey
-      in: cookie
-      name: emarket_refresh
     BuyerAccessToken:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    BuyerRefreshCookie:
+      type: apiKey
+      in: cookie
+      name: emarket_refresh

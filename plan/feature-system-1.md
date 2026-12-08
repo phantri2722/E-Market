@@ -72,7 +72,7 @@ Buyer accounts, cart, checkout, order history, and cancellation passed the Phase
 | TASK-008 | Verify with the seeded catalog and test fixtures that eligibility uses current prices and stock, paid orders contribute once, and cancellation removes its purchase signal even when events arrive out of order. Exercise catalog event processing before the seller catalog screens are available. | | |
 | TASK-009 | After TASK-008, add the shopping assistant. Use a language-model API to interpret the buyer's needs and budget, ask for clarification when needed, and pass the constraints to the recommendation engine. Link to eligible products, explain suggestions using catalog facts, and report when there is no confirmed match. Verify ambiguous budgets, unavailable products, and unsupported product claims. | | |
 
-Popular is implemented, including its shared ranking and cancellation checks. [Popular implementation and verification](feature-popular-1.md)
+Popular, Trending, and Recommended are implemented. The personalized search hint, similar products, and shopping assistant remain in Phase 4. [Popular implementation and verification](feature-popular-1.md) · [Recommended implementation and verification](feature-recommended-1.md)
 
 ### Implementation Phase 5
 

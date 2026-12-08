@@ -13,10 +13,10 @@ from backend.app.database import DatabaseUnavailable, get_session
 from backend.commerce.catalog.queries import list_categories
 from backend.commerce.catalog.schemas import CatalogError
 
-from .embeddings import BoundedQueryEncoder
+from .embeddings import MODEL_VERSION, BoundedQueryEncoder
 from .index import SearchIndex
 from .ranking import SearchSnapshot, category_previews
-from .schemas import RankedPreviews, RankedProducts, RankRequest
+from .schemas import QueryEmbeddingRequest, QueryEmbeddingResponse, RankedPreviews, RankedProducts, RankRequest
 
 index = SearchIndex()
 logger = logging.getLogger(__name__)
@@ -69,6 +69,16 @@ async def database_unavailable(_request: Request, _error: DatabaseUnavailable) -
 @app.get("/internal/v1/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post("/internal/v1/embeddings/query", operation_id="embedSearchQuery",
+          responses={503: {"model": CatalogError, "description": "MiniLM temporarily unavailable"}})
+def embed_search_query(request: QueryEmbeddingRequest,
+                       encoder: Annotated[BoundedQueryEncoder | None, Depends(query_encoder)]) -> QueryEmbeddingResponse:
+    result = encoder.embed(request.text) if encoder is not None else None
+    if result is None:
+        raise HTTPException(503, "Query embedding temporarily unavailable")
+    return QueryEmbeddingResponse(model_version=MODEL_VERSION, embedding=result.tolist())
 
 
 def require_snapshot(session: Session) -> SearchSnapshot:

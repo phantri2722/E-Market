@@ -30,12 +30,12 @@ async function withSessionLock<T>(operation: () => Promise<T>): Promise<T> {
   return navigator.locks ? await navigator.locks.request("emarket-account-session", operation) : operation();
 }
 
-async function request<T>(path: string, method = "GET", body?: object, bearer?: string): Promise<T> {
+async function request<T>(path: string, method = "GET", body?: object, bearer?: string, keepalive = false): Promise<T> {
   const headers = new Headers();
   if (body) headers.set("Content-Type", "application/json");
   if (bearer) headers.set("Authorization", `Bearer ${bearer}`);
   const response = await fetch(`/api/v1${path}`, {
-    method, headers, body: body && JSON.stringify(body), credentials: "same-origin",
+    method, headers, body: body && JSON.stringify(body), credentials: "same-origin", keepalive,
   });
   if (!response.ok) {
     const error = await response.json().catch(() => null);
@@ -109,9 +109,9 @@ export function requestForBuyer<T>(buyerId: string, path: string, method = "GET"
   });
 }
 
-export async function postBuyerActivity(buyerId: string, path: string): Promise<void> {
+export async function postBuyerActivity(buyerId: string, path: string, body?: object): Promise<void> {
   if (activeBuyerId === buyerId && accessToken && Date.now() < accessExpiresAt) {
-    await request<void>(path, "POST", undefined, accessToken);
+    await request<void>(path, "POST", body, accessToken, true);
   }
 }
 

@@ -15,6 +15,7 @@ from backend.messaging.rabbitmq import (
 )
 
 from .events import apply_homepage_event
+from .profile_worker import maintain_profiles
 from .ranking import maintain_rankings
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,9 @@ def main() -> int:
     sessions = get_session_factory(database_url)
     stop = Event()
     ranking = Thread(target=maintain_rankings, args=(sessions, stop), daemon=True)
+    profiles = Thread(target=maintain_profiles, args=(sessions, stop), daemon=True)
     ranking.start()
+    profiles.start()
     try:
         next_report = 0.0
         while True:
@@ -59,6 +62,7 @@ def main() -> int:
     finally:
         stop.set()
         ranking.join(timeout=2)
+        profiles.join(timeout=2)
 
 
 if __name__ == "__main__":
