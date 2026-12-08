@@ -24,11 +24,11 @@ class InterestVector:
     valid_until: datetime
 
 
-def unit_vector(value: list[float] | None) -> np.ndarray | None:
+def unit_vector(value: list[float] | None, *, dimensions: int = DIMENSIONS) -> np.ndarray | None:
     if value is None:
         return None
     vector = np.asarray(value, dtype=np.float64)
-    if vector.shape != (DIMENSIONS,) or not np.isfinite(vector).all():
+    if vector.shape != (dimensions,) or not np.isfinite(vector).all():
         return None
     norm = np.linalg.norm(vector)
     return vector / norm if np.isfinite(norm) and norm > 0 else None

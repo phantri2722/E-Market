@@ -12,7 +12,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.app.database import get_session_factory
 
 from .outbox import OutboxEvent
-from .rabbitmq import DISCOVERY_EXCHANGE, ConfirmedPublisher, EventEnvelope, RejectedPublish, UnroutablePublish, connect, declare_topology
+from .rabbitmq import (
+    DISCOVERY_EXCHANGE, HOMEPAGE_QUEUE, PRODUCT_PAGE_QUEUE, SEARCH_QUEUE, ConfirmedPublisher, EventEnvelope,
+    RejectedPublish, UnroutablePublish, connect, declare_topology,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +73,7 @@ def main() -> int:
             try:
                 with connect() as connection:
                     channel = connection.channel()
-                    declare_topology(channel)
+                    declare_topology(channel, (SEARCH_QUEUE, HOMEPAGE_QUEUE, PRODUCT_PAGE_QUEUE))
                     publisher = ConfirmedPublisher(channel)
                     while True:
                         if monotonic() >= next_report:

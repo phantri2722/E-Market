@@ -15,6 +15,7 @@ from backend.commerce.orders.routes import orders_router, router as checkout_rou
 from backend.commerce.orders.service import CheckoutConflict, OrderConflict
 from backend.discovery.homepage.routes import router as popular_router
 from backend.discovery.search.routes import router as search_router
+from backend.discovery.similar_products.routes import router as similar_products_router
 
 from .database import DatabaseUnavailable
 
@@ -26,6 +27,7 @@ app.include_router(cart_router)
 app.include_router(checkout_router)
 app.include_router(orders_router)
 app.include_router(popular_router)
+app.include_router(similar_products_router)
 
 SEARCH_READ_PATHS = {"/api/v1/search", "/api/v1/search/previews", "/api/v1/search/hint"}
 SEARCH_PATHS = SEARCH_READ_PATHS | {"/api/v1/search-submissions"}
@@ -56,6 +58,8 @@ def private_area(path: str) -> str | None:
         return "Popularity"
     if path == "/api/v1/recommended":
         return "Recommendations"
+    if path.startswith("/api/v1/products/") and path.endswith("/similar"):
+        return "Similar products"
     return None
 
 
@@ -71,8 +75,8 @@ async def disable_private_response_caching(request: Request, call_next: RequestR
             if not area:
                 raise
             logger.error("%s request failed error=%s", area, type(exc).__name__)
-            if area == "Recommendations":
-                response = JSONResponse(status_code=503, content={"detail": "Recommendations temporarily unavailable"})
+            if area in {"Recommendations", "Similar products"}:
+                response = JSONResponse(status_code=503, content={"detail": f"{area} temporarily unavailable"})
             else:
                 response = JSONResponse(status_code=500, content={"detail": f"{area} request failed"})
     if request.url.path.rstrip("/") in SEARCH_READ_PATHS or area:

@@ -19,6 +19,7 @@ dependencies = [
     "pyjwt>=2.15.1",
     "google-auth[requests]>=2.63.3",
     "itsdangerous>=2.2.0",
+    "pillow>=11,<14",
 ]
 
 [dependency-groups]
