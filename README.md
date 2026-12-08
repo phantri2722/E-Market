@@ -127,6 +127,22 @@ uv run --locked python -m pytest tests/test_buyer_checkout.py
 uv run --locked python -m scripts.export_openapi --check
 ```
 
+## Buyer orders
+
+After checkout, choose a shop order from the receipt or open **My orders**.
+The detail shows the order's recorded status, purchased items, and original
+simulated payment allocation. For a paid order, select **Cancel order** and
+confirm. The cancelled order shows the reversal, and the other shop orders
+from the same checkout remain in their existing states. Select **Refresh order**
+to check the outcome if the connection drops during cancellation.
+
+Run the order tests with the seeded test database and isolated RabbitMQ virtual
+host described below.
+
+```powershell
+uv run --locked python -m pytest tests/test_buyer_orders.py
+```
+
 ## Local catalog database
 
 Start Docker Desktop, then run these commands from the repository root:
@@ -193,7 +209,7 @@ After five unsuccessful processing attempts, the worker sends an event to
 `search.events.dead`. The relay reports its pending outbox count and oldest
 pending event. The worker reports queue depth and embedding refreshes.
 
-## Verify the buyer catalog, search, accounts, cart, and checkout
+## Verify the buyer catalog, search, accounts, cart, checkout, and orders
 
 Create and seed a separate test database once:
 
