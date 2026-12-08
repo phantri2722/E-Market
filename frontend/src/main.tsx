@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { getBuyerProfile, type BuyerProfile } from "./api/accounts";
 import { searchFilters } from "./api/search";
+import { BuyerAccount, type AccountState } from "./buyer/BuyerAccount";
 import { ProductDetail } from "./buyer/ProductDetail";
 import { SearchBar } from "./buyer/SearchBar";
 import { SearchResults } from "./buyer/SearchResults";
@@ -20,28 +23,58 @@ const query = params.get("q")?.trim() ?? "";
 const filters = searchFilters(params);
 const pageOffset = Number.isSafeInteger(offset) && offset >= 0 ? offset : 0;
 
-createRoot(root).render(
-  <>
-    <header className="site-header">
-      <div className="shell">
-        <a className="site-name" href="/catalog">E-Market</a>
-        <SearchBar query={query} filters={filters} />
-      </div>
-    </header>
-    <main className="shell storefront">
-      {product ? <ProductDetail id={product[1]} /> : path === "/search" ? (
-        <SearchResults query={query} filters={filters} offset={pageOffset} />
-      ) : path === "/" || path === "/catalog" ? (
-        <Storefront
-          category={params.get("category")}
-          offset={pageOffset}
-        />
-      ) : (
-        <>
-          <h1>Page not found</h1>
-          <a href="/catalog">All products</a>
-        </>
-      )}
-    </main>
-  </>,
-);
+const accountPage = path === "/register" || path === "/sign-in" || path === "/account" ? path : undefined;
+
+function App() {
+  const [account, setAccount] = useState<AccountState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    void getBuyerProfile().then(
+      (buyer) => {
+        if (active) setAccount(buyer ? { status: "signed_in", buyer } : { status: "guest" });
+      },
+      () => { if (active) setAccount({ status: "error" }); },
+    );
+    return () => { active = false; };
+  }, [attempt]);
+
+  function showAccount(buyer: BuyerProfile) {
+    setAccount({ status: "signed_in", buyer });
+    if (path === "/register" || path === "/sign-in") window.location.replace("/account");
+  }
+
+  return (
+    <>
+      <header className="site-header">
+        <div className="shell">
+          <a className="site-name" href="/catalog">E-Market</a>
+          <SearchBar query={query} filters={filters} />
+          <nav className="account-nav" aria-label="Account">
+            {account.status === "signed_in"
+              ? <a href="/account">My account</a>
+              : account.status !== "loading" && <a href="/sign-in">Sign in</a>}
+          </nav>
+        </div>
+      </header>
+      <main className="shell storefront">
+        {accountPage ? (
+          <BuyerAccount page={accountPage} account={account} onBuyer={showAccount}
+            onLogout={() => { setAccount({ status: "guest" }); window.location.replace("/sign-in"); }}
+            retry={() => { setAccount({ status: "loading" }); setAttempt((value) => value + 1); }} />
+        ) : product ? <ProductDetail id={product[1]} /> : path === "/search" ? (
+          <SearchResults query={query} filters={filters} offset={pageOffset} />
+        ) : path === "/" || path === "/catalog" ? (
+          <Storefront category={params.get("category")} offset={pageOffset} />
+        ) : (
+          <>
+            <h1>Page not found</h1>
+            <a href="/catalog">All products</a>
+          </>
+        )}
+      </main>
+    </>
+  );
+}
+
+createRoot(root).render(<App />);
