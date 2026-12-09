@@ -224,3 +224,7 @@ __marimo__/
 
 # Frontend dependencies
 node_modules/
+
+# Local discovery simulation artifacts and environment
+artifacts/discovery-simulation/
+.env.simulation
