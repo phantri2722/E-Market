@@ -30,7 +30,7 @@ Mỗi slide ghi: tiêu đề · nội dung chính · bằng chứng/nguồn đ�
 5. **Pattern: idempotency key** – vấn đề, giải pháp, bảng tình huống · [03](03-API-Design-Patterns.md) §1
 6. Pattern: ETag/If-Match + custom methods (demo 412)
 7. Chất lượng code: lỗi `{detail, code}`, request id, logging, audit
-8. Kết quả test: 136 pass, 89% coverage, 131 assertion · [05](05-Test-Report.md)
+8. Kết quả test: 136 pass, 90% coverage, 131 assertion · [05](05-Test-Report.md)
 9. Môi trường demo & phương án dự phòng · README, [Backlog](Backlog.md)
 
 ## T15 – Final Defense (11 slide)

@@ -16,7 +16,7 @@
 | V2: đánh giá, kiểm duyệt (REQ-19–22) | Đánh giá sau giao hàng, báo cáo, admin xử lý | Đạt | `test_reviews_and_moderation.py` |
 | Yêu cầu môn học | OpenAPI, Postman, test report, hiệu năng, bảo mật, vòng đời, tài liệu | Đạt | [README](README.md) |
 
-Số liệu: 59 path / 67 operation; 136 test backend pass, coverage 89%; Postman 67 request / 131 assertion pass;
+Số liệu: 59 path / 67 operation; 136 test backend pass, coverage 90%; Postman 67 request / 131 assertion pass;
 frontend build không lỗi kiểu; kết quả tải trong [06-Performance-Report.md](06-Performance-Report.md).
 
 ## 2. Tổng kết kỹ thuật

@@ -36,6 +36,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CategoryCollection'
+              examples:
+                categories:
+                  summary: Categories
+                  value:
+                    items:
+                    - slug: dien-tu
+                      name: Electronics
+                      parent_slug: null
+                    - slug: thiet-bi-am-thanh
+                      name: Audio Equipment
+                      parent_slug: dien-tu
         '500':
           description: Unexpected server error
         '503':
@@ -44,6 +55,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Catalog temporarily unavailable
+      description: Category tree as a flat list; `parent_slug` is null for top-level
+        categories.
   /api/v1/products:
     get:
       tags:
@@ -90,6 +108,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductCollection'
+              examples:
+                page:
+                  summary: First page (limit=1)
+                  value:
+                    items:
+                    - id: '1'
+                      name: 'You''re Not the Boss of Me: Brat-proofing Your Four-
+                        to Twelve-Year-Old Child'
+                      brand: null
+                      category_slug: sach
+                      shop:
+                        name: Demo Bookshop
+                        province_code: '01'
+                      unit_price_vnd: '300000'
+                      in_stock: true
+                      primary_image_url: https://m.media-amazon.com/images/I/41orvawpM8L.jpg
+                    next_offset: 1
           headers:
             Cache-Control:
               schema:
@@ -115,18 +150,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Catalog temporarily unavailable
         '404':
           description: Category not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unknown_category:
+                  summary: Unknown category slug
+                  value:
+                    detail: Category not found
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
   /api/v1/products/{product_id}:
     get:
       tags:
@@ -178,18 +235,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Catalog temporarily unavailable
         '404':
           description: Product not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                missing:
+                  summary: Unknown product
+                  value:
+                    detail: Product not found
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - product_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v2/products:
     get:
       tags:
@@ -250,6 +330,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductListV2'
+              examples:
+                field_mask:
+                  summary: fields=id,name,price
+                  value:
+                    data:
+                    - id: '1'
+                      name: 'You''re Not the Boss of Me: Brat-proofing Your Four-
+                        to Twelve-Year-Old Child'
+                      price:
+                        amount: 300000
+                        currency: VND
+                    page:
+                      limit: 1
+                      next_cursor: cDox
           headers:
             Cache-Control:
               schema:
@@ -261,18 +355,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_cursor:
+                  summary: Tampered cursor
+                  value:
+                    detail: Invalid cursor
         '503':
           description: Catalog temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Catalog temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
+      description: 'Catalog v2: opaque cursor paging (`after`, `page.next_cursor`),
+        structured price `{amount, currency}`, and an optional field mask `fields=id,name,price`.'
   /api/v2/products/{product_id}:
     get:
       tags:
@@ -326,6 +444,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Catalog temporarily unavailable
         '404':
           content:
             application/json:
@@ -338,6 +461,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - product_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Catalog v2 product detail; supports the same `fields` mask as the
+        list.
   /api/v1/search:
     get:
       tags:
@@ -439,6 +577,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductCollection'
+              examples:
+                results:
+                  summary: q=tai nghe bluetooth&limit=1
+                  value:
+                    items:
+                    - id: '822'
+                      name: Billbord Bluetooth Wireless Over-Ear Headphones - Black
+                      brand: Billboard
+                      category_slug: thiet-bi-am-thanh
+                      shop:
+                        name: Demo Electronics Shop
+                        province_code: '01'
+                      unit_price_vnd: '646000'
+                      in_stock: true
+                      primary_image_url: https://m.media-amazon.com/images/I/41SsDGsr-tL.jpg
+                    next_offset: 1
           headers:
             Cache-Control:
               schema:
@@ -456,12 +610,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Search service down
+                  value:
+                    detail: Search temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
+      description: 'Hybrid search: BM25 keyword ranking and MiniLM semantic ranking
+        merged with reciprocal rank fusion. Filters (category, price, stock, rating)
+        are applied before ranking. If the semantic model is slow the results fall
+        back to keyword ranking; if the search service is unreachable the API returns
+        503.'
   /api/v1/search/previews:
     get:
       tags:
@@ -514,6 +690,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Search temporarily unavailable
         '422':
           description: Validation Error
           content:
@@ -546,6 +727,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Buyer role required
           content:
@@ -558,6 +744,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Search temporarily unavailable
       security:
       - AccessToken: []
   /api/v1/search-submissions:
@@ -573,6 +764,12 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SearchSubmissionInput'
+            examples:
+              submit:
+                summary: Submitted query
+                value:
+                  submission_id: 5f0c2a9e-3b7d-4c1e-9a55-2d8f6b1e7c40
+                  query: tai nghe
         required: true
       responses:
         '204':
@@ -583,6 +780,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Role or origin rejected
           content:
@@ -601,12 +803,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Search temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                missing:
+                  summary: Query missing
+                  value:
+                    detail:
+                    - loc:
+                      - body
+                      - query
+                      msg: Field required
+                      type: missing
       security:
       - AccessToken: []
       - {}
@@ -615,12 +832,19 @@ paths:
       tags:
       - Accounts
       summary: Register Buyer
-      operationId: register_buyer_api_v1_users_post
+      operationId: registerBuyer
       requestBody:
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/RegisterRequest'
+            examples:
+              new_buyer:
+                summary: New buyer
+                value:
+                  email: new.buyer@example.com
+                  password: a-long-passphrase
+                  full_name: Nguyễn Văn A
         required: true
       responses:
         '201':
@@ -637,24 +861,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BuyerSession'
+              examples:
+                created:
+                  summary: Account created
+                  value:
+                    access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6ImVtYXJrZXQtYWNjZXNzK2p3dCJ9.<payload>.<signature>
+                    token_type: Bearer
+                    expires_in: 900
+                    user:
+                      id: '42'
+                      email: new.buyer@example.com
+                      full_name: Nguyễn Văn A
+                      role: buyer
+                      google_linked: false
         '403':
           description: Account action is forbidden
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '409':
           description: An account or identity already exists
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                email_taken:
+                  summary: Email already registered
+                  value:
+                    detail: That email address is already registered
         '422':
           description: Invalid account input
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountValidationError'
+              examples:
+                invalid:
+                  summary: Password too short
+                  value:
+                    detail: Check your account details
+                    errors:
+                    - field: password
+                      code: invalid
         '429':
           description: Too many attempts
           headers:
@@ -665,29 +920,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many attempts. Try again shortly.
         '503':
           description: Account service or Google temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Account temporarily unavailable
         '500':
           description: Unexpected account error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Account request failed
+      description: Create a buyer account and sign it in. Returns a 15-minute access
+        token and sets the HttpOnly refresh cookie. Seller and admin accounts are
+        created by an admin.
   /api/v1/auth/sessions:
     post:
       tags:
       - Accounts
       summary: Sign In With Password
-      operationId: sign_in_with_password_api_v1_auth_sessions_post
+      operationId: signInWithPassword
       requestBody:
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PasswordLoginRequest'
+            examples:
+              buyer:
+                summary: Demo buyer
+                value:
+                  email: buyer@example.com
+                  password: emarket-demo-2026
         required: true
       responses:
         '201':
@@ -704,24 +983,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BuyerSession'
+              examples:
+                signed_in:
+                  summary: Signed in
+                  value:
+                    access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6ImVtYXJrZXQtYWNjZXNzK2p3dCJ9.<payload>.<signature>
+                    token_type: Bearer
+                    expires_in: 900
+                    user:
+                      id: '6'
+                      email: buyer@example.com
+                      full_name: Demo Buyer
+                      role: buyer
+                      google_linked: false
         '401':
           description: Authentication failed
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                wrong_password:
+                  summary: Wrong email or password
+                  value:
+                    detail: Email or password is incorrect
         '403':
           description: Account action is forbidden
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '422':
           description: Invalid account input
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail: Check your account details
+                    errors:
+                    - field: email
+                      code: invalid
         '429':
           description: Too many attempts
           headers:
@@ -732,24 +1042,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                too_many:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many attempts. Try again shortly.
         '503':
           description: Account service or Google temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Account temporarily unavailable
         '500':
           description: Unexpected account error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Account request failed
+      description: Exchange email and password for an access token (Bearer, 900 s)
+        and a rotating refresh cookie. Limited to 10 attempts per minute per client.
   /api/v1/auth/tokens:
     post:
       tags:
       - Accounts
       summary: Refresh Session
-      operationId: refresh_session_api_v1_auth_tokens_post
+      operationId: refreshSession
       responses:
         '200':
           description: Successful Response
@@ -765,38 +1092,73 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BuyerSession'
+              examples:
+                refreshed:
+                  summary: New access token
+                  value:
+                    access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6ImVtYXJrZXQtYWNjZXNzK2p3dCJ9.<payload>.<signature>
+                    token_type: Bearer
+                    expires_in: 900
+                    user:
+                      id: '6'
+                      email: buyer@example.com
+                      full_name: Demo Buyer
+                      role: buyer
+                      google_linked: false
         '401':
           description: Authentication failed
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Account action is forbidden
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '503':
           description: Account service or Google temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Account temporarily unavailable
         '500':
           description: Unexpected account error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Account request failed
       security:
       - RefreshCookie: []
+      description: Rotate the refresh cookie and issue a new access token. The old
+        refresh token stops working.
   /api/v1/users/me:
     get:
       tags:
       - Accounts
       summary: Get Buyer Profile
-      operationId: get_buyer_profile_api_v1_users_me_get
+      operationId: getMyProfile
       responses:
         '200':
           description: Successful Response
@@ -809,12 +1171,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BuyerProfile'
+              examples:
+                buyer:
+                  summary: Buyer profile
+                  value:
+                    id: '6'
+                    email: buyer@example.com
+                    full_name: Demo Buyer
+                    role: buyer
+                    google_linked: false
         '401':
           description: Authentication failed
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Account action is forbidden
           content:
@@ -827,25 +1203,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Account temporarily unavailable
         '500':
           description: Unexpected account error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Account request failed
       security:
       - AccessToken: []
+      description: The signed-in user's profile, for any role.
   /api/v1/users/me/password:
     put:
       tags:
       - Accounts
       summary: Change Password
-      operationId: change_password_api_v1_users_me_password_put
+      operationId: changePassword
       requestBody:
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ChangePasswordRequest'
+            examples:
+              change:
+                summary: Change password
+                value:
+                  current_password: emarket-demo-2026
+                  new_password: another-long-passphrase
         required: true
       responses:
         '200':
@@ -862,24 +1255,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BuyerSession'
+              examples:
+                changed:
+                  summary: New session
+                  value:
+                    access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6ImVtYXJrZXQtYWNjZXNzK2p3dCJ9.<payload>.<signature>
+                    token_type: Bearer
+                    expires_in: 900
+                    user:
+                      id: '6'
+                      email: buyer@example.com
+                      full_name: Demo Buyer
+                      role: buyer
+                      google_linked: false
         '401':
           description: Authentication failed
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Account action is forbidden
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                wrong_current:
+                  summary: Wrong current password
+                  value:
+                    detail: Current password is incorrect
         '422':
           description: Invalid account input
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail: Check your account details
+                    errors:
+                    - field: email
+                      code: invalid
         '429':
           description: Too many attempts
           headers:
@@ -890,26 +1314,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many attempts. Try again shortly.
         '503':
           description: Account service or Google temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Account temporarily unavailable
         '500':
           description: Unexpected account error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Account request failed
       security:
       - AccessToken: []
+      description: Change the password after checking the current one. Other sessions
+        are signed out and a new session is returned.
   /api/v1/auth/sessions/current:
     delete:
       tags:
       - Accounts
       summary: Sign Out
-      operationId: sign_out_api_v1_auth_sessions_current_delete
+      operationId: signOut
       responses:
         '204':
           description: Successful Response
@@ -927,27 +1368,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '503':
           description: Account service or Google temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Account temporarily unavailable
         '500':
           description: Unexpected account error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Account request failed
       security:
       - RefreshCookie: []
       - {}
+      description: Revoke the refresh session and clear its cookie. Safe to repeat.
   /api/v1/auth/google-challenge:
     post:
       tags:
       - Accounts
       summary: Start Google Challenge
-      operationId: start_google_challenge_api_v1_auth_google_challenge_post
+      operationId: startGoogleChallenge
       requestBody:
         content:
           application/json:
@@ -975,18 +1432,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Account action is forbidden
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '422':
           description: Invalid account input
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail: Check your account details
+                    errors:
+                    - field: email
+                      code: invalid
         '429':
           description: Too many attempts
           headers:
@@ -997,27 +1472,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many attempts. Try again shortly.
         '503':
           description: Account service or Google temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Account temporarily unavailable
         '500':
           description: Unexpected account error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Account request failed
       security:
       - AccessToken: []
       - {}
+      description: 'Start Google sign-in or account linking: returns a one-time nonce
+        for the Google ID token and sets a short-lived challenge cookie.'
   /api/v1/auth/sessions/google:
     post:
       tags:
       - Accounts
       summary: Sign In With Google
-      operationId: sign_in_with_google_api_v1_auth_sessions_google_post
+      operationId: signInWithGoogle
       requestBody:
         required: true
         content:
@@ -1045,18 +1537,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Account action is forbidden
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '422':
           description: Invalid account input
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail: Check your account details
+                    errors:
+                    - field: email
+                      code: invalid
         '429':
           description: Too many attempts
           headers:
@@ -1067,30 +1577,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many attempts. Try again shortly.
         '503':
           description: Account service or Google temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Account temporarily unavailable
         '500':
           description: Unexpected account error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Account request failed
       parameters:
       - name: emarket_google_challenge
         in: cookie
         required: true
         schema:
           type: string
+      description: Sign in with a Google ID token after the account was linked.
   /api/v1/users/me/identities/google:
     post:
       tags:
       - Accounts
       summary: Link Google Identity
-      operationId: link_google_identity_api_v1_users_me_identities_google_post
+      operationId: linkGoogleIdentity
       security:
       - AccessToken: []
       requestBody:
@@ -1120,12 +1646,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Account action is forbidden
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '409':
           description: An account or identity already exists
           content:
@@ -1138,6 +1674,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail: Check your account details
+                    errors:
+                    - field: email
+                      code: invalid
         '429':
           description: Too many attempts
           headers:
@@ -1148,24 +1692,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many attempts. Try again shortly.
         '503':
           description: Account service or Google temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Account temporarily unavailable
         '500':
           description: Unexpected account error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Account request failed
       parameters:
       - name: emarket_google_challenge
         in: cookie
         required: true
         schema:
           type: string
+      description: Link a verified Google identity to the signed-in buyer.
   /api/v1/cart:
     get:
       tags:
@@ -1184,12 +1744,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CartOut'
+              examples:
+                cart:
+                  summary: One shop, one line
+                  value:
+                    groups:
+                    - shop:
+                        name: Demo Bookshop
+                        province_code: '01'
+                        id: '4'
+                      items:
+                      - product_id: '1'
+                        name: 'You''re Not the Boss of Me: Brat-proofing Your Four-
+                          to Twelve-Year-Old Child'
+                        primary_image_url: https://m.media-amazon.com/images/I/41orvawpM8L.jpg
+                        quantity: 1
+                        available_quantity: 25
+                        availability: available
+                        unit_price_vnd: '300000'
+                        line_total_vnd: '300000'
+                      subtotal_vnd: '300000'
+                    subtotal_vnd: '300000'
         '401':
           description: Buyer session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Cart action is forbidden
           content:
@@ -1202,14 +1788,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Cart request failed
         '503':
           description: Cart temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Cart temporarily unavailable
       security:
       - AccessToken: []
+      description: The buyer's cart grouped by shop, with current price and availability
+        for every line.
   /api/v1/cart/items:
     post:
       tags:
@@ -1221,6 +1819,12 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AddCartItem'
+            examples:
+              add:
+                summary: Add one copy
+                value:
+                  product_id: '1'
+                  quantity: 1
         required: true
       responses:
         '200':
@@ -1234,30 +1838,71 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CartOut'
+              examples:
+                cart:
+                  summary: Updated cart
+                  value:
+                    groups:
+                    - shop:
+                        name: Demo Bookshop
+                        province_code: '01'
+                        id: '4'
+                      items:
+                      - product_id: '1'
+                        name: 'You''re Not the Boss of Me: Brat-proofing Your Four-
+                          to Twelve-Year-Old Child'
+                        primary_image_url: https://m.media-amazon.com/images/I/41orvawpM8L.jpg
+                        quantity: 1
+                        available_quantity: 25
+                        availability: available
+                        unit_price_vnd: '300000'
+                        line_total_vnd: '300000'
+                      subtotal_vnd: '300000'
+                    subtotal_vnd: '300000'
         '401':
           description: Buyer session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Cart action is forbidden
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '500':
           description: Unexpected cart error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Cart request failed
         '503':
           description: Cart temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Cart temporarily unavailable
         '404':
           description: Product or cart item not found
           content:
@@ -1270,14 +1915,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CartConflictOut'
+              examples:
+                insufficient_stock:
+                  summary: More than the stock
+                  value:
+                    detail: Only 25 in stock. Check the quantity in your cart.
+                    code: insufficient_stock
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: quantity 0 and an unknown field
+                  value:
+                    detail:
+                    - type: greater_than_equal
+                      loc:
+                      - body
+                      - quantity
+                      msg: Input should be greater than or equal to 1
+                      input: 0
+                      ctx:
+                        ge: 1
+                    - type: extra_forbidden
+                      loc:
+                      - body
+                      - note
+                      msg: Extra inputs are not permitted
+                      input: x
       security:
       - AccessToken: []
+      description: Add a quantity of a product. Adding a product already in the cart
+        increases its quantity. Returns the whole cart.
   /api/v1/cart/items/{product_id}:
     patch:
       tags:
@@ -1302,6 +1974,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CartQuantity'
+            examples:
+              set:
+                summary: Set quantity to 2
+                value:
+                  quantity: 2
       responses:
         '200':
           description: Successful Response
@@ -1320,24 +1997,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Cart action is forbidden
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '500':
           description: Unexpected cart error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Cart request failed
         '503':
           description: Cart temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Cart temporarily unavailable
         '404':
           description: Product or cart item not found
           content:
@@ -1356,6 +2053,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - product_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Set the quantity of a cart line.
     delete:
       tags:
       - Buyer cart
@@ -1391,30 +2102,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Cart action is forbidden
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '500':
           description: Unexpected cart error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Cart request failed
         '503':
           description: Cart temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Cart temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - product_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Remove a line from the cart. Returns the updated cart; safe to
+        repeat.
   /api/v1/checkouts:
     post:
       tags:
@@ -1426,6 +2172,15 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CheckoutConfirmation'
+            examples:
+              confirm:
+                summary: Confirm one item
+                value:
+                  confirmation_key: 826a74e3-6041-473e-98ec-810432345f47
+                  items:
+                  - product_id: '1'
+                    quantity: 1
+                    unit_price_vnd: '300000'
         required: true
       responses:
         '201':
@@ -1442,6 +2197,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CheckoutReceipt'
+              examples:
+                created:
+                  summary: First confirmation
+                  value:
+                    checkout_id: '4'
+                    confirmed_at: '2026-12-08T15:52:42.062035Z'
+                    payment:
+                      amount_vnd: '300000'
+                      paid_at: '2026-12-08T15:52:42.062035Z'
+                    orders:
+                    - shop_order_id: '4'
+                      shop_id: '4'
+                      allocation_vnd: '300000'
+                      items:
+                      - product_id: '1'
+                        purchased_name: 'You''re Not the Boss of Me: Brat-proofing
+                          Your Four- to Twelve-Year-Old Child'
+                        unit_price_vnd: '300000'
+                        quantity: 1
+                        line_total_vnd: '300000'
         '401':
           description: Buyer session required
           headers:
@@ -1453,6 +2228,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '422':
           description: Validation Error
           headers:
@@ -1464,6 +2244,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
+                      loc:
+                      - body
+                      - 1
+                      msg: JSON decode error
+                      input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
         '403':
           description: Checkout request is forbidden
           headers:
@@ -1475,6 +2268,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '500':
           description: Unexpected checkout error
           headers:
@@ -1486,6 +2284,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Checkout request failed
         '503':
           description: Checkout temporarily unavailable
           headers:
@@ -1497,6 +2300,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Checkout temporarily unavailable
         '200':
           description: Original receipt for an identical retry
           headers:
@@ -1511,6 +2319,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CheckoutReceipt'
+              examples:
+                replayed:
+                  summary: 'Retry with the same key: original receipt'
+                  value:
+                    checkout_id: '4'
+                    confirmed_at: '2026-12-08T15:52:42.062035Z'
+                    payment:
+                      amount_vnd: '300000'
+                      paid_at: '2026-12-08T15:52:42.062035Z'
+                    orders:
+                    - shop_order_id: '4'
+                      shop_id: '4'
+                      allocation_vnd: '300000'
+                      items:
+                      - product_id: '1'
+                        purchased_name: 'You''re Not the Boss of Me: Brat-proofing
+                          Your Four- to Twelve-Year-Old Child'
+                        unit_price_vnd: '300000'
+                        quantity: 1
+                        line_total_vnd: '300000'
         '409':
           description: Checkout or confirmation conflict
           headers:
@@ -1522,8 +2350,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CheckoutConflictOut'
+              examples:
+                price_changed:
+                  summary: Price differs from the reviewed price
+                  value:
+                    detail: Prices changed. Review the updated amounts and confirm
+                      again.
+                    code: price_changed
+                    cart:
+                      groups:
+                      - shop:
+                          name: Demo Bookshop
+                          province_code: '01'
+                          id: '4'
+                        items:
+                        - product_id: '1'
+                          name: 'You''re Not the Boss of Me: Brat-proofing Your Four-
+                            to Twelve-Year-Old Child'
+                          primary_image_url: https://m.media-amazon.com/images/I/41orvawpM8L.jpg
+                          quantity: 1
+                          available_quantity: 25
+                          availability: available
+                          unit_price_vnd: '300000'
+                          line_total_vnd: '300000'
+                        subtotal_vnd: '300000'
+                      subtotal_vnd: '300000'
+                key_conflict:
+                  summary: Same key, different items
+                  value:
+                    detail: This confirmation key was used for a different purchase.
+                    code: confirmation_key_conflict
       security:
       - AccessToken: []
+      description: 'Buy the reviewed items in one transaction: lock stock, re-check
+        prices, create one order per shop, and record payment.
+
+
+        **Idempotency:** generate `confirmation_key` (UUID v4) once per confirmation
+        and resend the same key on retry. The first call returns 201; a retry with
+        the same key and items returns 200 with the original receipt and creates nothing;
+        the same key with different items returns 409 `confirmation_key_conflict`.'
   /api/v1/checkouts/{checkout_id}:
     get:
       tags:
@@ -1547,6 +2413,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CheckoutReceipt'
+              examples:
+                receipt:
+                  summary: Receipt
+                  value:
+                    checkout_id: '4'
+                    confirmed_at: '2026-12-08T15:52:42.062035Z'
+                    payment:
+                      amount_vnd: '300000'
+                      paid_at: '2026-12-08T15:52:42.062035Z'
+                    orders:
+                    - shop_order_id: '4'
+                      shop_id: '4'
+                      allocation_vnd: '300000'
+                      items:
+                      - product_id: '1'
+                        purchased_name: 'You''re Not the Boss of Me: Brat-proofing
+                          Your Four- to Twelve-Year-Old Child'
+                        unit_price_vnd: '300000'
+                        quantity: 1
+                        line_total_vnd: '300000'
           headers:
             Cache-Control:
               schema:
@@ -1563,6 +2449,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '422':
           description: Validation Error
           headers:
@@ -1574,6 +2465,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - checkout_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
         '403':
           description: Checkout request is forbidden
           headers:
@@ -1596,6 +2500,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Checkout request failed
         '503':
           description: Checkout temporarily unavailable
           headers:
@@ -1607,6 +2516,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Checkout temporarily unavailable
         '404':
           description: Checkout not found
           headers:
@@ -1618,6 +2532,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+      description: Receipt of a confirmed checkout. Only the buyer who placed it can
+        read it.
   /api/v1/orders:
     get:
       tags:
@@ -1652,6 +2568,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BuyerOrderPage'
+              examples:
+                page:
+                  summary: One order
+                  value:
+                    items:
+                    - order_id: '4'
+                      checkout_id: '4'
+                      shop:
+                        name: Demo Bookshop
+                        province_code: '01'
+                        id: '4'
+                      status: paid
+                      placed_at: '2026-12-08T15:52:42.062035Z'
+                      allocation:
+                        amount_vnd: '300000'
+                        reversed_at: null
+                    next_before_order_id: '4'
           headers:
             Cache-Control:
               schema:
@@ -1668,6 +2601,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '422':
           description: Validation Error
           headers:
@@ -1679,6 +2617,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
         '403':
           description: Order request is forbidden
           headers:
@@ -1701,6 +2651,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Orders request failed
         '503':
           description: Orders temporarily unavailable
           headers:
@@ -1712,6 +2667,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Orders temporarily unavailable
+      description: The buyer's shop orders, newest first. Page with `before_order_id`
+        set to the previous response's `next_before_order_id`.
   /api/v1/orders/{order_id}:
     get:
       tags:
@@ -1735,6 +2697,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BuyerOrderDetail'
+              examples:
+                paid:
+                  summary: Paid order
+                  value:
+                    order_id: '4'
+                    checkout_id: '4'
+                    shop:
+                      name: Demo Bookshop
+                      province_code: '01'
+                      id: '4'
+                    status: paid
+                    placed_at: '2026-12-08T15:52:42.062035Z'
+                    allocation:
+                      amount_vnd: '300000'
+                      reversed_at: null
+                    dispatched_at: null
+                    delivered_at: null
+                    cancelled_at: null
+                    items:
+                    - product_id: '1'
+                      purchased_name: 'You''re Not the Boss of Me: Brat-proofing Your
+                        Four- to Twelve-Year-Old Child'
+                      unit_price_vnd: '300000'
+                      quantity: 1
+                      line_total_vnd: '300000'
           headers:
             Cache-Control:
               schema:
@@ -1751,6 +2738,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '422':
           description: Validation Error
           headers:
@@ -1762,6 +2754,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - order_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
         '403':
           description: Order request is forbidden
           headers:
@@ -1784,6 +2789,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Orders request failed
         '503':
           description: Orders temporarily unavailable
           headers:
@@ -1795,6 +2805,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Orders temporarily unavailable
         '404':
           description: Order not found
           headers:
@@ -1806,6 +2821,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_found:
+                  summary: Missing, or another buyer's order
+                  value:
+                    detail: Order not found
+      description: One shop order with its items and status timestamps. Orders of
+        other buyers return 404.
   /api/v1/orders/{order_id}/cancel:
     post:
       tags:
@@ -1845,6 +2867,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '422':
           description: Validation Error
           headers:
@@ -1856,6 +2883,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - order_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
         '403':
           description: Order request is forbidden
           headers:
@@ -1867,6 +2907,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '500':
           description: Unexpected order error
           headers:
@@ -1878,6 +2923,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Orders request failed
         '503':
           description: Orders temporarily unavailable
           headers:
@@ -1889,6 +2939,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Orders temporarily unavailable
         '404':
           description: Order not found
           headers:
@@ -1911,6 +2966,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrderConflictOut'
+              examples:
+                not_cancellable:
+                  summary: Already dispatched
+                  value:
+                    detail: This order can no longer be cancelled.
+                    code: order_not_cancellable
+      description: 'Custom method: cancel an order that has not been dispatched. Stock
+        is restored and the payment allocation reversed. Repeating the call returns
+        the cancelled order.'
   /api/v1/popular:
     get:
       tags:
@@ -1945,6 +3009,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PopularPage'
+              examples:
+                page:
+                  summary: First page
+                  value:
+                    items:
+                    - id: '1'
+                      name: 'You''re Not the Boss of Me: Brat-proofing Your Four-
+                        to Twelve-Year-Old Child'
+                      brand: null
+                      category_slug: sach
+                      shop:
+                        name: Demo Bookshop
+                        province_code: '01'
+                      unit_price_vnd: '300000'
+                      in_stock: true
+                      primary_image_url: https://m.media-amazon.com/images/I/41orvawpM8L.jpg
+                    next_cursor: eyJnZW5lcmF0aW9uIjoxOX0
+                    ranking_at: '2026-12-08T15:50:00Z'
           headers:
             Cache-Control:
               schema:
@@ -1972,12 +3054,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Popularity temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
+      description: Popular listings, re-ranked every 5 minutes from unique viewers
+        (x1), cart adds (x3), and paid orders (x10), with a 7-day half-life. The cursor
+        is bound to one ranking snapshot; when that snapshot expires the API returns
+        409 and the client reloads page one.
   /api/v1/products/{product_id}/views:
     post:
       tags:
@@ -2017,12 +3120,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Role or origin rejected
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Product not found
           content:
@@ -2039,18 +3152,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                too_many:
+                  summary: View rate limit reached
+                  value:
+                    detail: Too many product views
         '503':
           description: View ingestion temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Popularity temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - product_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/recommended:
     get:
       tags:
@@ -2095,6 +3231,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RecommendedPage'
+              examples:
+                personalized:
+                  summary: Buyer with history
+                  value:
+                    items:
+                    - id: '822'
+                      name: Billbord Bluetooth Wireless Over-Ear Headphones - Black
+                      brand: Billboard
+                      category_slug: thiet-bi-am-thanh
+                      shop:
+                        name: Demo Electronics Shop
+                        province_code: '01'
+                      unit_price_vnd: '646000'
+                      in_stock: true
+                      primary_image_url: https://m.media-amazon.com/images/I/41SsDGsr-tL.jpg
+                    next_offset: 1
+                    mode: personalized
           headers:
             Cache-Control:
               schema:
@@ -2106,6 +3259,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Buyer role required
           content:
@@ -2118,12 +3276,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Recommendations temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
+      description: 'Personalized listings for the signed-in buyer, ranked by similarity
+        to an interest vector built from views, cart, orders, and searches (14-day
+        half-life). Buyers without history get `mode: catalog`.'
   /api/v1/products/{product_id}/similar:
     get:
       tags:
@@ -2164,12 +3342,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Similar products temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - product_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: 'Listings similar to a product: text similarity (MiniLM, weight
+        0.7) fused with image similarity (CLIP, weight 0.3).'
   /api/v1/products/{product_id}/reviews:
     get:
       tags:
@@ -2224,12 +3422,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Reviews request failed
         '503':
           description: Reviews temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Reviews temporarily unavailable
         '404':
           description: Product not found
           content:
@@ -2242,6 +3450,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - product_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/reviews:
     post:
       tags:
@@ -2253,6 +3474,14 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReviewCreate'
+            examples:
+              review:
+                summary: Five stars
+                value:
+                  order_id: '4'
+                  product_id: '1'
+                  rating: 5
+                  body: Giao nhanh, sách đóng gói cẩn thận.
         required: true
       responses:
         '201':
@@ -2269,6 +3498,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BuyerReview'
+              examples:
+                created:
+                  summary: Review published
+                  value:
+                    id: '5'
+                    order_id: '4'
+                    product_id: '1'
+                    rating: 5
+                    body: Giao nhanh, sách đóng gói cẩn thận.
+                    status: published
+                    created_at: '2026-12-08T15:52:42.501337Z'
+                    updated_at: '2026-12-08T15:52:42.501337Z'
         '200':
           description: OK
           headers:
@@ -2282,24 +3523,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Reviews request failed
         '503':
           description: Reviews temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Reviews temporarily unavailable
         '401':
           description: Buyer session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Buyer role or storefront origin required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Order item not found for this buyer
           content:
@@ -2312,14 +3573,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorOut'
+              examples:
+                exists:
+                  summary: Different review for the same item
+                  value:
+                    detail: You already reviewed this item. Edit your existing review
+                      instead.
+                    code: review_exists
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                rating:
+                  summary: rating 7
+                  value:
+                    detail:
+                    - type: less_than_equal
+                      loc:
+                      - body
+                      - rating
+                      msg: Input should be less than or equal to 5
+                      input: 7
+                      ctx:
+                        le: 5
       security:
       - AccessToken: []
+      description: Review an item from one of your delivered orders. One review per
+        item; edit it with PATCH /reviews/{review_id}.
   /api/v1/orders/{order_id}/reviews:
     get:
       tags:
@@ -2354,18 +3637,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Orders request failed
         '503':
           description: Reviews temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Orders temporarily unavailable
         '401':
           description: Buyer session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Buyer role or storefront origin required
           content:
@@ -2384,6 +3682,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - order_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Your reviews for the items of one order, to show which can still
+        be reviewed.
   /api/v1/reviews/{review_id}:
     patch:
       tags:
@@ -2406,6 +3719,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReviewPatch'
+            examples:
+              edit:
+                summary: Change the rating
+                value:
+                  rating: 4
       responses:
         '200':
           description: Successful Response
@@ -2424,24 +3742,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Reviews request failed
         '503':
           description: Reviews temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Reviews temporarily unavailable
         '401':
           description: Buyer session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Buyer role or storefront origin required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Review not found for this buyer
           content:
@@ -2460,6 +3798,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - review_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: 'Partial update: send `rating`, `body`, or both.'
     delete:
       tags:
       - Reviews and reports
@@ -2493,24 +3845,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Reviews request failed
         '503':
           description: Reviews temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Reviews temporarily unavailable
         '401':
           description: Buyer session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Buyer role or storefront origin required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Review not found for this buyer
           content:
@@ -2523,6 +3895,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - review_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/reviews/{review_id}/reports:
     post:
       tags:
@@ -2565,24 +3950,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Reviews request failed
         '503':
           description: Reviews temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Reviews temporarily unavailable
         '401':
           description: Buyer session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Buyer role or storefront origin required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Published review not found
           content:
@@ -2601,12 +4006,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many requests. Try again shortly.
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - review_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Report an abusive review to the moderators. A second report from
+        the same buyer returns 409 `already_reported`.
   /api/v1/products/{product_id}/reports:
     post:
       tags:
@@ -2651,24 +4076,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Reviews request failed
         '503':
           description: Reviews temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Reviews temporarily unavailable
         '401':
           description: Buyer session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Buyer role or storefront origin required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Active product not found
           content:
@@ -2687,12 +4132,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many requests. Try again shortly.
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - product_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Report a listing that breaks the rules. A second report from the
+        same buyer returns 409 `already_reported`.
   /api/v1/users/me/shops:
     get:
       tags:
@@ -2711,18 +4176,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerShopCollection'
+              examples:
+                shops:
+                  summary: One shop
+                  value:
+                    items:
+                    - id: '4'
+                      slug: demo-sach-va-van-phong-pham
+                      name: Demo Bookshop
+                      province_code: '01'
         '401':
           description: Session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Seller role or shop membership required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_seller:
+                  summary: Token of another role
+                  value:
+                    detail: Seller access required
         '404':
           description: Shop, order, or product not found
           content:
@@ -2735,14 +4219,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Account request failed
         '503':
           description: Seller center temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Account temporarily unavailable
       security:
       - AccessToken: []
+      description: Shops the signed-in seller is a member of.
   /api/v1/shops/{shop_id}/orders:
     get:
       tags:
@@ -2799,6 +4294,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerOrderPage'
+              examples:
+                page:
+                  summary: One paid order
+                  value:
+                    items:
+                    - order_id: '4'
+                      checkout_id: '4'
+                      status: paid
+                      buyer_name: Demo Buyer
+                      placed_at: '2026-12-08T15:52:42.062035Z'
+                      total_vnd: '300000'
+                      item_count: 1
+                    next_before_order_id: '4'
           headers:
             Cache-Control:
               schema:
@@ -2810,12 +4318,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Seller role or shop membership required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_seller:
+                  summary: Called with a buyer token
+                  value:
+                    detail: Seller access required
         '404':
           description: Shop, order, or product not found
           content:
@@ -2828,18 +4346,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
         '503':
           description: Seller center temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/shops/{shop_id}/orders/{order_id}:
     get:
       tags:
@@ -2881,12 +4422,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Seller role or shop membership required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_seller:
+                  summary: Token of another role
+                  value:
+                    detail: Seller access required
         '404':
           description: Shop, order, or product not found
           content:
@@ -2899,18 +4450,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
         '503':
           description: Seller center temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: One order of the shop with items and status timestamps.
   /api/v1/shops/{shop_id}/orders/{order_id}/dispatch:
     post:
       tags:
@@ -2943,6 +4518,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerOrderDetail'
+              examples:
+                shipping:
+                  summary: Now shipping
+                  value:
+                    order_id: '4'
+                    checkout_id: '4'
+                    status: shipping
+                    buyer_name: Demo Buyer
+                    placed_at: '2026-12-08T15:52:42.062035Z'
+                    total_vnd: '300000'
+                    item_count: 1
+                    dispatched_at: '2026-12-08T15:52:42.409276Z'
+                    delivered_at: null
+                    cancelled_at: null
+                    items:
+                    - product_id: '1'
+                      purchased_name: 'You''re Not the Boss of Me: Brat-proofing Your
+                        Four- to Twelve-Year-Old Child'
+                      unit_price_vnd: '300000'
+                      quantity: 1
+                      line_total_vnd: '300000'
           headers:
             Cache-Control:
               schema:
@@ -2954,12 +4550,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Seller role or shop membership required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Shop, order, or product not found
           content:
@@ -2972,12 +4578,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
         '503':
           description: Seller center temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
         '409':
           description: The order is not in a state that allows this step
           content:
@@ -2990,6 +4606,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/shops/{shop_id}/orders/{order_id}/deliver:
     post:
       tags:
@@ -3022,6 +4651,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerOrderDetail'
+              examples:
+                completed:
+                  summary: Delivered
+                  value:
+                    order_id: '4'
+                    checkout_id: '4'
+                    status: completed
+                    buyer_name: Demo Buyer
+                    placed_at: '2026-12-08T15:52:42.062035Z'
+                    total_vnd: '300000'
+                    item_count: 1
+                    dispatched_at: '2026-12-08T15:52:42.409276Z'
+                    delivered_at: '2026-12-08T15:52:42.481683Z'
+                    cancelled_at: null
+                    items:
+                    - product_id: '1'
+                      purchased_name: 'You''re Not the Boss of Me: Brat-proofing Your
+                        Four- to Twelve-Year-Old Child'
+                      unit_price_vnd: '300000'
+                      quantity: 1
+                      line_total_vnd: '300000'
           headers:
             Cache-Control:
               schema:
@@ -3033,12 +4683,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Seller role or shop membership required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Shop, order, or product not found
           content:
@@ -3051,12 +4711,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
         '503':
           description: Seller center temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
         '409':
           description: The order is not in a state that allows this step
           content:
@@ -3069,6 +4739,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/shops/{shop_id}/products:
     get:
       tags:
@@ -3133,12 +4816,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Seller role or shop membership required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_seller:
+                  summary: Token of another role
+                  value:
+                    detail: Seller access required
         '404':
           description: Shop, order, or product not found
           content:
@@ -3151,18 +4844,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
         '503':
           description: Seller center temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: The shop's listings of every status, newest first, with stock.
+        Filter with `status`.
     post:
       tags:
       - Seller center
@@ -3216,12 +4934,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Seller role or shop membership required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Shop, order, or product not found
           content:
@@ -3234,18 +4962,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
         '503':
           description: Seller center temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
         '422':
           description: Invalid listing or unknown category
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorOut'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Create a listing in the shop. Returns the listing with `ETag` and
+        `Location` headers.
   /api/v1/shops/{shop_id}/products/{product_id}:
     get:
       tags:
@@ -3276,6 +5029,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerProduct'
+              examples:
+                listing:
+                  summary: 'ETag: "1"'
+                  value:
+                    id: '1'
+                    shop_id: '4'
+                    name: 'You''re Not the Boss of Me: Brat-proofing Your Four- to
+                      Twelve-Year-Old Child'
+                    brand: null
+                    description: 'From the Back Cover: "Save me! My child is acting
+                      like a brat!" ...'
+                    category_slug: sach
+                    unit_price_vnd: '300000'
+                    stock_quantity: 23
+                    status: active
+                    moderated: false
+                    image_urls:
+                    - https://m.media-amazon.com/images/I/41orvawpM8L.jpg
+                    version: 1
           headers:
             Cache-Control:
               schema:
@@ -3291,12 +5063,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Seller role or shop membership required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_seller:
+                  summary: Token of another role
+                  value:
+                    detail: Seller access required
         '404':
           description: Shop, order, or product not found
           content:
@@ -3309,18 +5091,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
         '503':
           description: Seller center temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: One listing for editing. The `ETag` header carries the version
+        to send back in `If-Match`.
     patch:
       tags:
       - Seller center
@@ -3359,6 +5166,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ProductPatch'
+            examples:
+              restock:
+                summary: Change stock only
+                value:
+                  stock_quantity: 23
       responses:
         '200':
           description: Successful Response
@@ -3366,6 +5178,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerProduct'
+              examples:
+                updated:
+                  summary: 'ETag: "2"'
+                  value:
+                    id: '1'
+                    shop_id: '4'
+                    name: 'You''re Not the Boss of Me: Brat-proofing Your Four- to
+                      Twelve-Year-Old Child'
+                    brand: null
+                    description: 'From the Back Cover: "Save me! My child is acting
+                      like a brat!" ...'
+                    category_slug: sach
+                    unit_price_vnd: '300000'
+                    stock_quantity: 23
+                    status: active
+                    moderated: false
+                    image_urls:
+                    - https://m.media-amazon.com/images/I/41orvawpM8L.jpg
+                    version: 2
           headers:
             Cache-Control:
               schema:
@@ -3381,12 +5212,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Seller role or shop membership required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Shop, order, or product not found
           content:
@@ -3399,12 +5240,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
         '503':
           description: Seller center temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
         '409':
           description: Listing is under admin moderation
           content:
@@ -3417,12 +5268,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorOut'
+              examples:
+                stale:
+                  summary: If-Match carries an old version
+                  value:
+                    detail: The resource changed. Reload it and apply your edit again.
+                    code: version_mismatch
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/shops/{shop_id}/products/{product_id}/withdraw:
     post:
       tags:
@@ -3470,12 +5340,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Seller role or shop membership required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Shop, order, or product not found
           content:
@@ -3488,18 +5368,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Seller center request failed
         '503':
           description: Seller center temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Seller center temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/admin/categories:
     get:
       tags:
@@ -3518,18 +5421,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminCategoryCollection'
+              examples:
+                categories:
+                  summary: One category
+                  value:
+                    items:
+                    - id: '6'
+                      slug: thiet-bi-am-thanh
+                      name: Audio Equipment
+                      parent_id: '1'
+                      version: 1
+                      product_count: 202
         '401':
           description: Session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_admin:
+                  summary: Token of another role
+                  value:
+                    detail: Admin access required
         '404':
           description: Resource not found
           content:
@@ -3542,14 +5466,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
       security:
       - AccessToken: []
+      description: All categories with ids, versions, and product counts.
     post:
       tags:
       - Admin console
@@ -3589,12 +5524,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Resource not found
           content:
@@ -3607,12 +5552,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '409':
           description: Business rule conflict
           content:
@@ -3625,8 +5580,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorOut'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
+                      loc:
+                      - body
+                      - 1
+                      msg: JSON decode error
+                      input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
       security:
       - AccessToken: []
+      description: Create a category, optionally under a parent.
   /api/v1/admin/categories/{category_id}:
     patch:
       tags:
@@ -3669,12 +5638,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Resource not found
           content:
@@ -3687,12 +5666,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '409':
           description: Business rule conflict
           content:
@@ -3705,6 +5694,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorOut'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - category_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/admin/users:
     get:
       tags:
@@ -3762,12 +5764,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_admin:
+                  summary: Token of another role
+                  value:
+                    detail: Admin access required
         '404':
           description: Resource not found
           content:
@@ -3780,18 +5792,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
+      description: Accounts, optionally filtered by `role`.
     post:
       tags:
       - Admin console
@@ -3834,12 +5869,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Resource not found
           content:
@@ -3852,12 +5897,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '409':
           description: Email already registered
           content:
@@ -3870,6 +5925,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
+                      loc:
+                      - body
+                      - 1
+                      msg: JSON decode error
+                      input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
   /api/v1/admin/shops:
     get:
       tags:
@@ -3894,12 +5962,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_admin:
+                  summary: Token of another role
+                  value:
+                    detail: Admin access required
         '404':
           description: Resource not found
           content:
@@ -3912,14 +5990,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
       security:
       - AccessToken: []
+      description: All shops.
     post:
       tags:
       - Admin console
@@ -3959,12 +6048,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Resource not found
           content:
@@ -3977,12 +6076,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '409':
           description: Business rule conflict
           content:
@@ -3995,8 +6104,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: json_invalid
+                      loc:
+                      - body
+                      - 1
+                      msg: JSON decode error
+                      input: {}
+                      ctx:
+                        error: Expecting property name enclosed in double quotes
       security:
       - AccessToken: []
+      description: Create a shop. Grant sellers access with PUT /admin/shops/{id}/members/{user_id}.
   /api/v1/admin/shops/{shop_id}/members:
     get:
       tags:
@@ -4031,12 +6154,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_admin:
+                  summary: Token of another role
+                  value:
+                    detail: Admin access required
         '404':
           description: Resource not found
           content:
@@ -4049,18 +6182,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: Sellers who can manage the shop.
   /api/v1/admin/shops/{shop_id}/members/{user_id}:
     put:
       tags:
@@ -4104,12 +6261,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Resource not found
           content:
@@ -4122,12 +6289,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '201':
           description: Membership created
           content:
@@ -4140,6 +6317,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorOut'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
     delete:
       tags:
       - Admin console
@@ -4178,12 +6368,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Resource not found
           content:
@@ -4196,18 +6396,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - shop_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
+      description: 'Association resource: revoke a seller''s access. Idempotent.'
   /api/v1/admin/review-reports:
     get:
       tags:
@@ -4266,12 +6490,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_admin:
+                  summary: Token of another role
+                  value:
+                    detail: Admin access required
         '404':
           description: Resource not found
           content:
@@ -4284,18 +6518,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
+      description: Review reports, open first, optionally filtered by status.
   /api/v1/admin/review-reports/{report_id}/resolve:
     post:
       tags:
@@ -4338,12 +6595,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Resource not found
           content:
@@ -4356,12 +6623,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '409':
           description: Business rule conflict
           content:
@@ -4374,6 +6651,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - report_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/admin/product-reports:
     get:
       tags:
@@ -4432,12 +6722,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_admin:
+                  summary: Token of another role
+                  value:
+                    detail: Admin access required
         '404':
           description: Resource not found
           content:
@@ -4450,18 +6750,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: int_parsing
+                      loc:
+                      - query
+                      - limit
+                      msg: Input should be a valid integer, unable to parse string
+                        as an integer
+                      input: abc
+      description: Listing reports, open first, optionally filtered by status.
   /api/v1/admin/product-reports/{report_id}/resolve:
     post:
       tags:
@@ -4504,12 +6827,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Resource not found
           content:
@@ -4522,12 +6855,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '409':
           description: Business rule conflict
           content:
@@ -4540,6 +6883,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - report_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/admin/products/{product_id}/lift-moderation:
     post:
       tags:
@@ -4573,12 +6929,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                bad_origin:
+                  summary: Origin header missing or foreign
+                  value:
+                    detail: Request origin is not allowed
         '404':
           description: Resource not found
           content:
@@ -4591,18 +6957,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                invalid:
+                  summary: Invalid input
+                  value:
+                    detail:
+                    - type: string_pattern_mismatch
+                      loc:
+                      - path
+                      - product_id
+                      msg: String should match pattern '^[1-9][0-9]{0,18}$'
+                      input: '0'
+                      ctx:
+                        pattern: ^[1-9][0-9]{0,18}$
   /api/v1/admin/system/status:
     get:
       tags:
@@ -4623,18 +7012,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SystemStatus'
+              examples:
+                status:
+                  summary: Healthy
+                  value:
+                    database: ok
+                    outbox:
+                      pending: 0
+                      oldest_pending_age_seconds: null
+                      retried_pending: 0
+                    open_review_reports: 0
+                    open_product_reports: 0
+                    routes:
+                    - route: GET /api/v1/cart
+                      requests: 3
+                      server_errors: 0
+                      client_errors: 0
+                      mean_ms: 13.0
+                      p95_upper_bound_ms: 25
         '401':
           description: Session required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unauthenticated:
+                  summary: Missing, invalid, or expired token
+                  value:
+                    detail: Sign in to continue
         '403':
           description: Admin role required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                not_admin:
+                  summary: Token of another role
+                  value:
+                    detail: Admin access required
         '404':
           description: Resource not found
           content:
@@ -4647,12 +7064,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                failed:
+                  summary: Unexpected error
+                  value:
+                    detail: Admin request failed
         '503':
           description: Admin console temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Admin temporarily unavailable
       security:
       - AccessToken: []
   /api/v1/assistant/replies:
@@ -4689,25 +7116,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                rate_limited:
+                  summary: Rate limit reached
+                  value:
+                    detail: Too many requests. Try again shortly.
         '503':
           description: Assistant temporarily unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogError'
+              examples:
+                unavailable:
+                  summary: Dependency unavailable
+                  value:
+                    detail: Catalog temporarily unavailable
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+              examples:
+                missing:
+                  summary: No messages
+                  value:
+                    detail:
+                    - type: missing
+                      loc:
+                      - body
+                      - messages
+                      msg: Field required
+                      input: {}
   /api/v1/health:
     get:
       tags:
       - Operations
       summary: Health
       description: 'Liveness: the API process is serving requests.'
-      operationId: health_api_v1_health_get
+      operationId: getHealth
       responses:
         '200':
           description: Successful Response
@@ -4717,7 +7165,12 @@ paths:
                 additionalProperties:
                   type: string
                 type: object
-                title: Response Health Api V1 Health Get
+                title: Response Gethealth
+              examples:
+                ok:
+                  summary: Serving
+                  value:
+                    status: ok
   /api/v1/health/ready:
     get:
       tags:
@@ -4725,7 +7178,7 @@ paths:
       summary: Ready
       description: 'Readiness: the API can reach PostgreSQL. Returns 503 when the
         database is unavailable.'
-      operationId: ready_api_v1_health_ready_get
+      operationId: getReadiness
       responses:
         '200':
           description: Successful Response
@@ -4735,7 +7188,14 @@ paths:
                 additionalProperties:
                   type: string
                 type: object
-                title: Response Ready Api V1 Health Ready Get
+                title: Response Getreadiness
+              examples:
+                ready:
+                  summary: Database reachable
+                  value:
+                    status: ready
+                    version: 1.3.0
+                    environment: local
         '503':
           description: Database unavailable
 components:

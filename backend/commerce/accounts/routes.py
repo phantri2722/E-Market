@@ -54,24 +54,24 @@ def _send_session(response: Response, issued: service.IssuedSession) -> BuyerSes
     return issued.response
 
 
-@router.post("/users", status_code=201, dependencies=LIMITED_WRITE,
+@router.post("/users", status_code=201, operation_id="registerBuyer", dependencies=LIMITED_WRITE,
              responses=_responses(403, 409, 422, 429, 503, success=201, cookie=True))
 def register_buyer(body: RegisterRequest, response: Response, session: SESSION) -> BuyerSession:
     return _send_session(response, service.register_buyer(session, body))
 
 
-@router.post("/auth/sessions", status_code=201, dependencies=LIMITED_WRITE,
+@router.post("/auth/sessions", status_code=201, operation_id="signInWithPassword", dependencies=LIMITED_WRITE,
              responses=_responses(401, 403, 422, 429, 503, success=201, cookie=True))
 def sign_in_with_password(body: PasswordLoginRequest, response: Response, session: SESSION) -> BuyerSession:
     return _send_session(response, service.sign_in_with_password(session, body))
 
 
-@router.post("/auth/tokens", responses=_responses(401, 403, 503, cookie=True))
+@router.post("/auth/tokens", operation_id="refreshSession", responses=_responses(401, 403, 503, cookie=True))
 def refresh_session(response: Response, session: SESSION, refresh_token: REFRESH_TOKEN) -> BuyerSession:
     return _send_session(response, service.refresh_session(session, refresh_token))
 
 
-@router.get("/users/me", responses=_responses(401, 403, 503))
+@router.get("/users/me", operation_id="getMyProfile", responses=_responses(401, 403, 503))
 def get_buyer_profile(account: USER, session: SESSION) -> BuyerProfile:
     user = session.get(User, account.user_id)
     if user is None:
@@ -79,13 +79,13 @@ def get_buyer_profile(account: USER, session: SESSION) -> BuyerProfile:
     return service.buyer_profile(session, user)
 
 
-@router.put("/users/me/password", dependencies=LIMITED_WRITE,
+@router.put("/users/me/password", operation_id="changePassword", dependencies=LIMITED_WRITE,
             responses=_responses(401, 403, 422, 429, 503, cookie=True))
 def change_password(body: ChangePasswordRequest, response: Response, account: USER, session: SESSION) -> BuyerSession:
     return _send_session(response, service.change_password(session, account, body))
 
 
-@router.delete("/auth/sessions/current", status_code=204, response_class=Response,
+@router.delete("/auth/sessions/current", status_code=204, operation_id="signOut", response_class=Response,
                responses=_responses(403, 503, success=204, cookie=True), openapi_extra={"security": [{}]})
 def sign_out(session: SESSION, refresh_token: REFRESH_TOKEN) -> Response:
     service.sign_out(session, refresh_token)
@@ -94,7 +94,7 @@ def sign_out(session: SESSION, refresh_token: REFRESH_TOKEN) -> Response:
     return response
 
 
-@router.post("/auth/google-challenge", dependencies=LIMITED_WRITE,
+@router.post("/auth/google-challenge", operation_id="startGoogleChallenge", dependencies=LIMITED_WRITE,
              responses=_responses(401, 403, 422, 429, 503, cookie=True), openapi_extra={"security": [{}]})
 def start_google_challenge(
     body: GoogleChallengeRequest, response: Response, session: SESSION, credentials: BEARER_CREDENTIALS,
@@ -107,7 +107,7 @@ def start_google_challenge(
     return GoogleChallengeResponse(nonce=challenge.nonce)
 
 
-@router.post("/auth/sessions/google", status_code=201, dependencies=LIMITED_WRITE,
+@router.post("/auth/sessions/google", status_code=201, operation_id="signInWithGoogle", dependencies=LIMITED_WRITE,
              responses=_responses(401, 403, 422, 429, 503, success=201, cookie=True),
              openapi_extra=GOOGLE_CHALLENGE_PARAMETER)
 def sign_in_with_google(body: GoogleCredentialRequest, request: Request, response: Response,
@@ -119,7 +119,7 @@ def sign_in_with_google(body: GoogleCredentialRequest, request: Request, respons
     return _send_session(response, issued)
 
 
-@router.post("/users/me/identities/google", dependencies=LIMITED_WRITE,
+@router.post("/users/me/identities/google", operation_id="linkGoogleIdentity", dependencies=LIMITED_WRITE,
              responses=_responses(401, 403, 409, 422, 429, 503, cookie=True), openapi_extra=GOOGLE_CHALLENGE_PARAMETER)
 def link_google_identity(body: GoogleCredentialRequest, request: Request, response: Response,
                          buyer: BUYER, session: SESSION, verifier: GOOGLE_VERIFIER) -> BuyerProfile:

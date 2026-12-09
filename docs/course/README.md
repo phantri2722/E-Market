@@ -8,6 +8,7 @@
 | T12 | Backlog, phân công, kế hoạch, rủi ro | [Backlog.md](Backlog.md), [plan/feature-system-1.md](../../plan/feature-system-1.md) |
 | T13 | Mã nguồn chạy được, schema/migration/seed | [README gốc](../../README.md), `database/` |
 | T13 | Postman collection + bằng chứng chạy | [postman/](../postman/), [evidence/newman-run.txt](evidence/newman-run.txt) |
+| T14 | **Trả lời toàn bộ yêu cầu Technical Evaluation 1 (A–E), kịch bản demo** | [T14-Technical-Evaluation.md](T14-Technical-Evaluation.md) |
 | T14 | Phân tích API design pattern | [03-API-Design-Patterns.md](03-API-Design-Patterns.md) |
 | T14–T15 | Test report (số ca, pass/fail, coverage, phần chưa test, lỗi đã sửa) | [05-Test-Report.md](05-Test-Report.md), [evidence/](evidence/) |
 | T15 | Quickstart, xác thực, ví dụ, workflow tích hợp | [04-API-Guide.md](04-API-Guide.md) |
