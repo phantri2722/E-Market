@@ -5,6 +5,7 @@ import { checkoutConflict, checkoutStorageKey, confirmCheckout, fetchCheckoutRec
   type CheckoutReceipt as Receipt } from "../api/checkout";
 import type { AccountState } from "./BuyerAccount";
 import { PageTitle, formatPrice } from "./catalogDisplay";
+import { navigate } from "../navigation";
 
 export function BuyerCheckout({ account, checkoutId }: { account: AccountState; checkoutId?: string }) {
   return (
@@ -61,7 +62,7 @@ function CheckoutReview({ buyerId }: { buyerId: string }) {
     try {
       const receipt = await confirmCheckout(buyerId, body);
       sessionStorage.removeItem(storageKey);
-      window.location.replace(`/checkout/${receipt.checkout_id}`);
+      navigate(`/checkout/${receipt.checkout_id}`, { replace: true });
     } catch (failure) {
       const conflict = checkoutConflict(failure);
       if (conflict?.code === "confirmation_key_conflict") {

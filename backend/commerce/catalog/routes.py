@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 from backend.app.database import get_session
 
 from . import queries
-from .schemas import CatalogError, CategoryCollection, ProductCollection, ProductDetail, validate_product_id
+from .schemas import (
+    CatalogError, CatalogProductCollection, CatalogSort, CategoryCollection, ProductDetail, validate_product_id,
+)
 
 CatalogSession = Annotated[Session, Depends(get_session)]
 CategorySlug = Annotated[str | None, Query(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
@@ -63,8 +65,9 @@ def list_products(
     category: CategorySlug = None,
     limit: Annotated[int, Query(ge=1, le=60)] = 24,
     offset: Annotated[int, Query(ge=0, le=9_007_199_254_740_991)] = 0,
-) -> ProductCollection:
-    page = queries.list_products(session, category=category, limit=limit, offset=offset)
+    sort: CatalogSort = "featured",
+) -> CatalogProductCollection:
+    page = queries.list_products(session, category=category, limit=limit, offset=offset, sort=sort)
     if page is None:
         raise HTTPException(status_code=404, detail="Category not found")
     response.headers["Cache-Control"] = "no-store"

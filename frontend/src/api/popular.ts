@@ -4,6 +4,7 @@ import type { Product } from "./catalog";
 export type PopularProducts = {
   items: Product[];
   next_cursor: string | null;
+  total_count: number;
   ranking_at: string | null;
 };
 

@@ -19,6 +19,8 @@ const PATHS: Record<string, ReactNode> = {
   flag: <><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>,
   grid: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></>,
   receipt: <><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h3" /></>,
+  book: <><path d="M5 4.5h14v16H5z" /><path d="M8 4.5v16M11 8h5M11 11h5M11 14h5" /></>,
+  chair: <><path d="M7 12V5.5h10V12" /><path d="M5 12h14v4H5zM7 16v4M17 16v4" /></>,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
@@ -30,6 +32,17 @@ const PATHS: Record<string, ReactNode> = {
 };
 
 export type IconName = keyof typeof PATHS;
+
+export function StorefrontSymbol({ name, size = 18, className = "" }: {
+  name: string;
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <span className={className ? "storefront-symbol " + className : "storefront-symbol"} aria-hidden="true"
+      style={{ fontSize: size }}>{name}</span>
+  );
+}
 
 export function Icon({ name, size = 18, className }: { name: IconName; size?: number; className?: string }) {
   return (

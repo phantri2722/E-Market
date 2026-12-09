@@ -8,6 +8,7 @@ import {
 import type { AccountState } from "../buyer/BuyerAccount";
 import { formatPrice } from "../buyer/catalogDisplay";
 import { Icon } from "../icons";
+import { navigate } from "../navigation";
 
 export type SellerView =
   | { page: "orders"; orderId?: string }
@@ -51,7 +52,7 @@ export function SellerCenter({ account, view, shopParam }: { account: AccountSta
         <div className="console-title"><span className="page-title-icon"><Icon name="store" size={22} /></span>
           <div><p className="eyebrow">Seller center</p><h1>{shop.name}</h1></div></div>
         <label>Shop
-          <select value={shop.id} onChange={(event) => window.location.assign(sellerUrl(event.currentTarget.value,
+          <select value={shop.id} onChange={(event) => navigate(sellerUrl(event.currentTarget.value,
             view.page === "products" ? "/products" : ""))}>
             {shops.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.province_code})</option>)}
           </select>
@@ -278,7 +279,7 @@ function ProductEditor({ userId, shop, productId }: { userId: string; shop: Sell
     try {
       if (creating) {
         const created = await createShopProduct(userId, shop.id, input);
-        window.location.assign(sellerUrl(shop.id, `/products/${created.data.id}`));
+        navigate(sellerUrl(shop.id, `/products/${created.data.id}`));
         return;
       }
       if (!product || !etag) return;

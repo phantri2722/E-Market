@@ -1,9 +1,10 @@
-import { Icon } from "../icons";
+import { StorefrontSymbol } from "../icons";
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { Product } from "../api/catalog";
 import { fetchPopularProducts } from "../api/popular";
 import { captureSearchSubmission, fetchSearchHint, fetchSearchPreviews, searchUrl, type SearchFilters } from "../api/search";
 import { catalogUrl } from "./catalogDisplay";
+import { navigate } from "../navigation";
 
 type Suggestions = Awaited<ReturnType<typeof fetchSearchPreviews>>;
 type PreviewResult = { query: string; category: string | undefined; suggestions: Suggestions };
@@ -22,6 +23,13 @@ export function SearchBar({ query, filters, buyerId }: { query: string; filters:
   const empty = input === "";
   const showTrending = open && empty;
   const hintCategory = empty && hint?.buyerId === buyerId ? hint?.category : null;
+
+  useEffect(() => {
+    setInput(query);
+    setOpen(false);
+    setPreview(undefined);
+    setActive(-1);
+  }, [query]);
 
   useEffect(() => {
     if (!empty || buyerId === undefined) return;
@@ -91,7 +99,7 @@ export function SearchBar({ query, filters, buyerId }: { query: string; filters:
       return;
     }
     void captureSearchSubmission(trimmed, buyerId).catch(() => {});
-    window.location.assign(searchUrl(trimmed, filters));
+    navigate(searchUrl(trimmed, filters));
   }
 
   function handleKey(event: KeyboardEvent<HTMLInputElement>) {
@@ -101,7 +109,7 @@ export function SearchBar({ query, filters, buyerId }: { query: string; filters:
       closePreviews();
     } else if (event.key === "Enter" && selected) {
       event.preventDefault();
-      window.location.assign(selected.href);
+      navigate(selected.href);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       if (!expanded) {
         setOpen(true);
@@ -141,6 +149,7 @@ export function SearchBar({ query, filters, buyerId }: { query: string; filters:
         if (!event.currentTarget.contains(event.relatedTarget)) closePreviews();
       }}
     >
+      <StorefrontSymbol name="search" size={20} className="search-leading" />
       <input
         type="search"
         name="q"
@@ -172,7 +181,7 @@ export function SearchBar({ query, filters, buyerId }: { query: string; filters:
         }}
         onKeyDown={handleKey}
       />
-      <button type="submit"><Icon name="search" /><span>Search</span></button>
+      <button type="submit">Search</button>
       <div id={listId} className="search-previews" role="listbox" aria-label="Search suggestions" hidden={!expanded}>
         {products.length > 0 && (
           <div role="group" aria-label={productGroup}>

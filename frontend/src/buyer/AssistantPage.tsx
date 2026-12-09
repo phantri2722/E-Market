@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { askAssistant, type AssistantReply, type ChatTurn } from "../api/assistant";
 import { Icon } from "../icons";
+import type { AccountState } from "./BuyerAccount";
 import { ProductCard } from "./ProductCard";
 
 type Exchange = { turn: ChatTurn; reply?: AssistantReply };
 
 const EXAMPLES = ["Tôi cần tai nghe bluetooth dưới 500k", "a warm scarf under 300k", "2 hats, 200k in total"];
 
-export function AssistantPage() {
+export function AssistantPage({ account }: { account: AccountState }) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
@@ -71,7 +72,7 @@ export function AssistantPage() {
                   <ul className="product-grid">
                     {reply.suggestions.map(({ product, reasons }) => (
                       <li key={product.id} className="assistant-suggestion">
-                        <ProductCard product={product} />
+                        <ProductCard product={product} account={account} showCartAction />
                         <ul className="reason-list">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
                       </li>
                     ))}

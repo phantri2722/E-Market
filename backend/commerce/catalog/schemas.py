@@ -1,8 +1,9 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
 PositiveDecimal = Annotated[str, Field(pattern=r"^[1-9][0-9]*$")]
+CatalogSort = Literal["featured", "popular", "rating", "price-low"]
 
 
 def validate_product_id(value: str) -> str:
@@ -37,9 +38,15 @@ class ProductSummary(BaseModel):
     primary_image_url: str | None
 
 
-class ProductCollection(BaseModel):
-    items: list[ProductSummary]
+class CatalogProductSummary(ProductSummary):
+    rating_average: str | None
+    rating_count: int = Field(ge=0)
+
+
+class CatalogProductCollection(BaseModel):
+    items: list[CatalogProductSummary]
     next_offset: int | None
+    total_count: int = Field(ge=0)
 
 
 class ProductDetail(ProductSummary):

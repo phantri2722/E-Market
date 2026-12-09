@@ -66,7 +66,7 @@ in `.env.example`.
 **Terminal 1 — public API**
 
 ```powershell
-uv run --locked --env-file .env uvicorn backend.app.main:app --port 8000 --forwarded-allow-ips 127.0.0.1 --no-access-log
+uv run --locked --env-file .env uvicorn backend.app.main:app --port 8000 --forwarded-allow-ips 127.0.0.1 --no-access-log --reload
 ```
 
 **Terminal 2 — internal search**

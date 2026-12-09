@@ -1,8 +1,10 @@
-import { PageTitle, ProductGridSkeleton } from "./catalogDisplay";
+import { getTotalPages, PageTitle, ProductGridSkeleton } from "./catalogDisplay";
 import { useEffect, useState, type FormEvent } from "react";
 import { CatalogRequestError, fetchCategories, type Category, type ProductPage } from "../api/catalog";
 import { fetchSearch, searchFilters, searchUrl, type SearchFilters } from "../api/search";
+import type { AccountState } from "./BuyerAccount";
 import { ProductCard } from "./ProductCard";
+import { navigate } from "../navigation";
 
 const PAGE_SIZE = 24;
 
@@ -13,7 +15,7 @@ function FilterForm({ query, filters, categories }: { query: string; filters: Se
     event.preventDefault();
     const params = new URLSearchParams();
     new FormData(event.currentTarget).forEach((value, key) => params.set(key, String(value)));
-    window.location.assign(searchUrl(query, searchFilters(params)));
+    navigate(searchUrl(query, searchFilters(params)));
   }
 
   return (
@@ -53,7 +55,7 @@ function FilterForm({ query, filters, categories }: { query: string; filters: Se
   );
 }
 
-export function SearchResults({ query, filters, offset }: { query: string; filters: SearchFilters; offset: number }) {
+export function SearchResults({ query, filters, offset, account }: { query: string; filters: SearchFilters; offset: number; account: AccountState }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [page, setPage] = useState<ProductPage>();
   const [error, setError] = useState<string>();
@@ -94,13 +96,18 @@ export function SearchResults({ query, filters, offset }: { query: string; filte
         <>
           {page.items.length ? (
             <div className="product-grid">
-              {page.items.map((product) => <ProductCard key={product.id} product={product} />)}
+              {page.items.map((product) => <ProductCard key={product.id} product={product} account={account} showCartAction />)}
             </div>
           ) : <p className="notice">No matching products.</p>}
           {(offset > 0 || page.next_offset !== null) && (
             <nav className="pagination" aria-label="Search pages">
-              {offset > 0 && <a href={searchUrl(query, filters, Math.max(0, offset - PAGE_SIZE))}>← Previous</a>}
-              {page.next_offset !== null && <a href={searchUrl(query, filters, page.next_offset)}>Next →</a>}
+              {offset > 0
+                ? <a className="pagination-prev" href={searchUrl(query, filters, Math.max(0, offset - PAGE_SIZE))}>← Previous</a>
+                : <span className="pagination-disabled pagination-prev">Previous</span>}
+              <span className="pagination-current">Page {Math.floor(offset / PAGE_SIZE) + 1} of {getTotalPages(page.total_count, PAGE_SIZE) ?? "?"}</span>
+              {page.next_offset !== null
+                ? <a className="pagination-next" href={searchUrl(query, filters, page.next_offset)}>Next →</a>
+                : <span className="pagination-disabled pagination-next">Next</span>}
             </nav>
           )}
         </>

@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import Integer, and_, literal, or_, select
+from sqlalchemy import Integer, and_, func, literal, or_, select
 from sqlalchemy.orm import Session
 
 from backend.commerce.catalog.models import Category, Inventory, Product
@@ -49,7 +49,12 @@ def list_popular_products(session: Session, limit: int, cursor: PopularCursor | 
     if len(rows) > limit:
         next_cursor = PopularCursor(generation=generation.id if generation else None, position=rows[limit - 1][-1],
                                     product_id=int(items[-1].id)).encode()
-    return PopularPage(items=items, next_cursor=next_cursor,
+    total_count = session.scalar(
+        select(func.count(Product.id)).join(Inventory).where(
+            Product.status == "active", Inventory.quantity > 0,
+        )
+    ) or 0
+    return PopularPage(items=items, next_cursor=next_cursor, total_count=total_count,
                        ranking_at=generation.scheduled_for.astimezone(UTC) if generation else None)
 
 
@@ -58,12 +63,17 @@ def list_recommended_products(session: Session, buyer_id: int, limit: int, offse
     interest = load_current_interest(session, buyer_id, datetime.now(UTC))
 
     query = product_summary_query().where(Inventory.quantity > 0)
+    count_query = select(func.count(Product.id)).join(Inventory).where(
+        Product.status == "active", Inventory.quantity > 0,
+    )
     if max_price_vnd is not None:
         query = query.where(Product.unit_price <= max_price_vnd)
+        count_query = count_query.where(Product.unit_price <= max_price_vnd)
     if interest is None:
         rows = session.execute(query.order_by(Product.id).offset(offset).limit(limit + 1)).all()
         return RecommendedPage(items=[product_summary(*row) for row in rows[:limit]],
-                               next_offset=offset + limit if len(rows) > limit else None, mode="catalog")
+                               next_offset=offset + limit if len(rows) > limit else None,
+                               total_count=session.scalar(count_query) or 0, mode="catalog")
 
     embedding = ProductTextEmbedding
     rows = session.execute(query.add_columns(Category.name, embedding.input_hash, embedding.embedding).outerjoin(embedding, and_(
@@ -77,4 +87,5 @@ def list_recommended_products(session: Session, buyer_id: int, limit: int, offse
     ranked = sorted(rows, key=rank)
     end = offset + limit
     return RecommendedPage(items=[product_summary(*row[:-3]) for row in ranked[offset:end]],
-                           next_offset=end if len(rows) > end else None, mode="personalized")
+                           next_offset=end if len(rows) > end else None,
+                           total_count=len(ranked), mode="personalized")

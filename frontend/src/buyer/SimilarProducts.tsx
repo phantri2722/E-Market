@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from "react";
 import { fetchSimilarProducts, type Product } from "../api/catalog";
+import type { AccountState } from "./BuyerAccount";
 import { ProductGridSkeleton } from "./catalogDisplay";
 import { ProductCard } from "./ProductCard";
 
-export function SimilarProducts({ productId }: { productId: string }) {
+export function SimilarProducts({ productId, account }: { productId: string; account: AccountState }) {
   const titleId = useId();
   const [items, setItems] = useState<Product[]>();
   const [failed, setFailed] = useState(false);
@@ -26,7 +27,7 @@ export function SimilarProducts({ productId }: { productId: string }) {
         <p>Could not load similar products.</p>
         <button type="button" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>Try again</button>
       </div> : items ? (
-        <div className="product-grid">{items.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+        <div className="product-grid">{items.map((product) => <ProductCard key={product.id} product={product} account={account} showCartAction />)}</div>
       ) : <ProductGridSkeleton count={5} label="Loading similar products…" />}
     </section>
   );

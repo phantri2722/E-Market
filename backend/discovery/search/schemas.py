@@ -73,6 +73,12 @@ class RankedProducts(BaseModel):
     product_ids: list[int]
 
 
+class SearchProductPage(BaseModel):
+    items: list[ProductSummary]
+    next_offset: int | None
+    total_count: int = Field(ge=0)
+
+
 class RankedPreviews(RankedProducts):
     categories: list[CategorySummary]
 

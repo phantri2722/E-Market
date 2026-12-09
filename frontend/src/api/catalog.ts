@@ -13,6 +13,8 @@ export type Product = {
   unit_price_vnd: string;
   in_stock: boolean;
   primary_image_url: string | null;
+  rating_average?: string | null;
+  rating_count?: number;
 };
 
 export type ProductDetail = Product & {
@@ -23,7 +25,19 @@ export type ProductDetail = Product & {
   rating_count: number;
 };
 
-export type ProductPage = { items: Product[]; next_offset: number | null };
+export type ProductPage = { items: Product[]; next_offset: number | null; total_count: number };
+export const CATALOG_PAGE_SIZE = 6;
+export const CATALOG_SORT_LABELS = {
+  featured: "Featured",
+  popular: "Most popular",
+  rating: "Highest rated",
+  "price-low": "Price: Low to high",
+};
+export type CatalogSort = keyof typeof CATALOG_SORT_LABELS;
+
+export function catalogSort(value: string | null): CatalogSort {
+  return value !== null && Object.hasOwn(CATALOG_SORT_LABELS, value) ? value as CatalogSort : "featured";
+}
 
 export class CatalogRequestError extends Error {
   constructor(readonly status: number) {
@@ -43,9 +57,10 @@ export function fetchCategories(signal: AbortSignal) {
   return getCatalogResponse<{ items: Category[] }>("/api/v1/categories", signal);
 }
 
-export function fetchProducts(category: string | null, offset: number, signal: AbortSignal) {
-  const params = new URLSearchParams({ offset: String(offset) });
+export function fetchProducts(category: string | null, offset: number, sort: CatalogSort, signal: AbortSignal) {
+  const params = new URLSearchParams({ offset: String(offset), limit: String(CATALOG_PAGE_SIZE) });
   if (category !== null) params.set("category", category);
+  if (sort !== "featured") params.set("sort", sort);
   return getCatalogResponse<ProductPage>(`/api/v1/products?${params}`, signal);
 }
 

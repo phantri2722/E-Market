@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { fetchPopularProducts, PopularRequestError, type PopularProducts } from "../api/popular";
-import { PageTitle, ProductGridSkeleton } from "./catalogDisplay";
+import { getTotalPages, PageTitle, ProductGridSkeleton } from "./catalogDisplay";
+import type { AccountState } from "./BuyerAccount";
 import { ProductCard } from "./ProductCard";
 
-export function PopularPage({ cursor }: { cursor: string | null }) {
+export function PopularPage({ cursor, account }: { cursor: string | null; account: AccountState }) {
   const [page, setPage] = useState<PopularProducts>();
   const [error, setError] = useState<"expired" | "failed">();
   const [attempt, setAttempt] = useState(0);
+  const requestedPage = Number(new URLSearchParams(window.location.search).get("page"));
+  const currentPage = cursor === null ? 1
+    : Number.isSafeInteger(requestedPage) && requestedPage > 1 ? requestedPage : 2;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -33,12 +37,13 @@ export function PopularPage({ cursor }: { cursor: string | null }) {
       </div>}
       {!error && !page && <ProductGridSkeleton />}
       {page && (page.items.length > 0 ? (
-        <div className="product-grid">{page.items.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+        <div className="product-grid">{page.items.map((product) => <ProductCard key={product.id} product={product} account={account} showCartAction />)}</div>
       ) : cursor === null ? <p>No products are currently available.</p> : <p>No more available products in this ranking.</p>)}
       {page && (cursor !== null || page.next_cursor) && (
         <nav className="pagination" aria-label="Popular pages">
-          {cursor !== null && <a href="/popular">Back to newest ranking</a>}
-          {page.next_cursor && <a href={`/popular?${new URLSearchParams({ cursor: page.next_cursor })}`}>Next page</a>}
+          {cursor !== null && <a className="pagination-prev" href="/popular">Back to newest ranking</a>}
+          <span className="pagination-current">Page {currentPage} of {getTotalPages(page.total_count, 24) ?? "?"}</span>
+          {page.next_cursor && <a className="pagination-next" href={`/popular?${new URLSearchParams({ cursor: page.next_cursor, page: String(currentPage + 1) })}`}>Next page</a>}
         </nav>
       )}
     </>

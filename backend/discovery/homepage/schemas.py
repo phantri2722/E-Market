@@ -14,12 +14,14 @@ RecommendedMaxPrice = Annotated[str, Field(pattern=r"^(0|[1-9][0-9]{0,18})$"), A
 class RecommendedPage(BaseModel):
     items: list[ProductSummary]
     next_offset: int | None
+    total_count: int = Field(ge=0)
     mode: Literal["personalized", "catalog"]
 
 
 class PopularPage(BaseModel):
     items: list[ProductSummary]
     next_cursor: str | None
+    total_count: int = Field(ge=0)
     ranking_at: AwareDatetime | None
 
 

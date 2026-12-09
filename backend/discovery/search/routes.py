@@ -12,12 +12,12 @@ from backend.commerce.accounts.authentication import (
     BEARER_CREDENTIALS, BUYER, SESSION, get_current_buyer, unauthorized, valid_storefront_origin,
 )
 from backend.commerce.catalog.queries import SearchFilters, search_candidate_ids, search_product_summaries
-from backend.commerce.catalog.schemas import CatalogError, ProductCollection
+from backend.commerce.catalog.schemas import CatalogError
 
 from .hints import select_category_hint
 from .schemas import (
     PRODUCT_PREVIEW_LIMIT, PreviewParameters, RankedPreviews, RankedProducts, RankRequest, SearchParameters,
-    SearchHint, SearchPreviews, SearchSubmissionInput,
+    SearchHint, SearchPreviews, SearchProductPage, SearchSubmissionInput,
 )
 from .submissions import record_submission
 
@@ -56,7 +56,7 @@ def request_ranking(request: RankRequest) -> RankedProducts:
 def search_products(
     params: Annotated[SearchParameters, Query()],
     session: Annotated[Session, Depends(get_session)],
-) -> ProductCollection:
+) -> SearchProductPage:
     filters = params.catalog_filters()
     candidate_ids = search_candidate_ids(session, filters)
     if candidate_ids is None:
@@ -67,9 +67,10 @@ def search_products(
     ranking = request_ranking(RankRequest(q=params.q, eligible_ids=candidate_ids))
     products = search_product_summaries(session, ranking.product_ids, filters)
     end = params.offset + params.limit
-    return ProductCollection(
+    return SearchProductPage(
         items=products[params.offset:end],
         next_offset=end if len(products) > end else None,
+        total_count=len(products),
     )
 
 

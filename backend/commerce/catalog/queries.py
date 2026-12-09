@@ -4,9 +4,13 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, aliased, joinedload
 
 from backend.commerce.reviews.models import Review
+from backend.discovery.homepage.models import ProductPopularityRank, ProductPopularityRanking
 
 from .models import Category, Inventory, Product, ProductImage, Shop
-from .schemas import CategorySummary, ProductCollection, ProductDetail, ProductSummary, ShopSummary
+from .schemas import (
+    CatalogProductCollection, CatalogProductSummary, CatalogSort, CategorySummary, ProductDetail, ProductSummary,
+    ShopSummary,
+)
 
 
 def list_categories(session: Session) -> list[CategorySummary]:
@@ -64,19 +68,52 @@ def category_scope(session: Session, slug: str):
 
 
 def list_products(
-    session: Session, *, category: str | None, limit: int, offset: int
-) -> ProductCollection | None:
+    session: Session, *, category: str | None, limit: int, offset: int, sort: CatalogSort = "featured",
+) -> CatalogProductCollection | None:
     statement = product_summary_query()
+    count_statement = select(func.count(Product.id)).where(Product.status == "active")
     if category is not None:
         scope = category_scope(session, category)
         if scope is None:
             return None
         statement = statement.where(scope)
+        count_statement = count_statement.where(scope)
+
+    ratings = (
+        select(Review.product_id, func.avg(Review.rating).label("average"), func.count().label("count"))
+        .where(Review.status == "published")
+        .group_by(Review.product_id)
+        .subquery()
+    )
+    statement = statement.outerjoin(ratings, ratings.c.product_id == Product.id).add_columns(
+        ratings.c.average, ratings.c.count,
+    )
+    if sort == "rating":
+        statement = statement.order_by(ratings.c.average.desc().nulls_last(), ratings.c.count.desc().nulls_last())
+    elif sort == "popular":
+        latest_ranking = (
+            select(ProductPopularityRanking.id).order_by(ProductPopularityRanking.scheduled_for.desc()).limit(1)
+            .scalar_subquery()
+        )
+        statement = statement.outerjoin(
+            ProductPopularityRank,
+            and_(ProductPopularityRank.product_id == Product.id, ProductPopularityRank.ranking_id == latest_ranking),
+        ).order_by(ProductPopularityRank.position.asc().nulls_last())
+    elif sort == "price-low":
+        statement = statement.order_by(Product.unit_price.asc())
 
     rows = session.execute(statement.order_by(Product.id).offset(offset).limit(limit + 1)).all()
-    return ProductCollection(
-        items=[product_summary(*row) for row in rows[:limit]],
+    return CatalogProductCollection(
+        items=[
+            CatalogProductSummary(
+                **product_summary(*row[:-2]).model_dump(),
+                rating_average=f"{row[-2]:.2f}" if row[-2] is not None else None,
+                rating_count=row[-1] or 0,
+            )
+            for row in rows[:limit]
+        ],
         next_offset=offset + limit if len(rows) > limit else None,
+        total_count=session.scalar(count_statement) or 0,
     )
 
 
