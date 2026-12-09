@@ -458,6 +458,12 @@ search service exposes query-encoder counters at `http://127.0.0.1:8001/internal
 (`semantic_fallbacks` counts searches served by keyword ranking only). Repeated queries reuse a cached
 vector; set `EMARKET_QUERY_CACHE_SIZE=0` to disable the cache.
 
+Full search results rank accessories of the searched product below the product itself, so `laptop`
+lists laptops before laptop stands and sleeves. Queries that name an accessory (`laptop stand`) are
+unchanged. Set `EMARKET_SEARCH_ACCESSORY_PENALTY=1` for the search service to turn this off, or a value
+between 0 and 1 to tune it (default 0.5). See the
+[accessory demotion note](docs/course/search-accessory-demotion.md).
+
 After changing an API contract, update and verify the
 [public OpenAPI specification](docs/e-market/openapi.yaml) and the
 [internal search specification](docs/e-market/openapi-search.yaml):

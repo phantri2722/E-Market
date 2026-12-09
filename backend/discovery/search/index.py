@@ -130,6 +130,7 @@ def load_snapshot(session: Session) -> tuple[int, SearchSnapshot] | None:
 
     keyword_documents = []
     title_words = {}
+    titles = {}
     semantic_ids = []
     semantic_vectors = []
     for row in rows:
@@ -138,6 +139,7 @@ def load_snapshot(session: Session) -> tuple[int, SearchSnapshot] | None:
         fields = (row.title, row.category_name, row.brand, row.description)
         keyword_documents.append((row.product_id, " ".join(field for field in fields if field)))
         title_words[row.product_id] = tuple(tokenize(row.title))
+        titles[row.product_id] = row.title
         text = embedding_text(*fields)
         if row.embedding is not None and text is not None and row.input_hash == input_hash(text):
             vector = np.asarray(row.embedding, dtype=np.float32)
@@ -148,5 +150,5 @@ def load_snapshot(session: Session) -> tuple[int, SearchSnapshot] | None:
     vectors = np.asarray(semantic_vectors, dtype=np.float32).reshape(-1, DIMENSIONS)
     vectors.flags.writeable = False
     return rows[0].generation, SearchSnapshot(
-        BM25Index(keyword_documents), tuple(semantic_ids), vectors, title_words,
+        BM25Index(keyword_documents), tuple(semantic_ids), vectors, title_words, titles,
     )
