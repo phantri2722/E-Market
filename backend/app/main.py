@@ -28,6 +28,7 @@ from backend.discovery.similar_products.routes import router as similar_products
 from . import observability
 from .database import DatabaseUnavailable, get_session
 from .errors import ApiError
+from .openapi_docs import add_examples
 
 API_VERSION = "1.3.0"
 DESCRIPTION = """
@@ -188,14 +189,28 @@ async def database_unavailable(request: Request, _error: DatabaseUnavailable) ->
     return JSONResponse(status_code=503, content={"detail": f"{area} temporarily unavailable"})
 
 
-@app.get("/api/v1/health", tags=["Operations"], description="Liveness: the API process is serving requests.")
+@app.get("/api/v1/health", tags=["Operations"], operation_id="getHealth",
+         description="Liveness: the API process is serving requests.")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/v1/health/ready", tags=["Operations"],
+@app.get("/api/v1/health/ready", tags=["Operations"], operation_id="getReadiness",
          description="Readiness: the API can reach PostgreSQL. Returns 503 when the database is unavailable.",
          responses={503: {"description": "Database unavailable"}})
 def ready(session: Session = Depends(get_session)) -> dict[str, str]:
     session.execute(text("SELECT 1"))
     return {"status": "ready", "version": API_VERSION, "environment": os.environ.get("EMARKET_ENV", "local")}
+
+
+_generated_openapi = app.openapi
+
+
+def openapi_with_examples() -> dict:
+    """FastAPI's generated schema plus descriptions and captured examples (backend/app/openapi_docs.py)."""
+    if app.openapi_schema is None:
+        app.openapi_schema = add_examples(_generated_openapi(), private_area, SEARCH_PATHS)
+    return app.openapi_schema
+
+
+app.openapi = openapi_with_examples
