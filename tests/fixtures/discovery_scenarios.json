@@ -1,0 +1,50 @@
+{
+  "query": "gaming laptop for programming and study",
+  "view_products": [
+    "laptop_a",
+    "laptop_b"
+  ],
+  "relevant_products": [
+    "laptop_a",
+    "laptop_b",
+    "laptop_c",
+    "laptop_d",
+    "laptop_e"
+  ],
+  "non_relevant_products": [
+    "accessory"
+  ],
+  "cart_product": "audio",
+  "popular_product": "laptop_e",
+  "products": {
+    "laptop_a": {
+      "source_id": "B09ZKZHFM8",
+      "name": "Lenovo Newest Legion 5 15.6\" 165Hz FHD High Performance Gaming Laptop, AMD 8-Core Ryzen 7-5800H, GeForce RTX 3070 8GB (TGP 130W), USB-C, Win11 Home, with Mouse Pad (16GB RAM | 1TB PCIe SSD)"
+    },
+    "laptop_b": {
+      "source_id": "B0BGMJX4RN",
+      "name": "GIGABYTE AERO 16 XE5-16\" 4K/UHD+ Samsung AMOLED, Intel Core i7-12700H, NVIDIA GeForce RTX 3070 Ti Laptop GPU 8GB GDDR6, 32GB DDR5 RAM, 2TB SSD,Win11 Pro Laptop (AERO 16 XE5-73US948HP)"
+    },
+    "laptop_c": {
+      "source_id": "B0BMXFDSKM",
+      "name": "HP 15.6\" Micro-Edge HD Laptop, Intel Core i3-1115G4 up to 4.1GHz (Beat i5-1035G4), 16GB RAM, 512GB PCIe SSD, Wi-Fi 6, Lightweight, Bluetooth, Webcam, Fast Charge, 11 Hours Battery Life, HDMI, Win11"
+    },
+    "laptop_d": {
+      "source_id": "B077BNJHVJ",
+      "name": "ASUS UX430UN-NB71 ZenBook 14\" Ultra-Slim Laptop with 14 inch FHD Display, Intel Core i7-8550U (up to 4.00 GHz)"
+    },
+    "laptop_e": {
+      "source_id": "B09432ZFQ6",
+      "name": "Acer Aspire 3 Laptop, 17.3'' HD+ 1600 x 900, 3.60GHz Intel Core i5-1035G, 20GB DDR4 RAM, 128GB SSD + 1TB HDD, DVD-Writer, Windows 10, A317-52"
+    },
+    "audio": {
+      "source_id": "B09QSNNBBV",
+      "name": "erjigo Earphone, Customized Comfort, GK-GS10Earbuds, 4BA+1DD Configuration, Noise-canceling Headphone, HiFi Sports&Fitness Headphones (Black no mic)"
+    },
+    "accessory": {
+      "source_id": "B0178F72E6",
+      "name": "HP Elitebook 8560W New Replacement LCD Screen for Laptop LED HD Matte"
+    }
+  },
+  "curation": "Manually selected real laptop systems versus replacement LCD, before inspecting recommendations. Seed source identifiers resolve to live IDs at preflight."
+}
