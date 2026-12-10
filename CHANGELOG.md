@@ -9,6 +9,9 @@ See the [lifecycle plan](docs/course/08-API-Lifecycle.md) for the compatibility 
 - Search ranking moves accessories of the searched product below the product itself (for example laptop
   stands, sleeves, and screens for `laptop`, sharpeners for `pencil`). Queries that name an accessory are
   unchanged. Configure with `EMARKET_SEARCH_ACCESSORY_PENALTY` (default 0.5, 1 disables).
+- Search corrects misspelled query words that appear nowhere in the catalog to the closest word used in
+  product titles (`aptop` → `laptop`, `sneekers` → `sneakers`). Typing suggestions are unchanged. Set
+  `EMARKET_SEARCH_SPELLING=0` to disable.
 
 ## 1.3.0 – 2026-12-08
 

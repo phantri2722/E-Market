@@ -464,6 +464,11 @@ unchanged. Set `EMARKET_SEARCH_ACCESSORY_PENALTY=1` for the search service to tu
 between 0 and 1 to tune it (default 0.5). See the
 [accessory demotion note](docs/course/search-accessory-demotion.md).
 
+Full search results also correct misspelled words against the words used in product titles, so `aptop`
+searches for `laptop` and `sneekers` for `sneakers`. A word is changed only when it appears nowhere in
+the catalog; typing suggestions are not corrected. Set `EMARKET_SEARCH_SPELLING=0` for the search service
+to turn this off. See the [spelling correction note](docs/course/search-spelling-correction.md).
+
 After changing an API contract, update and verify the
 [public OpenAPI specification](docs/e-market/openapi.yaml) and the
 [internal search specification](docs/e-market/openapi-search.yaml):

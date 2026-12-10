@@ -71,7 +71,6 @@ trình Excel trong `search-eval/HUONG-DAN.md` để có số liệu chính thứ
 
 ## Hạn chế và hướng tiếp theo
 
-- Quy tắc viết cho tên sản phẩm tiếng Anh; catalog tiếng Việt cần bổ sung danh từ phụ kiện.
 - Phần lấp chỗ khi catalog ít hàng (`tablet`, `mouse`) vẫn là hàng không liên quan. Cần cách hiện "không tìm thấy"
   hoặc cắt bớt kết quả kém, kết hợp cosine với việc từ khóa có trong tên sản phẩm hay không.
 - Cộng điểm khi từ khóa trùng tên danh mục (sửa được `book`) đã thử nhưng chưa đưa vào.

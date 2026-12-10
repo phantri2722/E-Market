@@ -1,5 +1,6 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
+from functools import cached_property
 
 import numpy as np
 
@@ -9,6 +10,7 @@ from .accessories import configured_penalty, demote_accessories
 from .bm25 import CANDIDATE_LIMIT, BM25Index, normalize_lexical_text, tokenize
 from .embeddings import BoundedQueryEncoder, VectorBatch
 from .schemas import CATEGORY_PREVIEW_LIMIT, PRODUCT_PREVIEW_LIMIT
+from .spelling import SpellingCorrector, spelling_enabled
 
 RRF_CONSTANT = 60
 PREVIEW_CANDIDATE_LIMIT = 20
@@ -84,10 +86,16 @@ class SearchSnapshot:
                         key=lambda item: (-item[1], self.semantic_ids[item[0]]))
         return [self.semantic_ids[position] for position, _ in ranked[:limit]]
 
+    @cached_property
+    def spelling(self) -> SpellingCorrector:
+        return SpellingCorrector(self.title_words, lambda word: word in self.keyword.postings)
+
     def rank(
         self, query: str, eligible_ids: set[int], encoder: BoundedQueryEncoder | None = None,
-        accessory_penalty: float | None = None,
+        accessory_penalty: float | None = None, correct_spelling: bool | None = None,
     ) -> list[int]:
+        if spelling_enabled() if correct_spelling is None else correct_spelling:
+            query = self.spelling.correct(query)
         rankings = [self.keyword.rank(query, eligible_ids)]
         if encoder is not None and eligible_ids.intersection(self.semantic_ids) and tokenize(query):
             query_vector = encoder.embed(query)
