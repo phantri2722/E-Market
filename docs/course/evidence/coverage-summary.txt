@@ -2,12 +2,18 @@ Name                                                     Stmts   Miss  Cover
 ----------------------------------------------------------------------------
 backend/__init__.py                                          0      0   100%
 backend/app/__init__.py                                      0      0   100%
+backend/app/circuit_breaker.py                              74      1    99%
 backend/app/database.py                                     31      3    90%
+backend/app/dependencies_health.py                          54     10    81%
 backend/app/errors.py                                       15      0   100%
-backend/app/main.py                                        139      0   100%
-backend/app/observability.py                                78      5    94%
+backend/app/http_cache.py                                   35      0   100%
+backend/app/logging_setup.py                                26      3    88%
+backend/app/main.py                                        143      0   100%
+backend/app/observability.py                                82      3    96%
 backend/app/openapi_docs.py                                 79      1    99%
-backend/app/rate_limit.py                                   26      6    77%
+backend/app/prometheus.py                                   46      0   100%
+backend/app/rate_limit.py                                   26      5    81%
+backend/app/shutdown.py                                      8      0   100%
 backend/commerce/__init__.py                                 0      0   100%
 backend/commerce/accounts/__init__.py                        0      0   100%
 backend/commerce/accounts/authentication.py                140      8    94%
@@ -19,8 +25,8 @@ backend/commerce/accounts/schemas.py                        60      1    98%
 backend/commerce/accounts/service.py                       110      5    95%
 backend/commerce/admin/__init__.py                           0      0   100%
 backend/commerce/admin/routes.py                            75      1    99%
-backend/commerce/admin/schemas.py                          127      1    99%
-backend/commerce/admin/service.py                          216     17    92%
+backend/commerce/admin/schemas.py                          150      1    99%
+backend/commerce/admin/service.py                          237     17    93%
 backend/commerce/audit.py                                   16      0   100%
 backend/commerce/cart/__init__.py                            0      0   100%
 backend/commerce/cart/models.py                              9      0   100%
@@ -32,13 +38,13 @@ backend/commerce/catalog/__init__.py                         0      0   100%
 backend/commerce/catalog/management.py                      38      0   100%
 backend/commerce/catalog/models.py                          51      0   100%
 backend/commerce/catalog/queries.py                         79      1    99%
-backend/commerce/catalog/routes.py                          35      0   100%
+backend/commerce/catalog/routes.py                          34      0   100%
 backend/commerce/catalog/schemas.py                         36      0   100%
-backend/commerce/catalog/v2.py                             103      5    95%
+backend/commerce/catalog/v2.py                             101      5    95%
 backend/commerce/orders/__init__.py                          0      0   100%
 backend/commerce/orders/models.py                           44      0   100%
 backend/commerce/orders/queries.py                          43      0   100%
-backend/commerce/orders/routes.py                           35      0   100%
+backend/commerce/orders/routes.py                           38      0   100%
 backend/commerce/orders/schemas.py                          66      0   100%
 backend/commerce/orders/service.py                         129      1    99%
 backend/commerce/reviews/__init__.py                         0      0   100%
@@ -69,7 +75,7 @@ backend/discovery/homepage/query_embeddings.py              18      0   100%
 backend/discovery/homepage/ranking.py                       51     17    67%
 backend/discovery/homepage/routes.py                        34      1    97%
 backend/discovery/homepage/schemas.py                       34      1    97%
-backend/discovery/homepage/worker.py                        54     36    33%
+backend/discovery/homepage/worker.py                        56     36    36%
 backend/discovery/search/__init__.py                         0      0   100%
 backend/discovery/search/backfill.py                        42      2    95%
 backend/discovery/search/bm25.py                            35      0   100%
@@ -81,10 +87,10 @@ backend/discovery/search/main.py                            83     11    87%
 backend/discovery/search/models.py                          51      0   100%
 backend/discovery/search/phrase_embeddings.py               29      1    97%
 backend/discovery/search/ranking.py                         85      2    98%
-backend/discovery/search/routes.py                          62      1    98%
+backend/discovery/search/routes.py                          77      1    99%
 backend/discovery/search/schemas.py                         61      0   100%
 backend/discovery/search/submissions.py                     18      0   100%
-backend/discovery/search/worker.py                          79     58    27%
+backend/discovery/search/worker.py                          81     58    28%
 backend/discovery/similar_products/__init__.py               0      0   100%
 backend/discovery/similar_products/events.py                23      3    87%
 backend/discovery/similar_products/image_embeddings.py      50     25    50%
@@ -93,12 +99,11 @@ backend/discovery/similar_products/images.py               127     58    54%
 backend/discovery/similar_products/models.py                22      0   100%
 backend/discovery/similar_products/queries.py               58      3    95%
 backend/discovery/similar_products/routes.py                14      0   100%
-backend/discovery/similar_products/worker.py               100    100     0%
+backend/discovery/similar_products/worker.py               102    102     0%
 backend/messaging/__init__.py                                0      0   100%
 backend/messaging/consumer.py                               30      1    97%
 backend/messaging/outbox.py                                 20      1    95%
 backend/messaging/rabbitmq.py                               76      1    99%
-backend/messaging/relay.py                                  70     36    49%
+backend/messaging/relay.py                                  72     36    50%
 ----------------------------------------------------------------------------
-TOTAL                                                     5133    532    90%
-136 passed, 1 warning in 74.67s (0:01:14)
+TOTAL                                                     5451    545    90%

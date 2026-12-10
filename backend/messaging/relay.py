@@ -10,6 +10,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.database import get_session_factory
+from backend.app.logging_setup import configure_logging
+from backend.app.shutdown import stop_on_sigterm
 
 from .outbox import OutboxEvent
 from .rabbitmq import (
@@ -60,8 +62,8 @@ def report_backlog(sessions: sessionmaker[Session]) -> None:
 
 
 def main() -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    logging.getLogger("pika").setLevel(logging.WARNING)
+    configure_logging()
+    stop_on_sigterm()
     if not (database_url := os.environ.get("DATABASE_URL")):
         logger.error("Set DATABASE_URL before starting the outbox relay.")
         return 1

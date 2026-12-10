@@ -1,6 +1,6 @@
 # Security review
 
-Phạm vi: E-Market API 1.3.0 (FastAPI) và search service nội bộ. Đối chiếu theo OWASP API Security Top 10
+Phạm vi: E-Market API 1.4.0 (FastAPI) và search service nội bộ. Đối chiếu theo OWASP API Security Top 10
 (2023). Mỗi kiểm soát có test tự động (pytest) và/hoặc request trong thư mục *08 Security checks* của
 [Postman collection](../postman/E-Market.postman_collection.json) — kết quả chạy ở
 [evidence/newman-run.txt](evidence/newman-run.txt).
@@ -72,8 +72,10 @@ Kiểm thử truy cập chéo (tự động):
 | Đăng nhập/đăng ký/đổi mật khẩu | 10/phút/địa chỉ + đường dẫn |
 | Báo cáo review/sản phẩm | 20/phút/địa chỉ |
 | Trợ lý mua sắm | 30/phút/địa chỉ |
+| Tìm kiếm `/search` · gợi ý `/search/previews` | 120 · 300/phút/địa chỉ (`EMARKET_SEARCH_RATE_LIMIT`, `EMARKET_PREVIEW_RATE_LIMIT`) |
+| Đặt hàng `POST /checkouts` | 30/phút/địa chỉ (`EMARKET_CHECKOUT_RATE_LIMIT`) |
 | Kích thước trang | `limit` ≤ 50 (danh sách riêng tư), ≤ 100 (v2) |
-| Gọi search service | timeout 4 s; mã hóa truy vấn timeout 0,25 s → fallback keyword |
+| Gọi search service | timeout 4 s; mã hóa truy vấn timeout 0,25 s → fallback keyword; **circuit breaker** mở sau 5 lỗi liên tiếp, trả 503 + `Retry-After` ngay trong 30 s |
 
 **Hạn chế:** bộ đếm nằm trong bộ nhớ từng process; khi chạy nhiều worker/instance, giới hạn thực tế nhân
 theo số process. Khuyến nghị chuyển sang bộ đếm dùng chung (PostgreSQL/Redis) hoặc API gateway khi triển khai thật.
@@ -81,7 +83,10 @@ theo số process. Khuyến nghị chuyển sang bộ đếm dùng chung (Postgr
 ## 6. Logging, giám sát, audit (API9/API10)
 
 - `X-Request-ID` cho mọi request (nhận từ client nếu hợp lệ, ngược lại tự sinh) và trong log.
-- Metrics RED theo route (`/api/v1/admin/system/status`): số request, 4xx, 5xx, thời gian trung bình, p95.
+- Metrics RED theo route (`/api/v1/admin/system/status`): số request, 4xx, 5xx, thời gian trung bình, p95;
+  kèm trạng thái phụ thuộc, hàng đợi/DLQ, circuit và danh sách cảnh báo. Bản Prometheus ở `GET /api/v1/metrics`,
+  **tắt mặc định** (404) và cần bearer token `EMARKET_METRICS_TOKEN` khi bật.
+- Log truy cập dạng text hoặc JSON (`EMARKET_LOG_FORMAT=json`), chỉ ghi template route, không ghi query string.
 - **Audit log** (`audit_events`): mọi thao tác của admin và seller (tạo/sửa danh mục, tạo nhân sự, thêm/bớt
   thành viên shop, xử lý báo cáo, gửi/giao đơn, tạo/sửa/rút sản phẩm) lưu người thực hiện, hành động, đối tượng,
   thời điểm — 14 điểm gọi `record_audit`.

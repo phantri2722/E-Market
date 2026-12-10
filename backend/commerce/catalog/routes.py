@@ -19,25 +19,33 @@ ProductId = Annotated[
     AfterValidator(validate_product_id),
 ]
 
+CACHE_HEADERS = {
+    "Cache-Control": {"description": "`public, no-cache`: caches must revalidate with If-None-Match before reuse",
+                      "schema": {"type": "string"}},
+    "ETag": {"description": "Weak entity tag of the representation", "schema": {"type": "string"}},
+}
+NOT_MODIFIED = {304: {"description": "Not Modified: If-None-Match matched the current ETag; no body",
+                      "headers": CACHE_HEADERS}}
+
+
 router = APIRouter(
     prefix="/api/v1",
     tags=["Catalog"],
-    responses={
-        200: {"headers": {"Cache-Control": {"schema": {"type": "string", "const": "no-store"}}}},
+    responses=NOT_MODIFIED | {
+        200: {"headers": CACHE_HEADERS},
         500: {"description": "Unexpected server error"},
         503: {"model": CatalogError, "description": "Catalog temporarily unavailable"},
     },
 )
 
 
-@router.get("/categories", operation_id="listCategories")
-def list_categories(response: Response, session: CatalogSession) -> CategoryCollection:
-    response.headers["Cache-Control"] = "no-store"
+@router.get("/categories", operation_id="listCategories", responses={200: {"headers": CACHE_HEADERS | {
+    "Cache-Control": {"description": "`public, max-age=60`", "schema": {"type": "string"}}}}})
+def list_categories(session: CatalogSession) -> CategoryCollection:
     return CategoryCollection(items=queries.list_categories(session))
 
 
-DEPRECATION_HEADERS = {
-    "Cache-Control": {"schema": {"type": "string", "const": "no-store"}},
+DEPRECATION_HEADERS = CACHE_HEADERS | {
     "Deprecation": {"description": "RFC 9745 deprecation date (@unix-seconds)", "schema": {"type": "string"}},
     "Sunset": {"description": "RFC 8594 date after which v1 catalog reads return 410", "schema": {"type": "string"}},
     "Link": {"description": "successor-version link to the v2 resource", "schema": {"type": "string"}},
@@ -67,7 +75,6 @@ def list_products(
     page = queries.list_products(session, category=category, limit=limit, offset=offset)
     if page is None:
         raise HTTPException(status_code=404, detail="Category not found")
-    response.headers["Cache-Control"] = "no-store"
     _deprecate(response, "/api/v2/products")
     return page
 
@@ -83,6 +90,5 @@ def get_product(product_id: ProductId, response: Response, session: CatalogSessi
     product = queries.get_product(session, int(product_id))
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
-    response.headers["Cache-Control"] = "no-store"
     _deprecate(response, f"/api/v2/products/{product_id}")
     return product

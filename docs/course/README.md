@@ -15,6 +15,7 @@
 | T15 | Performance evidence | [06-Performance-Report.md](06-Performance-Report.md), [evidence/load/](evidence/load/), [perf/locustfile.py](../../perf/locustfile.py) |
 | T15 | Security review | [07-Security-Review.md](07-Security-Review.md) |
 | T15 | Lifecycle plan (versioning, deprecation, migration, release, monitoring) | [08-API-Lifecycle.md](08-API-Lifecycle.md), [CHANGELOG.md](../../CHANGELOG.md) |
+| T15 | Vận hành: circuit breaker, rate limit, cache, cảnh báo, metrics, log, replay DLQ, Docker, sao lưu | [11-Operations.md](11-Operations.md) |
 | T15 | API as a product | [09-API-as-a-Product.md](09-API-as-a-Product.md) |
 | T15 | Báo cáo cuối kỳ | [10-Final-Report.md](10-Final-Report.md) |
 | T12–T15 | Báo cáo tiến độ 1–2 trang | [progress/](progress/) |

@@ -9,6 +9,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.database import get_session_factory
+from backend.app.logging_setup import configure_logging
+from backend.app.shutdown import stop_on_sigterm
 from backend.messaging.consumer import consume_delivery
 from backend.messaging.rabbitmq import (
     PRODUCT_PAGE_DEAD_LETTER_QUEUE, PRODUCT_PAGE_QUEUE, ConfirmedPublisher, RejectedPublish,
@@ -80,8 +82,8 @@ def maintain_image_jobs(sessions: sessionmaker[Session], stop: Event) -> None:
 
 
 def main() -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    logging.getLogger("pika").setLevel(logging.WARNING)
+    configure_logging()
+    stop_on_sigterm()
     if not (database_url := os.environ.get("DATABASE_URL")):
         logger.error("Set DATABASE_URL before starting the product-page worker.")
         return 1

@@ -96,7 +96,38 @@ function StatusPanel({ userId }: { userId: string }) {
         <div className={data.outbox.retried_pending > 0 ? "tile-warn" : undefined}><Icon name="chart" /><span>Retried events</span><strong>{data.outbox.retried_pending}</strong></div>
         <div className={data.open_review_reports > 0 ? "tile-alert" : undefined}><Icon name="star" /><span>Open review reports</span><strong><a href="/admin/reports">{data.open_review_reports}</a></strong></div>
         <div className={data.open_product_reports > 0 ? "tile-alert" : undefined}><Icon name="flag" /><span>Open listing reports</span><strong><a href="/admin/reports">{data.open_product_reports}</a></strong></div>
+        {data.dependencies.map((dependency) => (
+          <div key={dependency.name} className={dependency.status === "ok" ? "tile-good" : dependency.status === "down" ? "tile-alert" : "tile-warn"}
+            title={dependency.detail}><Icon name={dependency.status === "ok" ? "check" : "bolt"} /><span>{dependency.name}</span>
+            <strong>{dependency.status.toUpperCase()}</strong></div>
+        ))}
+        {data.circuits.map((circuit) => (
+          <div key={circuit.name} className={circuit.state === "closed" ? "tile-good" : "tile-alert"}
+            title={`${circuit.rejected_calls} calls rejected, opened ${circuit.opened_count} times`}>
+            <Icon name="shield" /><span>Circuit {circuit.name}</span><strong>{circuit.state.replace("_", "-")}</strong></div>
+        ))}
       </div>
+      <h2>Alerts</h2>
+      {data.alerts.length === 0 ? <p className="notice-success" role="status">No alerts. Every check passed.</p> : (
+        <ul className="alert-list">
+          {data.alerts.map((alert) => (
+            <li key={`${alert.code}-${alert.message}`} className={`alert-${alert.severity}`}>
+              <span className="badge">{alert.severity}</span> <code>{alert.code}</code> {alert.message}</li>
+          ))}
+        </ul>
+      )}
+      {data.queues.length > 0 && <>
+        <h2>Event queues</h2>
+        <table className="console-table">
+          <thead><tr><th>Queue</th><th>Messages</th><th>Kind</th></tr></thead>
+          <tbody>
+            {data.queues.map((queue) => (
+              <tr key={queue.name} className={queue.dead_letter && queue.messages > 0 ? "row-alert" : undefined}>
+                <td><code>{queue.name}</code></td><td>{queue.messages}</td><td>{queue.dead_letter ? "dead letter" : "work"}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </>}
       <h2>Route metrics (this API process)</h2>
       <button className="account-secondary" type="button" onClick={reload}>Refresh</button>
       <table className="console-table">

@@ -1,14 +1,14 @@
 # Test report
 
-**Phiên bản:** API 1.3.0 · **Ngày chạy:** 2026-12-08 · **Môi trường:** Ubuntu, Python 3.12, PostgreSQL 17 và
+**Phiên bản:** API 1.4.0 · **Ngày chạy:** 2026-12-10 · **Môi trường:** Ubuntu, Python 3.12, PostgreSQL 17 và
 RabbitMQ 4.2 (Docker Compose), database kiểm thử riêng `emarket_catalog_test`, vhost `emarket_test`.
 
 ## 1. Tổng hợp
 
 | Bộ kiểm thử | Công cụ | Số ca | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| Unit + integration + API (backend) | pytest, FastAPI TestClient, PostgreSQL/RabbitMQ thật | **136** | **136 pass, 0 fail, 0 skip** (74,7 s) | [pytest-junit.xml](evidence/pytest-junit.xml), [pytest-summary.txt](evidence/pytest-summary.txt) |
-| Độ phủ backend | pytest-cov | 5.133 câu lệnh | **90%** (532 chưa phủ) | [coverage-summary.txt](evidence/coverage-summary.txt) |
+| Unit + integration + API (backend) | pytest, FastAPI TestClient, PostgreSQL/RabbitMQ thật | **150** | **150 pass, 0 fail, 0 skip** (51,3 s) | [pytest-junit.xml](evidence/pytest-junit.xml), [pytest-summary.txt](evidence/pytest-summary.txt) |
+| Độ phủ backend | pytest-cov | 5.451 câu lệnh | **90%** (545 chưa phủ) | [coverage-summary.txt](evidence/coverage-summary.txt) |
 | End-to-end API (luồng nghiệp vụ + bảo mật) | Postman / newman | 67 request, **131 assertion** | **131 pass, 0 fail** | [newman-run.txt](evidence/newman-run.txt), [newman-junit.xml](evidence/newman-junit.xml) |
 | Hợp đồng API | `scripts.export_openapi --check` | 2 spec | khớp code | CI |
 | Frontend | `tsc --noEmit` + `vite build` | toàn bộ `frontend/src` | build thành công, 0 lỗi kiểu | CI job `frontend` |
@@ -29,6 +29,7 @@ npx newman run docs/postman/E-Market.postman_collection.json -e docs/postman/E-M
 |---|---:|---|
 | `test_catalog_api.py` | 18 | Danh mục, danh sách/chi tiết sản phẩm, phân trang, validation id, OpenAPI |
 | `test_search_api.py` | 18 | Lọc, search service lỗi → `503` chung, preview, tách API công khai/nội bộ |
+| `test_operations.py` | 14 | **Circuit breaker** (mở, fail-fast, half-open), rate limit search/preview/checkout, **ETag/304** và chính sách cache, metrics Prometheus, cảnh báo, probe phụ thuộc, log JSON, SIGTERM, **replay DLQ** (broker thật) |
 | `test_buyer_accounts.py` | 10 | Đăng ký, đăng nhập, refresh xoay vòng, đăng xuất thu hồi, đổi mật khẩu, Google, rate limit |
 | `test_buyer_checkout.py` | 9 | Receipt, đổi giá → 409, **idempotency, replay đồng thời, tranh đơn vị cuối**, rollback, sự kiện sau khi broker phục hồi |
 | `test_buyer_orders.py` | 9 | Lịch sử, hủy đơn một lần, hoàn kho, truy cập chéo 404, Origin 403 |
@@ -77,4 +78,5 @@ npx newman run docs/postman/E-Market.postman_collection.json -e docs/postman/E-M
 | 4 | Trợ lý không gợi ý gì cho "waterproof hat" khi search service không chạy | `test_shopping_assistant.py` | Fallback xếp hạng theo số từ khớp, báo rõ đặc tính chưa xác nhận |
 | 5 | Script tạo nhân sự có thể đọc đối tượng đã tách khỏi session | review code | Lấy `user_id` trong transaction |
 | 6 | Kỳ vọng sai mã trạng thái đăng nhập trong Postman (200 thay vì 201 Created) | newman | Sửa assertion theo hợp đồng |
+| 8 | Log truy cập của API (có `request_id`) **không bao giờ được in** khi chạy bằng uvicorn vì root logger chưa có handler | Chạy uvicorn thật, đếm dòng log | `configure_logging()` dùng chung cho API, relay, worker; test `test_access_log_carries_request_fields` |
 | 7 | Dưới tải 40 người dùng, 14,9% truy vấn tìm kiếm rơi về keyword-only vì encoder bận (còn 0,2% sau khi sửa) | Locust + metrics mới | Cache vector truy vấn ([06](06-Performance-Report.md)) |

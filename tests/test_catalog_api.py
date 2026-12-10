@@ -10,7 +10,7 @@ def test_seeded_categories_and_parent_browsing(catalog):
     client, _ = catalog
     response = client.get("/api/v1/categories")
     assert response.status_code == 200
-    assert response.headers["Cache-Control"] == "no-store"
+    assert response.headers["Cache-Control"] == "public, max-age=60"
     categories = response.json()["items"]
     assert sum(category["parent_slug"] is None for category in categories) == 4
     assert sum(category["parent_slug"] is not None for category in categories) == 12
@@ -111,7 +111,8 @@ def test_product_reads_live_price_stock_and_ordered_images(catalog):
     product = session.scalar(select(Product).order_by(Product.id).limit(1))
     response = client.get(f"/api/v1/products/{product.id}")
     assert response.status_code == 200
-    assert response.headers["Cache-Control"] == "no-store"
+    # Shared caches may keep it but must revalidate (ETag), so price and stock are never stale.
+    assert response.headers["Cache-Control"] == "public, no-cache" and response.headers["ETag"]
     detail = response.json()
     assert detail["id"] == str(product.id)
     assert detail["unit_price_vnd"] == str(product.unit_price)
