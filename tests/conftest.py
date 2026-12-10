@@ -90,3 +90,13 @@ def broker():
         for queue in (SEARCH_QUEUE, SEARCH_DEAD_LETTER_QUEUE):
             channel.queue_purge(queue)
         yield channel, ConfirmedPublisher(channel)
+
+
+@pytest.fixture(autouse=True)
+def fresh_process_guards(monkeypatch):
+    """Rate-limit windows and circuit breakers are per-process state; start every test from zero."""
+    from backend.app import circuit_breaker, rate_limit
+
+    monkeypatch.setattr(rate_limit, "_windows", {})
+    for breaker in circuit_breaker.REGISTRY.values():
+        breaker.reset()

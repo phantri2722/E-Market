@@ -345,7 +345,7 @@ OPERATIONS: dict[str, dict[str, Any]] = {
         }, "Healthy")}},
     },
     "getHealth": {"responses": {"200": {"ok": _ex({"status": "ok"}, "Serving")}}},
-    "getReadiness": {"responses": {"200": {"ready": _ex({"status": "ready", "version": "1.3.0", "environment": "local"}, "Database reachable")}}},
+    "getReadiness": {"responses": {"200": {"ready": _ex({"status": "ready", "version": "1.4.0", "environment": "local"}, "Database reachable")}}},
 }
 
 def _validation_example(path: str, operation: dict) -> dict | None:

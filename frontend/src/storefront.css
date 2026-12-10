@@ -476,3 +476,13 @@ p.notice { margin: .5rem 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Admin system status: alerts and queues */
+.notice-success { padding: .75rem 1rem; border-radius: var(--radius-sm, 10px); background: var(--success-50); color: var(--success); font-weight: 600; }
+.alert-list { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: .5rem; }
+.alert-list li { padding: .7rem 1rem; border-radius: var(--radius-sm, 10px); border: 1px solid var(--border); background: var(--surface-2); }
+.alert-list .alert-warning { background: var(--warning-50); border-color: transparent; }
+.alert-list .alert-warning .badge { color: var(--warning); }
+.alert-list .alert-critical { background: var(--danger-50); border-color: transparent; }
+.alert-list .alert-critical .badge { color: var(--danger); }
+.console-table .row-alert td { background: var(--danger-50); }

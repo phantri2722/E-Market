@@ -25,6 +25,11 @@ export type SystemStatus = {
   open_product_reports: number;
   routes: { route: string; requests: number; server_errors: number; client_errors: number; mean_ms: number | null;
             p95_upper_bound_ms: number | null }[];
+  dependencies: { name: string; status: "ok" | "degraded" | "down"; detail: string }[];
+  queues: { name: string; messages: number; dead_letter: boolean }[];
+  circuits: { name: string; state: "closed" | "open" | "half_open"; consecutive_failures: number; opened_count: number;
+              rejected_calls: number; retry_after_seconds: number | null }[];
+  alerts: { severity: "warning" | "critical"; code: string; message: string }[];
 };
 
 const admin = (path: string) => `/admin${path}`;

@@ -8,7 +8,7 @@ staff, shops, and moderation in the admin console.
 | Document | Purpose |
 | --- | --- |
 | [API quickstart and integration guide](docs/course/04-API-Guide.md) | Authentication, conventions, examples, integration workflow |
-| [OpenAPI 1.3.0](docs/e-market/openapi.yaml) | Contract; Swagger UI at `http://127.0.0.1:8000/docs` |
+| [OpenAPI 1.4.0](docs/e-market/openapi.yaml) | Contract; Swagger UI at `http://127.0.0.1:8000/docs` |
 | [Postman collection](docs/postman/E-Market.postman_collection.json) | End-to-end flow and security checks (newman) |
 | [Course deliverables](docs/course/README.md) | Brief, architecture, patterns, tests, performance, security, lifecycle, final report |
 | [CHANGELOG](CHANGELOG.md) | Release history and deprecations |
@@ -453,6 +453,9 @@ The [Locust load test](perf/locustfile.py) simulates anonymous shoppers and sign
 locust -f perf/locustfile.py --host http://127.0.0.1:8000 --headless -u 50 -r 10 -t 3m --csv load
 ```
 
+Every simulated user shares one IP address, so start the API with a higher search limit for load tests
+(for example `EMARKET_SEARCH_RATE_LIMIT=100000`); otherwise the run measures `429` responses.
+
 Results and the analysis are in the [performance report](docs/course/06-Performance-Report.md). The
 search service exposes query-encoder counters at `http://127.0.0.1:8001/internal/v1/metrics`
 (`semantic_fallbacks` counts searches served by keyword ranking only). Repeated queries reuse a cached
@@ -466,6 +469,41 @@ After changing an API contract, update and verify the
 uv run --locked python -m scripts.export_openapi
 uv run --locked python -m scripts.export_openapi --check
 ```
+
+## Run everything in Docker
+
+The `app` Compose profile runs the API, search service, relay, three workers, and an nginx storefront
+from two images (`Dockerfile`, `frontend/Dockerfile`). Plain `docker compose up` still starts only
+PostgreSQL and RabbitMQ.
+
+```sh
+docker compose --profile app up -d --build --wait
+docker compose --profile app exec api /opt/venv/bin/python -m scripts.reset_demo --yes   # first run only
+```
+
+Open `http://127.0.0.1:8080` (Swagger UI at `/docs`). Only nginx publishes a port; set
+`EMARKET_WEB_PORT` to change it. Models are cached in the `models` volume, and containers log JSON.
+
+## Operations
+
+The [operations guide](docs/course/11-Operations.md) covers the circuit breaker, rate limits, HTTP
+caching, alerts, metrics, dead-letter replay, graceful shutdown, and backups.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `EMARKET_SEARCH_RATE_LIMIT`, `EMARKET_PREVIEW_RATE_LIMIT`, `EMARKET_CHECKOUT_RATE_LIMIT` | 120, 300, 30 | Requests per minute per client address |
+| `EMARKET_SEARCH_BREAKER_FAILURES`, `EMARKET_SEARCH_BREAKER_RESET_SECONDS` | 5, 30 | Open the search circuit after this many failures, for this long |
+| `EMARKET_LOG_FORMAT` | `text` | `json` writes one JSON object per log line |
+| `EMARKET_METRICS_TOKEN` | unset | Enables `GET /api/v1/metrics` (Prometheus) for this bearer token |
+
+```sh
+uv run --locked --env-file .env python -m scripts.replay_dead_letters --queue search --dry-run
+scripts/backup_database.sh                       # backups/emarket-<UTC time>.dump, keeps 7
+scripts/restore_database.sh backups/<file>.dump  # asks for the database name first
+```
+
+The admin console's **System status** page lists dependency health, queue and dead-letter depths,
+circuit state, and alerts.
 
 ## Reproduce the search evaluation
 

@@ -7,7 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
+from backend.app.circuit_breaker import CircuitBreaker
 from backend.app.database import get_session
+from backend.app.rate_limit import rate_limit
 from backend.commerce.accounts.authentication import (
     BEARER_CREDENTIALS, BUYER, SESSION, get_current_buyer, unauthorized, valid_storefront_origin,
 )
@@ -22,14 +24,33 @@ from .schemas import (
 from .submissions import record_submission
 
 router = APIRouter(prefix="/api/v1", tags=["Search"])
+# Stop calling a failing search service for a while instead of waiting for every timeout.
+SEARCH_BREAKER = CircuitBreaker(
+    "search-service",
+    failure_threshold=int(os.environ.get("EMARKET_SEARCH_BREAKER_FAILURES", "5")),
+    reset_seconds=float(os.environ.get("EMARKET_SEARCH_BREAKER_RESET_SECONDS", "30")),
+)
+# Search and previews run the ranking models, the most CPU-heavy work behind the public API.
+SEARCH_LIMIT = [Depends(rate_limit("search", int(os.environ.get("EMARKET_SEARCH_RATE_LIMIT", "120"))))]
+PREVIEW_LIMIT = [Depends(rate_limit("search-previews", int(os.environ.get("EMARKET_PREVIEW_RATE_LIMIT", "300"))))]
+RETRY_AFTER = {"Retry-After": {"description": "Seconds to wait before retrying", "schema": {"type": "integer"}}}
 SEARCH_READ_RESPONSES = {
     200: {"headers": {"Cache-Control": {"schema": {"type": "string", "const": "no-store"}}}},
     404: {"model": CatalogError, "description": "Category not found"},
-    503: {"model": CatalogError, "description": "Search temporarily unavailable"},
+    503: {"model": CatalogError, "description": "Search temporarily unavailable. When the circuit breaker is open "
+          "the response is immediate and carries Retry-After.", "headers": RETRY_AFTER},
 }
+RATE_LIMITED = {429: {"model": CatalogError, "description": "Too many searches from this client", "headers": RETRY_AFTER}}
+
+
+def search_unavailable(retry_after: int | None = None) -> HTTPException:
+    headers = {"Retry-After": str(retry_after)} if retry_after else None
+    return HTTPException(503, "Search temporarily unavailable", headers=headers)
 
 
 def request_search[Result: BaseModel](path: str, request: RankRequest, model: type[Result]) -> Result:
+    if not SEARCH_BREAKER.allow():
+        raise search_unavailable(SEARCH_BREAKER.retry_after())
     service_url = os.environ.get("SEARCH_SERVICE_URL", "http://127.0.0.1:8001").rstrip("/")
     try:
         response = httpx.post(
@@ -39,9 +60,12 @@ def request_search[Result: BaseModel](path: str, request: RankRequest, model: ty
             trust_env=False,
         )
         response.raise_for_status()
-        return model.model_validate_json(response.content)
+        result = model.model_validate_json(response.content)
     except (httpx.HTTPError, ValidationError):
-        raise HTTPException(503, "Search temporarily unavailable") from None
+        SEARCH_BREAKER.record_failure()
+        raise search_unavailable() from None
+    SEARCH_BREAKER.record_success()
+    return result
 
 
 def request_ranking(request: RankRequest) -> RankedProducts:
@@ -51,7 +75,8 @@ def request_ranking(request: RankRequest) -> RankedProducts:
 @router.get(
     "/search",
     operation_id="searchProducts",
-    responses=SEARCH_READ_RESPONSES,
+    dependencies=SEARCH_LIMIT,
+    responses=SEARCH_READ_RESPONSES | RATE_LIMITED,
 )
 def search_products(
     params: Annotated[SearchParameters, Query()],
@@ -77,7 +102,8 @@ def search_products(
     "/search/previews",
     operation_id="previewSearch",
     description="The category filter scopes product previews. Category suggestions cover the whole catalog.",
-    responses=SEARCH_READ_RESPONSES,
+    dependencies=PREVIEW_LIMIT,
+    responses=SEARCH_READ_RESPONSES | RATE_LIMITED,
 )
 def preview_search(
     params: Annotated[PreviewParameters, Query()],
@@ -104,7 +130,7 @@ def preview_search(
         200: SEARCH_READ_RESPONSES[200],
         401: {"model": CatalogError, "description": "Buyer session required"},
         403: {"model": CatalogError, "description": "Buyer role required"},
-        503: SEARCH_READ_RESPONSES[503],
+        503: {"model": CatalogError, "description": "Search temporarily unavailable"},
     },
 )
 def search_hint(buyer: BUYER, session: SESSION) -> SearchHint:

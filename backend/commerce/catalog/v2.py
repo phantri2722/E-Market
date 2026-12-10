@@ -26,7 +26,7 @@ from backend.commerce.reviews.models import Review
 
 from .models import Category, Product
 from .queries import category_scope, product_summary_query
-from .routes import CatalogSession
+from .routes import CACHE_HEADERS, NOT_MODIFIED, CatalogSession
 from .schemas import CatalogError, validate_product_id
 
 V1_SUNSET = datetime(2027, 6, 30, tzinfo=UTC)
@@ -129,8 +129,8 @@ def _view(row, category_name: str, rating: tuple[int, float | None] | None, fiel
     return ProductV2(**{name: getattr(full, name) for name in fields})
 
 
-router = APIRouter(prefix="/api/v2", tags=["Catalog v2"], responses={
-    200: {"headers": {"Cache-Control": {"schema": {"type": "string", "const": "no-store"}}}},
+router = APIRouter(prefix="/api/v2", tags=["Catalog v2"], responses=NOT_MODIFIED | {
+    200: {"headers": CACHE_HEADERS},
     400: {"model": CatalogError, "description": "Invalid cursor or field mask"},
     503: {"model": CatalogError, "description": "Catalog temporarily unavailable"},
 })
@@ -141,7 +141,7 @@ FieldMask = Annotated[str | None, Query(max_length=200, description=f"Comma-sepa
 @router.get("/products", operation_id="listProductsV2", response_model=ProductListV2,
             response_model_exclude_unset=True)
 def list_products_v2(
-    response: Response, session: CatalogSession,
+    session: CatalogSession,
     category: Annotated[str | None, Query(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 24,
     after: Annotated[str | None, Query(max_length=64, description="Cursor from page.next_cursor")] = None,
@@ -161,7 +161,6 @@ def list_products_v2(
     page = rows[:limit]
     ratings = _ratings(session, [row[0].id for row in page]) if "rating" in selected else {}
     data = [_view(row[:5], row[5], ratings.get(row[0].id), selected) for row in page]
-    response.headers["Cache-Control"] = "no-store"
     return ProductListV2(data=data, page=PageInfo(
         limit=limit, next_cursor=_encode(page[-1][0].id) if len(rows) > limit else None))
 
@@ -170,12 +169,11 @@ def list_products_v2(
             response_model_exclude_unset=True, responses={404: {"model": CatalogError}})
 def get_product_v2(
     product_id: Annotated[str, Path(pattern=r"^[1-9][0-9]{0,18}$"), AfterValidator(validate_product_id)],
-    response: Response, session: CatalogSession, fields: FieldMask = None,
+    session: CatalogSession, fields: FieldMask = None,
 ):
     selected = _fields(fields)
     row = session.execute(product_summary_query().add_columns(Category.name)
                           .where(Product.id == int(product_id))).one_or_none()
     if row is None:
         raise HTTPException(404, "Product not found")
-    response.headers["Cache-Control"] = "no-store"
     return _view(row[:5], row[5], _ratings(session, [row[0].id]).get(row[0].id), selected)

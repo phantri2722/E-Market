@@ -1,2 +1,2 @@
-TOTAL                                                     5133    532    90%
-136 passed, 1 warning in 74.67s (0:01:14)
+TOTAL                                                     5451    545    90%
+150 passed, 1 warning in 51.32s

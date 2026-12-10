@@ -25,12 +25,14 @@ from backend.discovery.homepage.routes import router as popular_router
 from backend.discovery.search.routes import router as search_router
 from backend.discovery.similar_products.routes import router as similar_products_router
 
-from . import observability
+from . import http_cache, observability
+from .prometheus import router as metrics_router
 from .database import DatabaseUnavailable, get_session
 from .errors import ApiError
+from .logging_setup import configure_logging
 from .openapi_docs import add_examples
 
-API_VERSION = "1.3.0"
+API_VERSION = "1.4.0"
 DESCRIPTION = """
 Public API of **E-Market**, a multi-shop marketplace with product discovery.
 
@@ -76,11 +78,13 @@ app.include_router(reviews_router)
 app.include_router(seller_router)
 app.include_router(admin_router)
 app.include_router(assistant_router)
+app.include_router(metrics_router)
 
 SEARCH_READ_PATHS = {"/api/v1/search", "/api/v1/search/previews", "/api/v1/search/hint"}
 SEARCH_PATHS = SEARCH_READ_PATHS | {"/api/v1/search-submissions"}
 ACCOUNT_FIELDS = {"email", "full_name", "password", "current_password", "new_password", "purpose", "credential"}
 logger = logging.getLogger(__name__)
+configure_logging()
 
 
 def is_account_path(path: str) -> bool:
@@ -137,7 +141,7 @@ async def disable_private_response_caching(request: Request, call_next: RequestR
                 response = JSONResponse(status_code=500, content={"detail": f"{area} request failed"})
     if request.url.path.rstrip("/") in SEARCH_READ_PATHS or area:
         response.headers["Cache-Control"] = "no-store"
-    return response
+    return await http_cache.apply(request, response)
 
 
 @app.middleware("http")

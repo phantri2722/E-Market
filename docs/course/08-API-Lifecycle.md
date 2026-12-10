@@ -5,7 +5,7 @@
 | Thành phần | Quy ước |
 |---|---|
 | **Major** trong URI | `/api/v1`, `/api/v2`. Chỉ tăng khi có breaking change. Hai major chạy song song trong giai đoạn chuyển đổi. |
-| **Phiên bản tài liệu** (`info.version` trong OpenAPI, SemVer) | `MINOR` khi thêm endpoint/trường tùy chọn; `PATCH` khi sửa lỗi/tài liệu. Hiện tại **1.3.0**. |
+| **Phiên bản tài liệu** (`info.version` trong OpenAPI, SemVer) | `MINOR` khi thêm endpoint/trường tùy chọn; `PATCH` khi sửa lỗi/tài liệu. Hiện tại **1.4.0**. |
 | Phạm vi version | Theo nhóm tài nguyên: chỉ catalog có v2; các nhóm khác vẫn ở v1 cho đến khi cần thay đổi phá vỡ. |
 | Ghi nhận thay đổi | [CHANGELOG.md](../../CHANGELOG.md) + `docs/e-market/openapi.yaml` (CI kiểm tra spec khớp code: `export_openapi --check`). |
 
@@ -85,7 +85,7 @@ Kiểm tra sau khi chuyển: không còn request nào trả header `Deprecation`
 2. Review: ít nhất một thành viên; thay đổi hợp đồng API phải cập nhật `openapi.yaml`, CHANGELOG, Postman.
 3. Migration database chỉ **thêm** (expand) trong cùng release với code dùng nó; xóa cột/bảng (contract) ở
    release sau khi không còn code cũ chạy.
-4. Gắn tag `vX.Y.Z` trên `main`; build và triển khai; chạy smoke test = Postman collection (`newman`).
+4. Gắn tag `vX.Y.Z` trên `main`; build image (`docker compose --profile app build`) và triển khai; chạy smoke test = Postman collection (`newman`).
 5. Rollback: triển khai lại tag trước; migration expand-only nên code cũ vẫn chạy được trên schema mới.
 
 ## 4. Vận hành và giám sát
@@ -93,10 +93,12 @@ Kiểm tra sau khi chuyển: không còn request nào trả header `Deprecation`
 | Tín hiệu | Nguồn | Ngưỡng cảnh báo gợi ý |
 |---|---|---|
 | Liveness / readiness | `GET /api/v1/health`, `/api/v1/health/ready` (kiểm tra DB) | readiness ≠ 200 trong 1 phút |
-| RED theo route | `/api/v1/admin/system/status` → `routes[]` | 5xx > 1%, p95 > 1 s |
-| Outbox | `outbox.pending`, `oldest_pending_age_seconds`, `retried_pending` | tuổi > 300 s |
+| Cảnh báo tính sẵn | `/api/v1/admin/system/status` → `alerts[]` (trang Admin → System status) | có cảnh báo `critical` |
+| RED theo route | `routes[]`; Prometheus `GET /api/v1/metrics` (bật bằng `EMARKET_METRICS_TOKEN`) | 5xx > 1%, p95 > 1 s |
+| Phụ thuộc, circuit | `dependencies[]` (search service, RabbitMQ), `circuits[]` | `down` hoặc circuit `open` |
+| Outbox | `outbox.pending`, `oldest_pending_age_seconds`, `retried_pending` | tuổi > 60 s |
 | Search fallback | Search service `GET /internal/v1/metrics` → `semantic_fallbacks` | tỷ lệ > 10% |
-| Hàng đợi RabbitMQ | Management UI `:15672`, dead-letter queue | DLQ > 0 |
+| Hàng đợi RabbitMQ | `queues[]` (độ sâu 3 hàng đợi + 3 DLQ), Management UI `:15672` | DLQ > 0 |
 | Kiểm duyệt | `open_review_reports`, `open_product_reports` | tồn > 24 h |
 | Truy vết | `X-Request-ID` trong response + log | — |
 
@@ -105,7 +107,8 @@ Kiểm tra sau khi chuyển: không còn request nào trả header `Deprecation`
 | Triệu chứng | Kiểm tra | Xử lý |
 |---|---|---|
 | `/health/ready` 503 | PostgreSQL chạy? `DATABASE_URL` đúng? | Khởi động lại DB; API tự phục hồi kết nối |
-| Search trả 503 | Search service `:8001/internal/v1/health` | Khởi động lại; catalog/checkout không bị ảnh hưởng |
+| Search trả 503 (có `Retry-After` = circuit đang mở) | Search service `:8001/internal/v1/health`, cảnh báo `circuit_open` | Khởi động lại; circuit tự đóng sau lần thử thành công; catalog/checkout không bị ảnh hưởng |
+| Cảnh báo `dead_letters` | Log worker tương ứng (lỗi gì sau 5 lần thử) | Sửa nguyên nhân rồi `python -m scripts.replay_dead_letters --queue <search\|homepage\|product-page>` (thử `--dry-run` trước) |
 | Kết quả tìm kiếm kém, `semantic_fallbacks` tăng | CPU search service, model đã nạp? | Scale search service; kiểm tra cache truy vấn |
 | Popular/Recommended không cập nhật | `outbox.pending` tăng, relay/worker log | Khởi động relay/worker; sự kiện đang chờ sẽ được gửi lại, consumer idempotent |
 | Nhiều `429` | Route metrics 4xx | Xem có tấn công dò mật khẩu; điều chỉnh giới hạn |
@@ -114,6 +117,7 @@ Kiểm tra sau khi chuyển: không còn request nào trả header `Deprecation`
 ## 5. Bảo trì sau triển khai
 
 - Cập nhật phụ thuộc hàng tháng qua `uv lock --upgrade` + CI; theo dõi CVE.
-- Sao lưu PostgreSQL hằng ngày (`pg_dump`), thử khôi phục mỗi quý.
+- Sao lưu PostgreSQL hằng ngày bằng `scripts/backup_database.sh` (giữ 7 bản), thử khôi phục mỗi quý bằng
+  `scripts/restore_database.sh`. Chi tiết vận hành: [11-Operations.md](11-Operations.md).
 - Định kỳ đánh giá chất lượng tìm kiếm bằng `scripts.evaluate_search` khi đổi model hoặc thuật toán.
 - Mỗi major mới phải kèm: bảng breaking change, lịch deprecation ≥ 6 tháng, hướng dẫn migration, test song song.

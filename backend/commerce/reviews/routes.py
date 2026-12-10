@@ -6,7 +6,7 @@ from pydantic import AfterValidator
 from backend.app.errors import ApiErrorOut
 from backend.app.rate_limit import rate_limit
 from backend.commerce.accounts.authentication import BUYER, SESSION
-from backend.commerce.catalog.routes import CatalogSession, ProductId
+from backend.commerce.catalog.routes import CACHE_HEADERS, NOT_MODIFIED, CatalogSession, ProductId
 from backend.commerce.catalog.schemas import CatalogError
 from backend.commerce.orders.schemas import validate_bigint
 
@@ -33,7 +33,8 @@ router = APIRouter(prefix="/api/v1", tags=["Reviews and reports"], responses={
 
 
 @router.get("/products/{product_id}/reviews", operation_id="listProductReviews",
-            responses={404: {"model": CatalogError, "description": "Product not found"}},
+            responses=NOT_MODIFIED | {200: {"headers": CACHE_HEADERS},
+                                      404: {"model": CatalogError, "description": "Product not found"}},
             description="Published reviews, newest first, with the aggregate rating of published reviews.")
 def list_product_reviews(product_id: ProductId, session: CatalogSession, limit: Annotated[int, Query(ge=1, le=50)] = 10,
                          before_review_id: CursorId | None = None) -> ProductReviewPage:

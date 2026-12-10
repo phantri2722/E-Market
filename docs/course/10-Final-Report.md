@@ -1,6 +1,6 @@
 # Báo cáo cuối kỳ – E-Market
 
-**Môn:** INT3505E_2 – Kiến trúc hướng dịch vụ · **Nhóm 9** · **Phát hành:** API 1.3.0 (2026-12-08)
+**Môn:** INT3505E_2 – Kiến trúc hướng dịch vụ · **Nhóm 9** · **Phát hành:** API 1.4.0 (2026-12-10)
 
 ## 1. Yêu cầu ban đầu so với kết quả
 
@@ -27,7 +27,9 @@ frontend build không lỗi kiểu; kết quả tải trong [06-Performance-Repo
   idempotency key, ETag/If-Match, JSON Merge Patch, cursor, field mask, URI versioning có Deprecation/Sunset.
 - **Bảo mật:** Argon2id, JWT ngắn hạn gắn session thu hồi được, refresh cookie HttpOnly xoay vòng, kiểm tra
   Origin, phân quyền ba lớp (vai trò, đối tượng, trạng thái), `extra=forbid`, audit log.
-- **Vận hành:** health/readiness, request id, RED metrics, outbox backlog, metrics encoder, runbook, CI.
+- **Vận hành:** health/readiness, request id, RED metrics, outbox backlog, metrics encoder, runbook, CI;
+  circuit breaker cho search, ETag/304, cảnh báo và trạng thái phụ thuộc/hàng đợi, metrics Prometheus, log JSON,
+  replay DLQ, tắt êm, Docker, sao lưu ([11-Operations.md](11-Operations.md)).
 
 ## 3. Lịch sử thay đổi quan trọng
 
@@ -39,19 +41,22 @@ frontend build không lỗi kiểu; kết quả tải trong [06-Performance-Repo
 | 1.3.0 | Seller center, admin console, reviews, trợ lý, v2 catalog, quan sát, CI, tài liệu | Hoàn thiện MVP + yêu cầu T14–T15 |
 | 1.3.0 | Đổi tên security scheme `BuyerAccessToken` → `AccessToken` | Token dùng chung cho mọi vai trò |
 | 1.3.0 | Cache vector truy vấn | Kết quả load test (giảm fallback keyword-only) |
+| 1.4.0 | Circuit breaker, rate limit search/checkout, HTTP cache, cảnh báo, metrics, log JSON, Docker, sao lưu | Đối chiếu yêu cầu vận hành của phần mềm thật |
 
 Chi tiết: [CHANGELOG.md](../../CHANGELOG.md), `git log`.
 
 ## 4. Hạn chế còn lại
 
-1. Rate limit và metrics nằm trong bộ nhớ từng process → chưa chính xác khi chạy nhiều instance.
+1. Rate limit, circuit breaker và metrics nằm trong bộ nhớ từng process → chưa chính xác khi chạy nhiều instance
+   (Prometheus cộng metrics giữa các instance; giới hạn cần bộ đếm dùng chung).
 2. Thanh toán chỉ giả lập; chưa có hoàn tiền thật, vận chuyển, khuyến mãi.
 3. Frontend chưa có test UI tự động (giữ nguyên stack, không thêm thư viện test).
 4. Trợ lý mặc định dùng quy tắc: hiểu tốt ngân sách và từ khóa phổ biến VN/EN, kém với câu phức tạp; bật
    Claude để tốt hơn nhưng phát sinh chi phí và phụ thuộc mạng.
 5. Search service encoder một luồng; cache giúp truy vấn lặp lại, truy vấn mới vẫn phải xếp hàng.
-6. Chưa diễn tập cài đặt trên máy mới hoàn toàn và chưa gắn tag release.
+6. Chưa gắn tag release; cài đặt bằng Docker (`--profile app`) đã chạy thử nhưng chưa có trong CI.
 7. Tên danh mục trong seed là tiếng Anh; tìm kiếm tiếng Việt dựa vào mô hình đa ngữ hạn chế (MiniLM tiếng Anh).
+8. Cảnh báo chỉ tính khi mở trang admin, chưa tự gửi (cần Alertmanager); consumer backoff là `sleep` trong worker.
 
 ## 5. Bài học
 

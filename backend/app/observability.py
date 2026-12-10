@@ -73,6 +73,13 @@ def snapshot() -> list[dict[str, object]]:
     } for name, stats in sorted(items)]
 
 
+def route_stats() -> list[tuple[str, RouteStats]]:
+    """A consistent copy of the raw counters, for exporters."""
+    with _lock:
+        return sorted((name, RouteStats(stats.requests, stats.errors, stats.client_errors, stats.total_ms,
+                                        list(stats.buckets))) for name, stats in _stats.items())
+
+
 def reset() -> None:
     with _lock:
         _stats.clear()
@@ -103,8 +110,11 @@ async def observe_request(request: Request, call_next: RequestResponseEndpoint, 
         name = f"{request.method} {getattr(route, 'path', 'unmatched')}"
         with _lock:
             _stats[name].observe(status, elapsed_ms)
+        template = getattr(route, "path", "unmatched")
         logger.info("request_id=%s method=%s route=%s status=%s duration_ms=%.1f", request_id, request.method,
-                    getattr(route, "path", "unmatched"), status, elapsed_ms)
+                    template, status, elapsed_ms, extra={
+                        "request_id": request_id, "method": request.method, "route": template, "status": status,
+                        "duration_ms": round(elapsed_ms, 1)})
     response.headers[REQUEST_ID_HEADER] = request_id
     security_headers(response, request.url.path, hsts)
     return response

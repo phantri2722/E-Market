@@ -5,7 +5,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from backend.app import observability
+from backend.app import circuit_breaker, dependencies_health, observability
 from backend.app.errors import ApiError, conflict
 from backend.commerce.accounts import service as account_service
 from backend.commerce.accounts.authentication import CurrentUser
@@ -18,8 +18,8 @@ from backend.messaging.outbox import OutboxEvent
 
 from .schemas import (
     AdminCategory, AdminCategoryCollection, AdminShop, AdminShopCollection, AdminUser, AdminUserPage,
-    CategoryCreate, CategoryPatch, OutboxStatus, ProductDecision, ProductReportOut, ProductReportPage,
-    ReportedProduct, ReportedReview, ReviewDecision, ReviewReportOut, ReviewReportPage, RouteMetrics, ShopCreate,
+    Alert, CategoryCreate, CategoryPatch, CircuitStatus, DependencyStatus, OutboxStatus, ProductDecision, ProductReportOut, ProductReportPage,
+    ReportedProduct, ReportedReview, ReviewDecision, ReviewReportOut, ReviewReportPage, QueueStatus, RouteMetrics, ShopCreate,
     ShopMembership, ShopMembershipCollection, StaffCreate, SystemStatus,
 )
 
@@ -332,6 +332,12 @@ def restore_product(session: Session, admin: CurrentUser, product_id: int) -> No
 
 # Operations -------------------------------------------------------------------------------------
 
+# Alert thresholds; see docs/course/08-API-Lifecycle.md §4.
+OUTBOX_AGE_ALERT_SECONDS = 60
+ERROR_RATE_ALERT = 0.01
+ERROR_RATE_MIN_REQUESTS = 20
+
+
 def system_status(session: Session) -> SystemStatus:
     pending, oldest, retried = session.execute(
         select(func.count(), func.extract("epoch", func.clock_timestamp() - func.min(OutboxEvent.occurred_at)),
@@ -340,11 +346,43 @@ def system_status(session: Session) -> SystemStatus:
     ).one()
     open_reviews = session.scalar(select(func.count()).where(ReviewReport.status == "open"))
     open_products = session.scalar(select(func.count()).where(ProductReport.status == "open"))
+    session.rollback()  # Release the connection before the network probes below.
+    outbox = OutboxStatus(pending=pending, oldest_pending_age_seconds=round(float(oldest), 1) if oldest else None,
+                          retried_pending=retried)
+    routes = [RouteMetrics(**item) for item in observability.snapshot()]
+    search = dependencies_health.probe_search_service()
+    broker, depths = dependencies_health.probe_broker()
+    dependencies = [DependencyStatus(name=probe.name, status=probe.status, detail=probe.detail)
+                    for probe in (search, broker)]
+    queues = [QueueStatus(name=depth.name, messages=depth.messages, dead_letter=depth.dead_letter) for depth in depths]
+    circuits = [CircuitStatus(**vars(breaker.snapshot())) for breaker in circuit_breaker.REGISTRY.values()]
     return SystemStatus(
-        database="ok",
-        outbox=OutboxStatus(pending=pending, oldest_pending_age_seconds=round(float(oldest), 1) if oldest else None,
-                            retried_pending=retried),
-        open_review_reports=open_reviews, open_product_reports=open_products,
-        routes=[RouteMetrics(**item) for item in observability.snapshot()],
+        database="ok", outbox=outbox, open_review_reports=open_reviews, open_product_reports=open_products,
+        routes=routes, dependencies=dependencies, queues=queues, circuits=circuits,
+        alerts=build_alerts(outbox, routes, dependencies, queues, circuits),
     )
 
+
+def build_alerts(outbox: OutboxStatus, routes: list[RouteMetrics], dependencies: list[DependencyStatus],
+                 queues: list[QueueStatus], circuits: list[CircuitStatus]) -> list[Alert]:
+    alerts = [
+        Alert(severity="critical" if dependency.status == "down" else "warning", code=f"{dependency.name}_{dependency.status}",
+              message=f"{dependency.name} is {dependency.status}: {dependency.detail}")
+        for dependency in dependencies if dependency.status != "ok"
+    ]
+    alerts += [Alert(severity="critical", code="circuit_open",
+                     message=f"Circuit {circuit.name} is open; calls fail fast for {circuit.retry_after_seconds} s.")
+               for circuit in circuits if circuit.state == "open"]
+    if outbox.oldest_pending_age_seconds is not None and outbox.oldest_pending_age_seconds > OUTBOX_AGE_ALERT_SECONDS:
+        alerts.append(Alert(severity="critical", code="outbox_backlog",
+                            message=f"The oldest unpublished event is {outbox.oldest_pending_age_seconds:.0f} s old. "
+                                    "Check the relay and RabbitMQ."))
+    alerts += [Alert(severity="warning", code="dead_letters",
+                     message=f"{queue.messages} event(s) in {queue.name}. Fix the cause, then run "
+                             "scripts.replay_dead_letters.")
+               for queue in queues if queue.dead_letter and queue.messages > 0]
+    for route in routes:
+        if route.requests >= ERROR_RATE_MIN_REQUESTS and route.server_errors / route.requests >= ERROR_RATE_ALERT:
+            alerts.append(Alert(severity="critical", code="server_error_rate",
+                                message=f"{route.route}: {route.server_errors}/{route.requests} responses were 5xx."))
+    return alerts

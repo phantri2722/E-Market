@@ -179,9 +179,40 @@ class RouteMetrics(BaseModel):
     p95_upper_bound_ms: int | None
 
 
+class DependencyStatus(BaseModel):
+    name: str
+    status: Literal["ok", "degraded", "down"]
+    detail: str
+
+
+class QueueStatus(BaseModel):
+    name: str
+    messages: int
+    dead_letter: bool = Field(description="True for queues holding events that failed every retry.")
+
+
+class CircuitStatus(BaseModel):
+    name: str
+    state: Literal["closed", "open", "half_open"]
+    consecutive_failures: int
+    opened_count: int = Field(description="Times the circuit opened since the process started.")
+    rejected_calls: int = Field(description="Calls answered 503 immediately while the circuit was open.")
+    retry_after_seconds: int | None
+
+
+class Alert(BaseModel):
+    severity: Literal["warning", "critical"]
+    code: str
+    message: str
+
+
 class SystemStatus(BaseModel):
     database: Literal["ok"]
     outbox: OutboxStatus
     open_review_reports: int
     open_product_reports: int
     routes: list[RouteMetrics] = Field(description="RED metrics for this API process since it started.")
+    dependencies: list[DependencyStatus] = Field(default_factory=list)
+    queues: list[QueueStatus] = Field(default_factory=list)
+    circuits: list[CircuitStatus] = Field(default_factory=list)
+    alerts: list[Alert] = Field(default_factory=list, description="Conditions an operator should act on now.")

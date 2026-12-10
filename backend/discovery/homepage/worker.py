@@ -8,6 +8,8 @@ from pika.exceptions import AMQPError
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.database import get_session_factory
+from backend.app.logging_setup import configure_logging
+from backend.app.shutdown import stop_on_sigterm
 from backend.messaging.consumer import consume_delivery
 from backend.messaging.rabbitmq import (
     HOMEPAGE_DEAD_LETTER_QUEUE, HOMEPAGE_QUEUE, ConfirmedPublisher, RejectedPublish, UnroutablePublish,
@@ -27,8 +29,8 @@ def consume_once(sessions: sessionmaker[Session], channel: Channel, publisher: C
 
 
 def main() -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    logging.getLogger("pika").setLevel(logging.WARNING)
+    configure_logging()
+    stop_on_sigterm()
     if not (database_url := os.environ.get("DATABASE_URL")):
         logger.error("Set DATABASE_URL before starting the homepage worker.")
         return 1

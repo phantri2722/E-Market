@@ -3,6 +3,26 @@
 API versions follow the URI major (`/api/v1`, `/api/v2`); the OpenAPI document version follows SemVer.
 See the [lifecycle plan](docs/course/08-API-Lifecycle.md) for the compatibility rules.
 
+## 1.4.0 – 2026-12-10
+
+### Added
+- **Circuit breaker** around the search service: after 5 consecutive failures, search calls fail fast with
+  `503` and `Retry-After` for 30 s, then one trial call decides whether to close it.
+- **HTTP caching** for public reads: weak `ETag` and `304 Not Modified` on products (v1, v2), product
+  reviews, and categories; `Cache-Control: public, no-cache` (products, reviews) and `public, max-age=60`
+  (categories) replace `no-store` there. Private and personalized responses stay `no-store`.
+- Rate limits with `429` and `Retry-After` on `GET /api/v1/search` (120/min), `GET /api/v1/search/previews`
+  (300/min), and `POST /api/v1/checkouts` (30/min), configurable by environment variable.
+- Admin system status: `dependencies` (search service, RabbitMQ), `queues` (work and dead-letter depths),
+  `circuits`, and computed `alerts`; shown in the admin console.
+- `GET /api/v1/metrics` in Prometheus format, off unless `EMARKET_METRICS_TOKEN` is set.
+- JSON logs (`EMARKET_LOG_FORMAT=json`); SIGTERM stops the relay and workers cleanly.
+- `scripts.replay_dead_letters`, `scripts/backup_database.sh`, `scripts/restore_database.sh`.
+- Dockerfiles for the backend and the storefront, and a Compose `app` profile that runs the whole stack.
+
+### Fixed
+- The API's access log (with `request_id`) was never printed under uvicorn because no log handler was set up.
+
 ## 1.3.0 – 2026-12-08
 
 ### Added

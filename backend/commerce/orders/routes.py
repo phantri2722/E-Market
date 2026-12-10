@@ -1,8 +1,10 @@
+import os
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import AfterValidator
 
+from backend.app.rate_limit import rate_limit
 from backend.commerce.accounts.authentication import BUYER, SESSION
 from backend.commerce.catalog.schemas import CatalogError
 
@@ -38,8 +40,14 @@ orders_router = APIRouter(prefix="/api/v1/orders", tags=["Buyer orders"], respon
 ORDER_NOT_FOUND = {404: {"model": CatalogError, "description": "Order not found", "headers": NO_STORE}}
 
 
-@router.post("", status_code=201, operation_id="confirmBuyerCheckout", responses={
+# Retries reuse the confirmation key, so a client within the limit never needs more than a few calls.
+CHECKOUT_LIMIT = [Depends(rate_limit("checkout", int(os.environ.get("EMARKET_CHECKOUT_RATE_LIMIT", "30"))))]
+
+
+@router.post("", status_code=201, operation_id="confirmBuyerCheckout", dependencies=CHECKOUT_LIMIT, responses={
     201: {"headers": RECEIPT_HEADERS},
+    429: {"model": CatalogError, "description": "Too many checkout attempts from this client",
+          "headers": NO_STORE | {"Retry-After": {"schema": {"type": "integer"}}}},
     200: {"model": CheckoutReceipt, "description": "Original receipt for an identical retry", "headers": RECEIPT_HEADERS},
     409: {"model": CheckoutConflictOut, "description": "Checkout or confirmation conflict", "headers": NO_STORE},
 })
