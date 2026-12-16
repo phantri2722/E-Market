@@ -1,268 +1,338 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="E-Market API v1.3 – end-to-end" tests="67" time="4.011">
-  <testsuite name="01 Public discovery / Liveness" id="6242aadc-71ab-42a6-8c89-af728030f011" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.054">
-    <testcase name="status is 200" time="0.054" classname="01PublicDiscoveryLiveness"/>
-    <testcase name="has request id" time="0.054" classname="01PublicDiscoveryLiveness"/>
+<testsuites name="E-Market API v1.3 - end-to-end" tests="83" time="2.622">
+  <testsuite name="01 Public discovery / Liveness" id="47f6c5c7-ef52-46a0-98fb-eb236df0e5cb" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.032">
+    <testcase name="status is 200" time="0.032" classname="01PublicDiscoveryLiveness"/>
+    <testcase name="has request id" time="0.032" classname="01PublicDiscoveryLiveness"/>
   </testsuite>
-  <testsuite name="01 Public discovery / Readiness (database)" id="999f00d7-92e7-477a-af3d-3dafae404825" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.012">
-    <testcase name="status is 200" time="0.012" classname="01PublicDiscoveryReadinessDatabase"/>
-    <testcase name="ready" time="0.012" classname="01PublicDiscoveryReadinessDatabase"/>
+  <testsuite name="01 Public discovery / Readiness (database)" id="2bd91327-8d78-4716-99d7-47c169307779" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="status is 200" time="0.008" classname="01PublicDiscoveryReadinessDatabase"/>
+    <testcase name="ready" time="0.008" classname="01PublicDiscoveryReadinessDatabase"/>
   </testsuite>
-  <testsuite name="01 Public discovery / Category tree" id="67d36132-24d8-4206-aa10-51763bcd3362" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.011">
-    <testcase name="status is 200" time="0.011" classname="01PublicDiscoveryCategoryTree"/>
-    <testcase name="has categories" time="0.011" classname="01PublicDiscoveryCategoryTree"/>
+  <testsuite name="01 Public discovery / Category tree" id="714c5ba7-1224-4b97-9282-10d2fcab8eec" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.013">
+    <testcase name="status is 200" time="0.013" classname="01PublicDiscoveryCategoryTree"/>
+    <testcase name="has categories" time="0.013" classname="01PublicDiscoveryCategoryTree"/>
   </testsuite>
-  <testsuite name="01 Public discovery / v1 product list (deprecated)" id="6559164d-2714-432a-aeed-b9eb6d3aee77" timestamp="2026-12-08T14:07:44.650Z" tests="4" failures="0" errors="0" time="0.014">
-    <testcase name="status is 200" time="0.014" classname="01PublicDiscoveryV1ProductListDeprecated"/>
-    <testcase name="Deprecation header" time="0.014" classname="01PublicDiscoveryV1ProductListDeprecated"/>
-    <testcase name="Sunset header" time="0.014" classname="01PublicDiscoveryV1ProductListDeprecated"/>
-    <testcase name="successor link" time="0.014" classname="01PublicDiscoveryV1ProductListDeprecated"/>
+  <testsuite name="01 Public discovery / v1 product list (deprecated)" id="002a812f-3014-4357-be4a-e70213777519" timestamp="2026-12-16T00:39:58.880Z" tests="4" failures="0" errors="0" time="0.020">
+    <testcase name="status is 200" time="0.020" classname="01PublicDiscoveryV1ProductListDeprecated"/>
+    <testcase name="Deprecation header" time="0.020" classname="01PublicDiscoveryV1ProductListDeprecated"/>
+    <testcase name="Sunset header" time="0.020" classname="01PublicDiscoveryV1ProductListDeprecated"/>
+    <testcase name="successor link" time="0.020" classname="01PublicDiscoveryV1ProductListDeprecated"/>
   </testsuite>
-  <testsuite name="01 Public discovery / v2 product list with field mask" id="e95bc7b4-db8b-41b5-b149-5390a33a29b9" timestamp="2026-12-08T14:07:44.650Z" tests="4" failures="0" errors="0" time="0.012">
-    <testcase name="status is 200" time="0.012" classname="01PublicDiscoveryV2ProductListWithFieldMask"/>
-    <testcase name="masked fields only" time="0.012" classname="01PublicDiscoveryV2ProductListWithFieldMask"/>
-    <testcase name="money object" time="0.012" classname="01PublicDiscoveryV2ProductListWithFieldMask"/>
-    <testcase name="no deprecation on v2" time="0.012" classname="01PublicDiscoveryV2ProductListWithFieldMask"/>
+  <testsuite name="01 Public discovery / v2 product list with field mask" id="c0245e46-53e1-47b0-b40c-de64bacdd434" timestamp="2026-12-16T00:39:58.880Z" tests="4" failures="0" errors="0" time="0.009">
+    <testcase name="status is 200" time="0.009" classname="01PublicDiscoveryV2ProductListWithFieldMask"/>
+    <testcase name="masked fields only" time="0.009" classname="01PublicDiscoveryV2ProductListWithFieldMask"/>
+    <testcase name="money object" time="0.009" classname="01PublicDiscoveryV2ProductListWithFieldMask"/>
+    <testcase name="no deprecation on v2" time="0.009" classname="01PublicDiscoveryV2ProductListWithFieldMask"/>
   </testsuite>
-  <testsuite name="01 Public discovery / v2 next page by cursor" id="405150ec-a9b8-496f-982f-c9f3b60ccdee" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.013">
-    <testcase name="status is 200" time="0.013" classname="01PublicDiscoveryV2NextPageByCursor"/>
-    <testcase name="page has data" time="0.013" classname="01PublicDiscoveryV2NextPageByCursor"/>
+  <testsuite name="01 Public discovery / v2 next page by cursor" id="4443db42-160b-46da-b8f4-1c9d57f37353" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="status is 200" time="0.015" classname="01PublicDiscoveryV2NextPageByCursor"/>
+    <testcase name="page has data" time="0.015" classname="01PublicDiscoveryV2NextPageByCursor"/>
   </testsuite>
-  <testsuite name="01 Public discovery / v2 invalid field mask" id="bd5760b1-1cae-484d-895f-9c83a59a667c" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.008">
-    <testcase name="status is 400" time="0.008" classname="01PublicDiscoveryV2InvalidFieldMask"/>
+  <testsuite name="01 Public discovery / v2 invalid field mask" id="4e2072fd-c562-48b8-98bd-80f876658ec1" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="status is 400" time="0.004" classname="01PublicDiscoveryV2InvalidFieldMask"/>
   </testsuite>
-  <testsuite name="01 Public discovery / Search (keyword + semantic)" id="1b61d5ed-efd4-4d8d-8b48-db05c97f3657" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="2.249">
-    <testcase name="status is 200" time="2.249" classname="01PublicDiscoverySearchKeywordSemantic"/>
-    <testcase name="results" time="2.249" classname="01PublicDiscoverySearchKeywordSemantic"/>
+  <testsuite name="01 Public discovery / Search (keyword + semantic)" id="63495fbd-8b46-4936-9109-cd6c20de3699" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.457">
+    <testcase name="status is 200" time="0.457" classname="01PublicDiscoverySearchKeywordSemantic"/>
+    <testcase name="results" time="0.457" classname="01PublicDiscoverySearchKeywordSemantic"/>
   </testsuite>
-  <testsuite name="01 Public discovery / Search with filters" id="bb3552c8-e5cb-4924-8091-2365f15686a3" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.072">
-    <testcase name="status is 200" time="0.072" classname="01PublicDiscoverySearchWithFilters"/>
-    <testcase name="price cap respected" time="0.072" classname="01PublicDiscoverySearchWithFilters"/>
+  <testsuite name="01 Public discovery / Search with filters" id="4b2f45c7-3e10-43a8-9d81-2d728820378b" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.024">
+    <testcase name="status is 200" time="0.024" classname="01PublicDiscoverySearchWithFilters"/>
+    <testcase name="price cap respected" time="0.024" classname="01PublicDiscoverySearchWithFilters"/>
   </testsuite>
-  <testsuite name="01 Public discovery / Search previews" id="8b6b06a3-0d2f-4bf6-941b-258a4d0ae973" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.098">
-    <testcase name="status is 200" time="0.098" classname="01PublicDiscoverySearchPreviews"/>
+  <testsuite name="01 Public discovery / Search previews" id="d9813ac5-e93f-44b9-bb8a-c6405e23e274" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.044">
+    <testcase name="status is 200" time="0.044" classname="01PublicDiscoverySearchPreviews"/>
   </testsuite>
-  <testsuite name="01 Public discovery / Popular products" id="401136ca-e8e8-4d18-9fcb-e5933a4d3ee7" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.032">
-    <testcase name="status is 200" time="0.032" classname="01PublicDiscoveryPopularProducts"/>
+  <testsuite name="01 Public discovery / Popular products" id="66b7639f-b9c3-44c3-967b-70d7f382bd33" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.271">
+    <testcase name="status is 200" time="0.271" classname="01PublicDiscoveryPopularProducts"/>
   </testsuite>
-  <testsuite name="01 Public discovery / Shopping assistant" id="2bdee8d6-54a9-4f14-8df9-b3c812bb25cd" timestamp="2026-12-08T14:07:44.650Z" tests="4" failures="0" errors="0" time="0.135">
-    <testcase name="status is 200" time="0.135" classname="01PublicDiscoveryShoppingAssistant"/>
-    <testcase name="budget parsed" time="0.135" classname="01PublicDiscoveryShoppingAssistant"/>
-    <testcase name="suggestions within budget" time="0.135" classname="01PublicDiscoveryShoppingAssistant"/>
-    <testcase name="grounded reasons" time="0.135" classname="01PublicDiscoveryShoppingAssistant"/>
+  <testsuite name="02 Authentication / Wrong password is rejected" id="b352e181-af5a-478c-bf10-70127ea8fe14" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.041">
+    <testcase name="status is 401" time="0.041" classname="02AuthenticationWrongPasswordIsRejected"/>
   </testsuite>
-  <testsuite name="01 Public discovery / Assistant asks to clarify a total budget" id="e60173c5-0dec-4109-a35e-7f1f9d37ec2c" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.011">
-    <testcase name="status is 200" time="0.011" classname="01PublicDiscoveryAssistantAsksToClarifyATotalBudget"/>
-    <testcase name="needs clarification" time="0.011" classname="01PublicDiscoveryAssistantAsksToClarifyATotalBudget"/>
+  <testsuite name="02 Authentication / Sign in admin" id="a687e375-88a7-419c-84dc-93b8a2470797" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.044">
+    <testcase name="status is 201" time="0.044" classname="02AuthenticationSignInAdmin"/>
+    <testcase name="returns a bearer token" time="0.044" classname="02AuthenticationSignInAdmin"/>
+    <testcase name="role is admin" time="0.044" classname="02AuthenticationSignInAdmin"/>
   </testsuite>
-  <testsuite name="02 Authentication / Wrong password is rejected" id="9b74da65-8080-481a-a787-4565a14eaf9a" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.086">
-    <testcase name="status is 401" time="0.086" classname="02AuthenticationWrongPasswordIsRejected"/>
+  <testsuite name="02 Authentication / Sign in seller" id="993a075b-19f2-4a33-8e9d-8eb58cc1915e" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.046">
+    <testcase name="status is 201" time="0.046" classname="02AuthenticationSignInSeller"/>
+    <testcase name="returns a bearer token" time="0.046" classname="02AuthenticationSignInSeller"/>
+    <testcase name="role is seller" time="0.046" classname="02AuthenticationSignInSeller"/>
   </testsuite>
-  <testsuite name="02 Authentication / Sign in admin" id="3f1942ae-da16-4bb9-98fc-dd10d749c8fb" timestamp="2026-12-08T14:07:44.650Z" tests="3" failures="0" errors="0" time="0.157">
-    <testcase name="status is 201" time="0.157" classname="02AuthenticationSignInAdmin"/>
-    <testcase name="returns a bearer token" time="0.157" classname="02AuthenticationSignInAdmin"/>
-    <testcase name="role is admin" time="0.157" classname="02AuthenticationSignInAdmin"/>
+  <testsuite name="02 Authentication / Sign in buyer" id="8a7f8d81-0703-4726-b26f-11f408a115ba" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.042">
+    <testcase name="status is 201" time="0.042" classname="02AuthenticationSignInBuyer"/>
+    <testcase name="returns a bearer token" time="0.042" classname="02AuthenticationSignInBuyer"/>
+    <testcase name="role is buyer" time="0.042" classname="02AuthenticationSignInBuyer"/>
   </testsuite>
-  <testsuite name="02 Authentication / Sign in seller" id="97e0d77d-c581-4d72-bf3b-d4300f58f84f" timestamp="2026-12-08T14:07:44.650Z" tests="3" failures="0" errors="0" time="0.101">
-    <testcase name="status is 201" time="0.101" classname="02AuthenticationSignInSeller"/>
-    <testcase name="returns a bearer token" time="0.101" classname="02AuthenticationSignInSeller"/>
-    <testcase name="role is seller" time="0.101" classname="02AuthenticationSignInSeller"/>
+  <testsuite name="02 Authentication / Sign in second buyer" id="1e335ffc-01d4-4014-8adc-900442e73fde" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.046">
+    <testcase name="status is 201" time="0.046" classname="02AuthenticationSignInSecondBuyer"/>
+    <testcase name="returns a bearer token" time="0.046" classname="02AuthenticationSignInSecondBuyer"/>
+    <testcase name="role is buyer" time="0.046" classname="02AuthenticationSignInSecondBuyer"/>
   </testsuite>
-  <testsuite name="02 Authentication / Sign in buyer" id="152ed0b9-e4ed-4bfb-9c3f-030733496f80" timestamp="2026-12-08T14:07:44.650Z" tests="3" failures="0" errors="0" time="0.082">
-    <testcase name="status is 201" time="0.082" classname="02AuthenticationSignInBuyer"/>
-    <testcase name="returns a bearer token" time="0.082" classname="02AuthenticationSignInBuyer"/>
-    <testcase name="role is buyer" time="0.082" classname="02AuthenticationSignInBuyer"/>
+  <testsuite name="02 Authentication / Current user (buyer)" id="250dc2c2-84f7-4c8d-a0a0-e6baf49ef852" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.011">
+    <testcase name="status is 200" time="0.011" classname="02AuthenticationCurrentUserBuyer"/>
+    <testcase name="email matches" time="0.011" classname="02AuthenticationCurrentUserBuyer"/>
+    <testcase name="no-store cache" time="0.011" classname="02AuthenticationCurrentUserBuyer"/>
   </testsuite>
-  <testsuite name="02 Authentication / Sign in second buyer" id="c53a62ad-d1e2-4c14-8b49-6a4f0f50894e" timestamp="2026-12-08T14:07:44.650Z" tests="3" failures="0" errors="0" time="0.071">
-    <testcase name="status is 201" time="0.071" classname="02AuthenticationSignInSecondBuyer"/>
-    <testcase name="returns a bearer token" time="0.071" classname="02AuthenticationSignInSecondBuyer"/>
-    <testcase name="role is buyer" time="0.071" classname="02AuthenticationSignInSecondBuyer"/>
+  <testsuite name="03 Seller listings / My shops" id="338492de-283d-486b-bbce-955e5125aa89" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.013">
+    <testcase name="status is 200" time="0.013" classname="03SellerListingsMyShops"/>
+    <testcase name="member of a shop" time="0.013" classname="03SellerListingsMyShops"/>
   </testsuite>
-  <testsuite name="02 Authentication / Current user (buyer)" id="0aeb0003-a4c5-4c33-b9ea-7d3c69fd9aa4" timestamp="2026-12-08T14:07:44.650Z" tests="3" failures="0" errors="0" time="0.014">
-    <testcase name="status is 200" time="0.014" classname="02AuthenticationCurrentUserBuyer"/>
-    <testcase name="email matches" time="0.014" classname="02AuthenticationCurrentUserBuyer"/>
-    <testcase name="no-store cache" time="0.014" classname="02AuthenticationCurrentUserBuyer"/>
+  <testsuite name="03 Seller listings / Create listing" id="cce8c4e8-1335-4774-8530-ed3df25112a8" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.035">
+    <testcase name="status is 201" time="0.035" classname="03SellerListingsCreateListing"/>
+    <testcase name="Location header" time="0.035" classname="03SellerListingsCreateListing"/>
+    <testcase name="ETag is the version" time="0.035" classname="03SellerListingsCreateListing"/>
   </testsuite>
-  <testsuite name="03 Seller listings / My shops" id="4ec4dede-27dd-4efc-9b91-0176cf9c7456" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.011">
-    <testcase name="status is 200" time="0.011" classname="03SellerListingsMyShops"/>
-    <testcase name="member of a shop" time="0.011" classname="03SellerListingsMyShops"/>
+  <testsuite name="03 Seller listings / Read listing with ETag" id="342c6142-04f0-40df-8941-804dd9bb1779" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.014">
+    <testcase name="status is 200" time="0.014" classname="03SellerListingsReadListingWithETag"/>
+    <testcase name="ETag present" time="0.014" classname="03SellerListingsReadListingWithETag"/>
   </testsuite>
-  <testsuite name="03 Seller listings / Create listing" id="1e8d7eb3-e9c2-4dc1-bd81-a4766408376e" timestamp="2026-12-08T14:07:44.650Z" tests="3" failures="0" errors="0" time="0.042">
-    <testcase name="status is 201" time="0.042" classname="03SellerListingsCreateListing"/>
-    <testcase name="Location header" time="0.042" classname="03SellerListingsCreateListing"/>
-    <testcase name="ETag is the version" time="0.042" classname="03SellerListingsCreateListing"/>
+  <testsuite name="03 Seller listings / Update price (JSON Merge Patch + If-Match)" id="cde25643-20f6-4062-bd5a-4022c8c3c172" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.044">
+    <testcase name="status is 200" time="0.044" classname="03SellerListingsUpdatePriceJsonMergePatchIfMatch"/>
+    <testcase name="price changed" time="0.044" classname="03SellerListingsUpdatePriceJsonMergePatchIfMatch"/>
+    <testcase name="new ETag" time="0.044" classname="03SellerListingsUpdatePriceJsonMergePatchIfMatch"/>
   </testsuite>
-  <testsuite name="03 Seller listings / Read listing with ETag" id="e4a24d08-1887-49b7-8ef0-b835c8682edc" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.016">
-    <testcase name="status is 200" time="0.016" classname="03SellerListingsReadListingWithETag"/>
-    <testcase name="ETag present" time="0.016" classname="03SellerListingsReadListingWithETag"/>
+  <testsuite name="03 Seller listings / Stale If-Match is rejected (412)" id="17211794-b4db-439d-bf09-3685437b645e" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="status is 412" time="0.011" classname="03SellerListingsStaleIfMatchIsRejected412"/>
+    <testcase name="error code" time="0.011" classname="03SellerListingsStaleIfMatchIsRejected412"/>
   </testsuite>
-  <testsuite name="03 Seller listings / Update price (JSON Merge Patch + If-Match)" id="643bf150-ea34-4c07-9226-030d2b7c7a12" timestamp="2026-12-08T14:07:44.650Z" tests="3" failures="0" errors="0" time="0.033">
-    <testcase name="status is 200" time="0.033" classname="03SellerListingsUpdatePriceJsonMergePatchIfMatch"/>
-    <testcase name="price changed" time="0.033" classname="03SellerListingsUpdatePriceJsonMergePatchIfMatch"/>
-    <testcase name="new ETag" time="0.033" classname="03SellerListingsUpdatePriceJsonMergePatchIfMatch"/>
+  <testsuite name="03 Seller listings / Listing is public in the catalog" id="f99e8f8e-bc58-4bcb-8e35-d12067eb326e" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="status is 200" time="0.010" classname="03SellerListingsListingIsPublicInTheCatalog"/>
+    <testcase name="current price" time="0.010" classname="03SellerListingsListingIsPublicInTheCatalog"/>
   </testsuite>
-  <testsuite name="03 Seller listings / Stale If-Match is rejected (412)" id="9ff97cb5-c060-4e3b-ab2a-480d3531bd73" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.012">
-    <testcase name="status is 412" time="0.012" classname="03SellerListingsStaleIfMatchIsRejected412"/>
-    <testcase name="error code" time="0.012" classname="03SellerListingsStaleIfMatchIsRejected412"/>
+  <testsuite name="04 Buyer purchase / Add listing to cart" id="20c54f06-14dc-4390-a049-f84760600b5b" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.021">
+    <testcase name="status is 200" time="0.021" classname="04BuyerPurchaseAddListingToCart"/>
   </testsuite>
-  <testsuite name="03 Seller listings / Listing is public in the catalog" id="6d3a2eb7-101d-4c61-ae2d-991c5303aac1" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.011">
-    <testcase name="status is 200" time="0.011" classname="03SellerListingsListingIsPublicInTheCatalog"/>
-    <testcase name="current price" time="0.011" classname="03SellerListingsListingIsPublicInTheCatalog"/>
+  <testsuite name="04 Buyer purchase / Read cart" id="852b71a2-271a-4e34-81cf-9df3923669d7" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="status is 200" time="0.010" classname="04BuyerPurchaseReadCart"/>
+    <testcase name="contains listing" time="0.010" classname="04BuyerPurchaseReadCart"/>
   </testsuite>
-  <testsuite name="04 Buyer purchase / Add listing to cart" id="ff3b127c-cc63-41e9-b762-1ac22167b45f" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.024">
-    <testcase name="status is 200" time="0.024" classname="04BuyerPurchaseAddListingToCart"/>
+  <testsuite name="04 Buyer purchase / Confirm COD checkout (idempotency key)" id="9e42ebeb-e333-423f-9aa2-3890fa850aff" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.042">
+    <testcase name="status is 201" time="0.042" classname="04BuyerPurchaseConfirmCodCheckoutIdempotencyKey"/>
+    <testcase name="one shop order" time="0.042" classname="04BuyerPurchaseConfirmCodCheckoutIdempotencyKey"/>
+    <testcase name="COD payment due" time="0.042" classname="04BuyerPurchaseConfirmCodCheckoutIdempotencyKey"/>
   </testsuite>
-  <testsuite name="04 Buyer purchase / Read cart" id="e99c39f8-5825-4377-b3e7-1c3820170c32" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.015">
-    <testcase name="status is 200" time="0.015" classname="04BuyerPurchaseReadCart"/>
-    <testcase name="contains listing" time="0.015" classname="04BuyerPurchaseReadCart"/>
+  <testsuite name="04 Buyer purchase / Retry with the same key returns the original receipt" id="d24eb15c-fcaf-4c69-837b-bde76011d21c" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.020">
+    <testcase name="status is 200" time="0.020" classname="04BuyerPurchaseRetryWithTheSameKeyReturnsTheOriginalReceipt"/>
+    <testcase name="same checkout" time="0.020" classname="04BuyerPurchaseRetryWithTheSameKeyReturnsTheOriginalReceipt"/>
   </testsuite>
-  <testsuite name="04 Buyer purchase / Confirm checkout (idempotency key)" id="3909fa81-597a-4b51-aafc-8eca22a1f8a5" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.035">
-    <testcase name="status is 201" time="0.035" classname="04BuyerPurchaseConfirmCheckoutIdempotencyKey"/>
-    <testcase name="one shop order" time="0.035" classname="04BuyerPurchaseConfirmCheckoutIdempotencyKey"/>
+  <testsuite name="04 Buyer purchase / Order history" id="ee772cb3-dd61-4125-a7b4-20622e1fbb05" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="status is 200" time="0.010" classname="04BuyerPurchaseOrderHistory"/>
+    <testcase name="new order listed" time="0.010" classname="04BuyerPurchaseOrderHistory"/>
   </testsuite>
-  <testsuite name="04 Buyer purchase / Retry with the same key returns the original receipt" id="d6e97c3e-3b26-4771-ad46-e07c99468911" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.019">
-    <testcase name="status is 200" time="0.019" classname="04BuyerPurchaseRetryWithTheSameKeyReturnsTheOriginalReceipt"/>
-    <testcase name="same checkout" time="0.019" classname="04BuyerPurchaseRetryWithTheSameKeyReturnsTheOriginalReceipt"/>
+  <testsuite name="04 Buyer purchase / Review before delivery is refused" id="57522dd5-9a9c-498c-9d7a-2dc20006a9eb" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.014">
+    <testcase name="status is 409" time="0.014" classname="04BuyerPurchaseReviewBeforeDeliveryIsRefused"/>
+    <testcase name="error code" time="0.014" classname="04BuyerPurchaseReviewBeforeDeliveryIsRefused"/>
   </testsuite>
-  <testsuite name="04 Buyer purchase / Order history" id="83d5c27c-87ea-4ecc-a617-8d317e107288" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.013">
-    <testcase name="status is 200" time="0.013" classname="04BuyerPurchaseOrderHistory"/>
-    <testcase name="new order listed" time="0.013" classname="04BuyerPurchaseOrderHistory"/>
+  <testsuite name="05 Seller fulfilment / Placed COD orders for the shop" id="004ecf92-eb01-42be-965d-f51a7e9d573f" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.016">
+    <testcase name="status is 200" time="0.016" classname="05SellerFulfilmentPlacedCodOrdersForTheShop"/>
+    <testcase name="order waiting for confirmation" time="0.016" classname="05SellerFulfilmentPlacedCodOrdersForTheShop"/>
   </testsuite>
-  <testsuite name="04 Buyer purchase / Review before delivery is refused" id="a171ff26-8bdf-4324-abb8-a3c955ec7e51" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.012">
-    <testcase name="status is 409" time="0.012" classname="04BuyerPurchaseReviewBeforeDeliveryIsRefused"/>
-    <testcase name="error code" time="0.012" classname="04BuyerPurchaseReviewBeforeDeliveryIsRefused"/>
+  <testsuite name="05 Seller fulfilment / Seller confirms COD" id="f1b69312-e43d-4985-a8a9-82234b56b3e2" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.034">
+    <testcase name="status is 200" time="0.034" classname="05SellerFulfilmentSellerConfirmsCod"/>
   </testsuite>
-  <testsuite name="05 Seller fulfilment / Paid orders for the shop" id="a3b5d274-e9c3-4fae-979d-de78cbc83a2f" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.016">
-    <testcase name="status is 200" time="0.016" classname="05SellerFulfilmentPaidOrdersForTheShop"/>
-    <testcase name="order waiting for dispatch" time="0.016" classname="05SellerFulfilmentPaidOrdersForTheShop"/>
+  <testsuite name="05 Seller fulfilment / Dispatch (custom method)" id="f3ea582b-e9c6-4b88-991d-1312e9f2d358" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.033">
+    <testcase name="status is 200" time="0.033" classname="05SellerFulfilmentDispatchCustomMethod"/>
+    <testcase name="shipping" time="0.033" classname="05SellerFulfilmentDispatchCustomMethod"/>
   </testsuite>
-  <testsuite name="05 Seller fulfilment / Dispatch (custom method)" id="145c4560-595f-41e6-a95b-649b0f3b8311" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.027">
-    <testcase name="status is 200" time="0.027" classname="05SellerFulfilmentDispatchCustomMethod"/>
-    <testcase name="shipping" time="0.027" classname="05SellerFulfilmentDispatchCustomMethod"/>
+  <testsuite name="05 Seller fulfilment / Dispatch again is idempotent" id="088e2f1c-2f7d-4a8e-b53d-e8400aa74c07" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.023">
+    <testcase name="status is 200" time="0.023" classname="05SellerFulfilmentDispatchAgainIsIdempotent"/>
+    <testcase name="still shipping" time="0.023" classname="05SellerFulfilmentDispatchAgainIsIdempotent"/>
   </testsuite>
-  <testsuite name="05 Seller fulfilment / Dispatch again is idempotent" id="c741567b-7141-468f-a3ac-b19c22ffe680" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.022">
-    <testcase name="status is 200" time="0.022" classname="05SellerFulfilmentDispatchAgainIsIdempotent"/>
-    <testcase name="still shipping" time="0.022" classname="05SellerFulfilmentDispatchAgainIsIdempotent"/>
+  <testsuite name="05 Seller fulfilment / Buyer can no longer cancel" id="7ac52dfb-a232-4881-a179-2a97bdf2d941" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.017">
+    <testcase name="status is 409" time="0.017" classname="05SellerFulfilmentBuyerCanNoLongerCancel"/>
   </testsuite>
-  <testsuite name="05 Seller fulfilment / Buyer can no longer cancel" id="53de1fd0-76fb-41f6-ac90-54c5b79cd183" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.015">
-    <testcase name="status is 409" time="0.015" classname="05SellerFulfilmentBuyerCanNoLongerCancel"/>
+  <testsuite name="05 Seller fulfilment / Seller records collection" id="9ab09381-017d-405f-89c7-3becbb444448" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.037">
+    <testcase name="status is 200" time="0.037" classname="05SellerFulfilmentSellerRecordsCollection"/>
   </testsuite>
-  <testsuite name="05 Seller fulfilment / Deliver (custom method)" id="8615d753-ffe4-4721-9317-d8a80802937c" timestamp="2026-12-08T14:07:44.650Z" tests="3" failures="0" errors="0" time="0.043">
-    <testcase name="status is 200" time="0.043" classname="05SellerFulfilmentDeliverCustomMethod"/>
-    <testcase name="completed" time="0.043" classname="05SellerFulfilmentDeliverCustomMethod"/>
-    <testcase name="delivered timestamp" time="0.043" classname="05SellerFulfilmentDeliverCustomMethod"/>
+  <testsuite name="05 Seller fulfilment / Buyer confirms receipt" id="c67a6cd3-d540-403f-9b2d-677eafb8bc7e" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.029">
+    <testcase name="status is 200" time="0.029" classname="05SellerFulfilmentBuyerConfirmsReceipt"/>
+    <testcase name="delivered" time="0.029" classname="05SellerFulfilmentBuyerConfirmsReceipt"/>
+    <testcase name="delivered timestamp" time="0.029" classname="05SellerFulfilmentBuyerConfirmsReceipt"/>
   </testsuite>
-  <testsuite name="06 Reviews and reports / Post a review" id="8604d93a-89d7-4709-b105-e0f89370d1ca" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.016">
-    <testcase name="status is 201" time="0.016" classname="06ReviewsAndReportsPostAReview"/>
+  <testsuite name="06 Reviews and reports / Post a review" id="6e44477e-3a67-4991-8007-f8531ef7a0c5" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.014">
+    <testcase name="status is 201" time="0.014" classname="06ReviewsAndReportsPostAReview"/>
   </testsuite>
-  <testsuite name="06 Reviews and reports / Second review for the same item is refused" id="fd1bb358-3cf4-4ea0-8d1d-eef8af5115f0" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.015">
-    <testcase name="status is 409" time="0.015" classname="06ReviewsAndReportsSecondReviewForTheSameItemIsRefused"/>
-    <testcase name="error code" time="0.015" classname="06ReviewsAndReportsSecondReviewForTheSameItemIsRefused"/>
+  <testsuite name="06 Reviews and reports / Second review for the same item is refused" id="3ce623c0-5869-4b2f-8269-ada2a8335cb9" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.013">
+    <testcase name="status is 409" time="0.013" classname="06ReviewsAndReportsSecondReviewForTheSameItemIsRefused"/>
+    <testcase name="error code" time="0.013" classname="06ReviewsAndReportsSecondReviewForTheSameItemIsRefused"/>
   </testsuite>
-  <testsuite name="06 Reviews and reports / Edit the review" id="5a63449b-2a62-446a-bb3b-e2a02930f24c" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.017">
-    <testcase name="status is 200" time="0.017" classname="06ReviewsAndReportsEditTheReview"/>
-    <testcase name="rating updated" time="0.017" classname="06ReviewsAndReportsEditTheReview"/>
+  <testsuite name="06 Reviews and reports / Edit the review" id="ab808762-78db-47e0-966f-87761352e9eb" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="status is 200" time="0.015" classname="06ReviewsAndReportsEditTheReview"/>
+    <testcase name="rating updated" time="0.015" classname="06ReviewsAndReportsEditTheReview"/>
   </testsuite>
-  <testsuite name="06 Reviews and reports / Public reviews and rating summary" id="0e78ea06-9890-4bfe-8cc8-7efa8943ac65" timestamp="2026-12-08T14:07:44.650Z" tests="4" failures="0" errors="0" time="0.015">
-    <testcase name="status is 200" time="0.015" classname="06ReviewsAndReportsPublicReviewsAndRatingSummary"/>
-    <testcase name="one review" time="0.015" classname="06ReviewsAndReportsPublicReviewsAndRatingSummary"/>
-    <testcase name="average" time="0.015" classname="06ReviewsAndReportsPublicReviewsAndRatingSummary"/>
-    <testcase name="author name is masked" time="0.015" classname="06ReviewsAndReportsPublicReviewsAndRatingSummary"/>
+  <testsuite name="06 Reviews and reports / Public reviews and rating summary" id="bd7a54bc-0cc6-4fbd-8b3c-8867bebfb753" timestamp="2026-12-16T00:39:58.880Z" tests="4" failures="0" errors="0" time="0.009">
+    <testcase name="status is 200" time="0.009" classname="06ReviewsAndReportsPublicReviewsAndRatingSummary"/>
+    <testcase name="one review" time="0.009" classname="06ReviewsAndReportsPublicReviewsAndRatingSummary"/>
+    <testcase name="average" time="0.009" classname="06ReviewsAndReportsPublicReviewsAndRatingSummary"/>
+    <testcase name="author name is masked" time="0.009" classname="06ReviewsAndReportsPublicReviewsAndRatingSummary"/>
   </testsuite>
-  <testsuite name="06 Reviews and reports / Product detail shows the rating" id="7ec45e59-065c-4f10-ba07-bce4528a045e" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.014">
-    <testcase name="status is 200" time="0.014" classname="06ReviewsAndReportsProductDetailShowsTheRating"/>
-    <testcase name="rating count" time="0.014" classname="06ReviewsAndReportsProductDetailShowsTheRating"/>
+  <testsuite name="06 Reviews and reports / Product detail shows the rating" id="1f74291b-d65c-4647-a0c1-d87d7c360f82" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="status is 200" time="0.012" classname="06ReviewsAndReportsProductDetailShowsTheRating"/>
+    <testcase name="rating count" time="0.012" classname="06ReviewsAndReportsProductDetailShowsTheRating"/>
   </testsuite>
-  <testsuite name="06 Reviews and reports / Another buyer reports the review" id="88515374-2c29-4492-9b8d-966d48b0f4e5" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.017">
-    <testcase name="status is 201" time="0.017" classname="06ReviewsAndReportsAnotherBuyerReportsTheReview"/>
-    <testcase name="open" time="0.017" classname="06ReviewsAndReportsAnotherBuyerReportsTheReview"/>
+  <testsuite name="06 Reviews and reports / Another buyer reports the review" id="f760dabb-12dc-48dc-ae8a-cc5af343cc7b" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.013">
+    <testcase name="status is 201" time="0.013" classname="06ReviewsAndReportsAnotherBuyerReportsTheReview"/>
+    <testcase name="open" time="0.013" classname="06ReviewsAndReportsAnotherBuyerReportsTheReview"/>
   </testsuite>
-  <testsuite name="06 Reviews and reports / Duplicate report is refused" id="4f11196e-37f0-48e7-b425-d5e7215aa2ac" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.016">
-    <testcase name="status is 409" time="0.016" classname="06ReviewsAndReportsDuplicateReportIsRefused"/>
+  <testsuite name="06 Reviews and reports / Duplicate report is refused" id="d017e764-1761-46ca-8177-402cb03ccba4" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.013">
+    <testcase name="status is 409" time="0.013" classname="06ReviewsAndReportsDuplicateReportIsRefused"/>
   </testsuite>
-  <testsuite name="06 Reviews and reports / Another buyer reports the listing" id="310443ba-a567-4f63-94e0-647f8fe4f6b0" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.015">
-    <testcase name="status is 201" time="0.015" classname="06ReviewsAndReportsAnotherBuyerReportsTheListing"/>
+  <testsuite name="06 Reviews and reports / Another buyer reports the listing" id="f3e3657c-593e-4566-b63e-103f8ae04c50" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.017">
+    <testcase name="status is 201" time="0.017" classname="06ReviewsAndReportsAnotherBuyerReportsTheListing"/>
   </testsuite>
-  <testsuite name="07 Admin console / System status" id="d9492ec3-7b7a-46d7-a2b2-37b916f2564e" timestamp="2026-12-08T14:07:44.650Z" tests="3" failures="0" errors="0" time="0.015">
-    <testcase name="status is 200" time="0.015" classname="07AdminConsoleSystemStatus"/>
-    <testcase name="database ok" time="0.015" classname="07AdminConsoleSystemStatus"/>
-    <testcase name="open reports counted" time="0.015" classname="07AdminConsoleSystemStatus"/>
+  <testsuite name="07 Admin console / System status" id="cdae8109-4356-426c-b4f6-fbc6512bfdad" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.257">
+    <testcase name="status is 200" time="0.257" classname="07AdminConsoleSystemStatus"/>
+    <testcase name="database ok" time="0.257" classname="07AdminConsoleSystemStatus"/>
+    <testcase name="open reports counted" time="0.257" classname="07AdminConsoleSystemStatus"/>
   </testsuite>
-  <testsuite name="07 Admin console / Open review reports" id="71a217d5-0be0-4d18-9b99-cb92b375d2a0" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.014">
-    <testcase name="status is 200" time="0.014" classname="07AdminConsoleOpenReviewReports"/>
-    <testcase name="report is queued" time="0.014" classname="07AdminConsoleOpenReviewReports"/>
+  <testsuite name="07 Admin console / Open review reports" id="343e9d88-d439-45ec-a637-151dfcfd7946" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="status is 200" time="0.010" classname="07AdminConsoleOpenReviewReports"/>
+    <testcase name="report is queued" time="0.010" classname="07AdminConsoleOpenReviewReports"/>
   </testsuite>
-  <testsuite name="07 Admin console / Retain the review" id="2374c110-cde8-414c-82a9-cdb598826ed0" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.019">
-    <testcase name="status is 200" time="0.019" classname="07AdminConsoleRetainTheReview"/>
-    <testcase name="retained" time="0.019" classname="07AdminConsoleRetainTheReview"/>
+  <testsuite name="07 Admin console / Retain the review" id="093a7dab-0ced-44a7-9673-7e5188383d0a" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.039">
+    <testcase name="status is 200" time="0.039" classname="07AdminConsoleRetainTheReview"/>
+    <testcase name="retained" time="0.039" classname="07AdminConsoleRetainTheReview"/>
   </testsuite>
-  <testsuite name="07 Admin console / Resolving twice is refused" id="205b508e-b7ef-4a32-8c7e-4b41d8a22ffc" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.011">
+  <testsuite name="07 Admin console / Resolving twice is refused" id="184dd8fc-ba76-4a19-bc14-db7c29dbce29" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.011">
     <testcase name="status is 409" time="0.011" classname="07AdminConsoleResolvingTwiceIsRefused"/>
   </testsuite>
-  <testsuite name="07 Admin console / Open listing reports" id="f792e681-dcf8-4b0a-9925-7aec3bfc3dad" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.013">
-    <testcase name="status is 200" time="0.013" classname="07AdminConsoleOpenListingReports"/>
-    <testcase name="report is queued" time="0.013" classname="07AdminConsoleOpenListingReports"/>
+  <testsuite name="07 Admin console / Open listing reports" id="e6a645f2-569a-44ca-b04c-d0b93a7bd2d7" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="status is 200" time="0.009" classname="07AdminConsoleOpenListingReports"/>
+    <testcase name="report is queued" time="0.009" classname="07AdminConsoleOpenListingReports"/>
   </testsuite>
-  <testsuite name="07 Admin console / Withdraw the listing" id="2e202ea0-981b-4143-88a1-7b28528c4e8d" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.024">
-    <testcase name="status is 200" time="0.024" classname="07AdminConsoleWithdrawTheListing"/>
-    <testcase name="withdrawn" time="0.024" classname="07AdminConsoleWithdrawTheListing"/>
+  <testsuite name="07 Admin console / Withdraw the listing" id="14313ff9-73b1-4e12-9f83-bd303d1e2b8b" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.023">
+    <testcase name="status is 200" time="0.023" classname="07AdminConsoleWithdrawTheListing"/>
+    <testcase name="withdrawn" time="0.023" classname="07AdminConsoleWithdrawTheListing"/>
   </testsuite>
-  <testsuite name="07 Admin console / Seller cannot republish a moderated listing" id="ae99b370-d7f1-4d28-a5bd-a38854bb0f40" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.016">
-    <testcase name="status is 409" time="0.016" classname="07AdminConsoleSellerCannotRepublishAModeratedListing"/>
-    <testcase name="error code" time="0.016" classname="07AdminConsoleSellerCannotRepublishAModeratedListing"/>
+  <testsuite name="07 Admin console / Seller cannot republish a moderated listing" id="3daf3d8a-c2bd-4d1b-9c43-a00d52cd0297" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="status is 409" time="0.012" classname="07AdminConsoleSellerCannotRepublishAModeratedListing"/>
+    <testcase name="error code" time="0.012" classname="07AdminConsoleSellerCannotRepublishAModeratedListing"/>
   </testsuite>
-  <testsuite name="07 Admin console / Lift moderation" id="078a8506-8e41-41bf-9653-ccaa072635ab" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.015">
+  <testsuite name="07 Admin console / Lift moderation" id="8d645fd7-c491-4d2f-8f7e-1dcf7165bf3d" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.015">
     <testcase name="status is 204" time="0.015" classname="07AdminConsoleLiftModeration"/>
   </testsuite>
-  <testsuite name="07 Admin console / Create category" id="9e3ff73b-ea06-417d-afc0-80ad16beeae7" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.015">
+  <testsuite name="07 Admin console / Create category" id="a095414d-0bb3-4e11-b8c2-7d3ac093cb22" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.015">
     <testcase name="status is 201" time="0.015" classname="07AdminConsoleCreateCategory"/>
   </testsuite>
-  <testsuite name="07 Admin console / Rename category" id="79d2e085-7e61-43df-9f48-eaba6ecfaa25" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.017">
-    <testcase name="status is 200" time="0.017" classname="07AdminConsoleRenameCategory"/>
-    <testcase name="renamed" time="0.017" classname="07AdminConsoleRenameCategory"/>
+  <testsuite name="07 Admin console / Rename category" id="06160301-4608-4043-9ced-ced11ff2be21" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.024">
+    <testcase name="status is 200" time="0.024" classname="07AdminConsoleRenameCategory"/>
+    <testcase name="renamed" time="0.024" classname="07AdminConsoleRenameCategory"/>
   </testsuite>
-  <testsuite name="07 Admin console / Sellers" id="1d0e34c3-8f0e-4415-996d-ca4940e1a59b" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.009">
-    <testcase name="status is 200" time="0.009" classname="07AdminConsoleSellers"/>
-    <testcase name="only sellers" time="0.009" classname="07AdminConsoleSellers"/>
+  <testsuite name="07 Admin console / Sellers" id="f66f15a7-154a-4dd3-868d-25515141f470" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="status is 200" time="0.008" classname="07AdminConsoleSellers"/>
+    <testcase name="only sellers" time="0.008" classname="07AdminConsoleSellers"/>
   </testsuite>
-  <testsuite name="07 Admin console / Shops" id="2bd4816c-b7cb-4cad-b2d9-adc15c4bf6af" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.011">
-    <testcase name="status is 200" time="0.011" classname="07AdminConsoleShops"/>
+  <testsuite name="07 Admin console / Shops" id="1b9a51bd-9d53-4c31-9eb1-c150efe2e00c" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.019">
+    <testcase name="status is 200" time="0.019" classname="07AdminConsoleShops"/>
   </testsuite>
-  <testsuite name="08 Security checks / No token: 401" id="d791bfa4-ca5d-438e-94ad-0b693156944f" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.005">
-    <testcase name="status is 401" time="0.005" classname="08SecurityChecksNoToken401"/>
-    <testcase name="JSON error" time="0.005" classname="08SecurityChecksNoToken401"/>
+  <testsuite name="08 Security checks / No token: 401" id="4ac9b750-2009-431e-9fbe-4eaef40b4ff6" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="status is 401" time="0.004" classname="08SecurityChecksNoToken401"/>
+    <testcase name="JSON error" time="0.004" classname="08SecurityChecksNoToken401"/>
   </testsuite>
-  <testsuite name="08 Security checks / Buyer on admin API: 403" id="99d7395f-914e-4bd1-9e97-430c242be825" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.009">
-    <testcase name="status is 403" time="0.009" classname="08SecurityChecksBuyerOnAdminApi403"/>
+  <testsuite name="08 Security checks / Buyer on admin API: 403" id="da3f3cc0-4d96-4b02-a89c-1d1c82376ae3" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.012">
+    <testcase name="status is 403" time="0.012" classname="08SecurityChecksBuyerOnAdminApi403"/>
   </testsuite>
-  <testsuite name="08 Security checks / Buyer on seller API: 403" id="a68da84a-3db8-44a5-8520-5f8818aa56c6" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.007">
-    <testcase name="status is 403" time="0.007" classname="08SecurityChecksBuyerOnSellerApi403"/>
+  <testsuite name="08 Security checks / Buyer on seller API: 403" id="1185ef8b-c17c-4eb8-a13b-f48e3a23d887" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="status is 403" time="0.009" classname="08SecurityChecksBuyerOnSellerApi403"/>
   </testsuite>
-  <testsuite name="08 Security checks / Seller on another shop: 403" id="41e35662-f323-48d6-8535-7333fec39c09" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.010">
-    <testcase name="status is 403" time="0.010" classname="08SecurityChecksSellerOnAnotherShop403"/>
+  <testsuite name="08 Security checks / Seller on another shop: 403" id="87dad099-19be-4643-aca2-96143697ff3b" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.011">
+    <testcase name="status is 403" time="0.011" classname="08SecurityChecksSellerOnAnotherShop403"/>
   </testsuite>
-  <testsuite name="08 Security checks / Another buyer's order: 404" id="79dcf4b1-ba9a-47a1-8bac-f2a598707607" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.011">
-    <testcase name="status is 404" time="0.011" classname="08SecurityChecksAnotherBuyersOrder404"/>
+  <testsuite name="08 Security checks / Another buyer's order: 404" id="5ebc8f4a-8438-442e-8db6-576cf824f45c" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.014">
+    <testcase name="status is 404" time="0.014" classname="08SecurityChecksAnotherBuyersOrder404"/>
   </testsuite>
-  <testsuite name="08 Security checks / Mutation without storefront Origin: 403" id="3c1a18dc-cc81-4254-8e57-7c6765bbd008" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.002">
-    <testcase name="status is 403" time="0.002" classname="08SecurityChecksMutationWithoutStorefrontOrigin403"/>
+  <testsuite name="08 Security checks / Mutation without storefront Origin: 403" id="0daefdfb-2313-4fa0-8bc6-d502eb01f559" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="status is 403" time="0.003" classname="08SecurityChecksMutationWithoutStorefrontOrigin403"/>
   </testsuite>
-  <testsuite name="08 Security checks / Invalid body: 422" id="b1500fd5-2787-4c6a-8257-2ce3bbcea956" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.017">
-    <testcase name="status is 422" time="0.017" classname="08SecurityChecksInvalidBody422"/>
+  <testsuite name="08 Security checks / Invalid body: 422" id="a35b44f8-d89b-4a0e-b952-4859e42da144" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.010">
+    <testcase name="status is 422" time="0.010" classname="08SecurityChecksInvalidBody422"/>
   </testsuite>
-  <testsuite name="08 Security checks / Tampered token: 401" id="77a108e3-d71c-4769-822e-b09394acba1c" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.005">
-    <testcase name="status is 401" time="0.005" classname="08SecurityChecksTamperedToken401"/>
+  <testsuite name="08 Security checks / Tampered token: 401" id="c876a660-cb41-4252-b1f5-2cf5bd08b3c2" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="status is 401" time="0.004" classname="08SecurityChecksTamperedToken401"/>
   </testsuite>
-  <testsuite name="08 Security checks / Security headers" id="6ac11e18-4fd4-4d5f-8e9b-fe26ff52b9e6" timestamp="2026-12-08T14:07:44.650Z" tests="3" failures="0" errors="0" time="0.009">
-    <testcase name="nosniff" time="0.009" classname="08SecurityChecksSecurityHeaders"/>
-    <testcase name="frame deny" time="0.009" classname="08SecurityChecksSecurityHeaders"/>
-    <testcase name="CSP" time="0.009" classname="08SecurityChecksSecurityHeaders"/>
+  <testsuite name="08 Security checks / Security headers" id="a9adcb5b-eb6f-4e79-81e1-79eaa4934703" timestamp="2026-12-16T00:39:58.880Z" tests="3" failures="0" errors="0" time="0.014">
+    <testcase name="nosniff" time="0.014" classname="08SecurityChecksSecurityHeaders"/>
+    <testcase name="frame deny" time="0.014" classname="08SecurityChecksSecurityHeaders"/>
+    <testcase name="CSP" time="0.014" classname="08SecurityChecksSecurityHeaders"/>
   </testsuite>
-  <testsuite name="09 Cleanup / Withdraw the test listing" id="e24f2a4a-c5e1-45ec-aa5c-cf6477834b60" timestamp="2026-12-08T14:07:44.650Z" tests="2" failures="0" errors="0" time="0.018">
-    <testcase name="status is 200" time="0.018" classname="09CleanupWithdrawTheTestListing"/>
-    <testcase name="withdrawn" time="0.018" classname="09CleanupWithdrawTheTestListing"/>
+  <testsuite name="09 Cleanup / Withdraw the test listing" id="a21969e7-ca06-4f1a-b534-050d3c772001" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.024">
+    <testcase name="status is 200" time="0.024" classname="09CleanupWithdrawTheTestListing"/>
+    <testcase name="withdrawn" time="0.024" classname="09CleanupWithdrawTheTestListing"/>
   </testsuite>
-  <testsuite name="09 Cleanup / Sign out buyer" id="7fdd40e7-4632-4475-b8e8-6cf1ee65de20" timestamp="2026-12-08T14:07:44.650Z" tests="1" failures="0" errors="0" time="0.016">
-    <testcase name="signed out" time="0.016" classname="09CleanupSignOutBuyer"/>
+  <testsuite name="09 Cleanup / Sign out buyer" id="4f109725-67f6-46ec-aab4-48aff3fb4ea7" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="signed out" time="0.009" classname="09CleanupSignOutBuyer"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Add COD item" id="d0808a4e-acc1-4062-83cf-ae0630cfa34a" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.025">
+    <testcase name="status is 200" time="0.025" classname="10CodCasesAndNotificationsOptionalAddCodItem"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Quote COD cart" id="1fe1651d-51a8-4dff-b6cc-1291debfce9b" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.014">
+    <testcase name="status is 200" time="0.014" classname="10CodCasesAndNotificationsOptionalQuoteCodCart"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Place COD checkout" id="e47c89e8-db8a-4b75-b36b-82f89914dd74" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.058">
+    <testcase name="status is 201" time="0.058" classname="10CodCasesAndNotificationsOptionalPlaceCodCheckout"/>
+    <testcase name="COD due" time="0.058" classname="10CodCasesAndNotificationsOptionalPlaceCodCheckout"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Seller confirms COD" id="94157b9c-7673-4f50-b296-b8ba511c7e4f" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.036">
+    <testcase name="status is 200" time="0.036" classname="10CodCasesAndNotificationsOptionalSellerConfirmsCod"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Seller dispatches COD" id="87e4bd66-5fc2-45bd-b697-6e6346f42c99" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.033">
+    <testcase name="status is 200" time="0.033" classname="10CodCasesAndNotificationsOptionalSellerDispatchesCod"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Seller records collection" id="9be93853-e850-4e70-aed1-052f19e2f205" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.032">
+    <testcase name="status is 200" time="0.032" classname="10CodCasesAndNotificationsOptionalSellerRecordsCollection"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Buyer confirms receipt" id="dae291e8-2c4c-4e35-8593-d45f4ee3b663" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.029">
+    <testcase name="status is 200" time="0.029" classname="10CodCasesAndNotificationsOptionalBuyerConfirmsReceipt"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Buyer requests return" id="e2fe849c-f911-43fe-bb0b-f3413e5c9bd0" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.027">
+    <testcase name="status is 201" time="0.027" classname="10CodCasesAndNotificationsOptionalBuyerRequestsReturn"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Seller approves return" id="ac663c3b-30d6-4a63-96f4-ff4069a6bd30" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.029">
+    <testcase name="status is 200" time="0.029" classname="10CodCasesAndNotificationsOptionalSellerApprovesReturn"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Seller receives returned parcel" id="13e234cc-0b45-4471-87d3-ad0a8cfad54c" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.033">
+    <testcase name="status is 200" time="0.033" classname="10CodCasesAndNotificationsOptionalSellerReceivesReturnedParcel"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Seller records manual refund" id="70aeaf93-a414-4044-a179-088b5509fbd4" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.025">
+    <testcase name="status is 200" time="0.025" classname="10CodCasesAndNotificationsOptionalSellerRecordsManualRefund"/>
+    <testcase name="refunded" time="0.025" classname="10CodCasesAndNotificationsOptionalSellerRecordsManualRefund"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Buyer notification inbox" id="9121f5d3-d8d9-4d98-a4aa-f528b404b047" timestamp="2026-12-16T00:39:58.880Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="status is 200" time="0.010" classname="10CodCasesAndNotificationsOptionalBuyerNotificationInbox"/>
+    <testcase name="buyer has notifications" time="0.010" classname="10CodCasesAndNotificationsOptionalBuyerNotificationInbox"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Buyer reads notification" id="11e5d7ee-d73c-4ae0-8241-28964a08ab75" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.014">
+    <testcase name="status is 200" time="0.014" classname="10CodCasesAndNotificationsOptionalBuyerReadsNotification"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Delivery issue admin branch (separate order) / Buyer opens missing delivery case" id="b1cee1d5-fe13-4e9e-aa0f-7fce59d7740e" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="1" errors="0" time="0.014">
+    <testcase name="status is 201" time="0.014" classname="10CodCasesAndNotificationsOptionalDeliveryIssueAdminBranchSeparateOrderBuyerOpensMissingDeliveryCase">
+      <failure type="AssertionFailure" message="expected response to have status code 201 but got 409">
+        <![CDATA[Failed 1 times.]]>
+        <![CDATA[Collection JSON ID: 8f014c11-ddc3-5b0b-b409-1b731975f8e5.]]>
+        <![CDATA[Collection name: E-Market API v1.3 - end-to-end.]]>
+        <![CDATA[Request name: 10 COD cases and notifications (optional) / Delivery issue admin branch (separate order) / Buyer opens missing delivery case.]]>
+        <![CDATA[Test description: status is 201.]]>
+        <![CDATA[Error message: expected response to have status code 201 but got 409.]]>
+        <![CDATA[Stacktrace: AssertionError: expected response to have status code 201 but got 409
+   at Object.eval sandbox-script.js:1:89).]]>
+      </failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Delivery issue admin branch (separate order) / Admin lists open cases" id="9ca0b15d-0d54-4184-81bb-2742675fbf8c" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="0" errors="0" time="0.010">
+    <testcase name="status is 200" time="0.010" classname="10CodCasesAndNotificationsOptionalDeliveryIssueAdminBranchSeparateOrderAdminListsOpenCases"/>
+  </testsuite>
+  <testsuite name="10 COD cases and notifications (optional) / Delivery issue admin branch (separate order) / Admin confirms delivery with evidence" id="9a8af137-8025-4511-99af-02248de8df2d" timestamp="2026-12-16T00:39:58.880Z" tests="1" failures="1" errors="0" time="0.011">
+    <testcase name="status is 200" time="0.011" classname="10CodCasesAndNotificationsOptionalDeliveryIssueAdminBranchSeparateOrderAdminConfirmsDeliveryWithEvidence">
+      <failure type="AssertionFailure" message="expected response to have status code 200 but got 422">
+        <![CDATA[Failed 1 times.]]>
+        <![CDATA[Collection JSON ID: 8f014c11-ddc3-5b0b-b409-1b731975f8e5.]]>
+        <![CDATA[Collection name: E-Market API v1.3 - end-to-end.]]>
+        <![CDATA[Request name: 10 COD cases and notifications (optional) / Delivery issue admin branch (separate order) / Admin confirms delivery with evidence.]]>
+        <![CDATA[Test description: status is 200.]]>
+        <![CDATA[Error message: expected response to have status code 200 but got 422.]]>
+        <![CDATA[Stacktrace: AssertionError: expected response to have status code 200 but got 422
+   at Object.eval sandbox-script.js:1:91).]]>
+      </failure>
+    </testcase>
   </testsuite>
 </testsuites>

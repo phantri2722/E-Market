@@ -89,7 +89,7 @@ This keeps the database volume, including accounts, catalog data, orders, and as
 | Document | Purpose |
 | --- | --- |
 | [API quickstart and integration guide](docs/course/04-API-Guide.md) | Authentication, conventions, examples, and integration workflow |
-| [OpenAPI 1.3.0](docs/e-market/openapi.yaml) | API contract |
+| [OpenAPI 1.4.0](docs/e-market/openapi.yaml) | API contract |
 | [Postman collection](docs/postman/E-Market.postman_collection.json) | End-to-end flow and security checks with Newman |
 | [Course deliverables](docs/course/README.md) | Brief, architecture, patterns, tests, performance, security, lifecycle, and final report |
 | [Changelog](CHANGELOG.md) | Release history and deprecations |
