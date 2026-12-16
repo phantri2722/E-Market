@@ -2519,7 +2519,7 @@
             "url": "{{baseUrl}}/api/v1/cart/items",
             "body": {
               "mode": "raw",
-              "raw": "{\"product_id\":\"{{productId}}\",\"quantity\":1}",
+              "raw": "{\"product_id\":\"{{codProductId}}\",\"quantity\":1}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3155,6 +3155,10 @@
     {
       "key": "categoryId",
       "value": ""
+    },
+    {
+      "key": "codProductId",
+      "value": "13001"
     },
     {
       "key": "codConfirmationKey",

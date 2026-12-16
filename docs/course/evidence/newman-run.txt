@@ -1,364 +1,463 @@
+npm notice run npx
+npm notice run ^"newman^" run docs/postman/E-Market.postman_collection.json -e docs/postman/E-Market.local.postman_environment.json --env-var baseUrl=http://127.0.0.1:8010 --reporters cli,junit --reporter-junit-export C:/Users/phant/.claude/jobs/ca4ada02/tmp/newman/junit.xml
+(node:5636) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
 newman
 
-E-Market API v1.3 – end-to-end
-
-❏ 01 Public discovery
-↳ Liveness
-  GET http://127.0.0.1:8000/api/v1/health [200 OK, 343B, 54ms]
-  ✓  status is 200
-  ✓  has request id
-
-↳ Readiness (database)
-  GET http://127.0.0.1:8000/api/v1/health/ready [200 OK, 386B, 12ms]
-  ✓  status is 200
-  ✓  ready
-
-↳ Category tree
-  GET http://127.0.0.1:8000/api/v1/categories [200 OK, 1.68kB, 11ms]
-  ✓  status is 200
-  ✓  has categories
-
-↳ v1 product list (deprecated)
-  GET http://127.0.0.1:8000/api/v1/products?limit=3 [200 OK, 1.5kB, 14ms]
-  ✓  status is 200
-  ✓  Deprecation header
-  ✓  Sunset header
-  ✓  successor link
-
-↳ v2 product list with field mask
-  GET http://127.0.0.1:8000/api/v2/products?limit=3&fields=name,price [200 OK, 781B, 12ms]
-  ✓  status is 200
-  ✓  masked fields only
-  ✓  money object
-  ✓  no deprecation on v2
-
-↳ v2 next page by cursor
-  GET http://127.0.0.1:8000/api/v2/products?limit=3&after=cDoz [200 OK, 1.56kB, 13ms]
-  ✓  status is 200
-  ✓  page has data
-
-↳ v2 invalid field mask
-  GET http://127.0.0.1:8000/api/v2/products?fields=name,secret [400 Bad Request, 463B, 8ms]
-  ✓  status is 400
-
-↳ Search (keyword + semantic)
-  GET http://127.0.0.1:8000/api/v1/search?q=tai%20nghe%20bluetooth [200 OK, 10.06kB, 2.2s]
-  ✓  status is 200
-  ✓  results
-
-↳ Search with filters
-  GET http://127.0.0.1:8000/api/v1/search?q=ao&max_price_vnd=500000&min_rating=4 [200 OK, 384B, 72ms]
-  ✓  status is 200
-  ✓  price cap respected
-
-↳ Search previews
-  GET http://127.0.0.1:8000/api/v1/search/previews?q=gi [200 OK, 2.23kB, 98ms]
-  ✓  status is 200
-
-↳ Popular products
-  GET http://127.0.0.1:8000/api/v1/popular [200 OK, 7.85kB, 32ms]
-  ✓  status is 200
-
-↳ Shopping assistant
-  POST http://127.0.0.1:8000/api/v1/assistant/replies [200 OK, 3.71kB, 135ms]
-  ✓  status is 200
-  ✓  budget parsed
-  ✓  suggestions within budget
-  ✓  grounded reasons
-
-↳ Assistant asks to clarify a total budget
-  POST http://127.0.0.1:8000/api/v1/assistant/replies [200 OK, 559B, 11ms]
-  ✓  status is 200
-  ✓  needs clarification
-
-❏ 02 Authentication
-↳ Wrong password is rejected
-  POST http://127.0.0.1:8000/api/v1/auth/sessions [401 Unauthorized, 432B, 86ms]
-  ✓  status is 401
-
-↳ Sign in admin
-  POST http://127.0.0.1:8000/api/v1/auth/sessions [201 Created, 910B, 157ms]
-  ✓  status is 201
-  ✓  returns a bearer token
-  ✓  role is admin
-
-↳ Sign in seller
-  POST http://127.0.0.1:8000/api/v1/auth/sessions [201 Created, 941B, 101ms]
-  ✓  status is 201
-  ✓  returns a bearer token
-  ✓  role is seller
-
-↳ Sign in buyer
-  POST http://127.0.0.1:8000/api/v1/auth/sessions [201 Created, 910B, 82ms]
-  ✓  status is 201
-  ✓  returns a bearer token
-  ✓  role is buyer
-
-↳ Sign in second buyer
-  POST http://127.0.0.1:8000/api/v1/auth/sessions [201 Created, 913B, 71ms]
-  ✓  status is 201
-  ✓  returns a bearer token
-  ✓  role is buyer
-
-↳ Current user (buyer)
-  GET http://127.0.0.1:8000/api/v1/users/me [200 OK, 454B, 14ms]
-  ✓  status is 200
-  ✓  email matches
-  ✓  no-store cache
-
-❏ 03 Seller listings
-↳ My shops
-  GET http://127.0.0.1:8000/api/v1/users/me/shops [200 OK, 449B, 11ms]
-  ✓  status is 200
-  ✓  member of a shop
-
-↳ Create listing
-  POST http://127.0.0.1:8000/api/v1/shops/1/products [201 Created, 727B, 42ms]
-  ✓  status is 201
-  ✓  Location header
-  ✓  ETag is the version
-
-↳ Read listing with ETag
-  GET http://127.0.0.1:8000/api/v1/shops/1/products/3002 [200 OK, 681B, 16ms]
-  ✓  status is 200
-  ✓  ETag present
-
-↳ Update price (JSON Merge Patch + If-Match)
-  PATCH http://127.0.0.1:8000/api/v1/shops/1/products/3002 [200 OK, 681B, 33ms]
-  ✓  status is 200
-  ✓  price changed
-  ✓  new ETag
-
-↳ Stale If-Match is rejected (412)
-  PATCH http://127.0.0.1:8000/api/v1/shops/1/products/3002 [412 Precondition Failed, 467B, 12ms]
-  ✓  status is 412
-  ✓  error code
-
-↳ Listing is public in the catalog
-  GET http://127.0.0.1:8000/api/v1/products/3002 [200 OK, 969B, 11ms]
-  ✓  status is 200
-  ✓  current price
-
-❏ 04 Buyer purchase
-↳ Add listing to cart
-  POST http://127.0.0.1:8000/api/v1/cart/items [200 OK, 732B, 24ms]
-  ✓  status is 200
-
-↳ Read cart
-  GET http://127.0.0.1:8000/api/v1/cart [200 OK, 732B, 15ms]
-  ✓  status is 200
-  ✓  contains listing
-
-↳ Confirm checkout (idempotency key)
-  POST http://127.0.0.1:8000/api/v1/checkouts [201 Created, 750B, 35ms]
-  ✓  status is 201
-  ✓  one shop order
-
-↳ Retry with the same key returns the original receipt
-  POST http://127.0.0.1:8000/api/v1/checkouts [200 OK, 745B, 19ms]
-  ✓  status is 200
-  ✓  same checkout
-
-↳ Order history
-  GET http://127.0.0.1:8000/api/v1/orders [200 OK, 836B, 13ms]
-  ✓  status is 200
-  ✓  new order listed
-
-↳ Review before delivery is refused
-  POST http://127.0.0.1:8000/api/v1/reviews [409 Conflict, 454B, 12ms]
-  ✓  status is 409
-  ✓  error code
-
-❏ 05 Seller fulfilment
-↳ Paid orders for the shop
-  GET http://127.0.0.1:8000/api/v1/shops/1/orders?status=paid [200 OK, 548B, 16ms]
-  ✓  status is 200
-  ✓  order waiting for dispatch
-
-↳ Dispatch (custom method)
-  POST http://127.0.0.1:8000/api/v1/shops/1/orders/2/dispatch [200 OK, 747B, 27ms]
-  ✓  status is 200
-  ✓  shipping
-
-↳ Dispatch again is idempotent
-  POST http://127.0.0.1:8000/api/v1/shops/1/orders/2/dispatch [200 OK, 747B, 22ms]
-  ✓  status is 200
-  ✓  still shipping
-
-↳ Buyer can no longer cancel
-  POST http://127.0.0.1:8000/api/v1/orders/2/cancel [409 Conflict, 441B, 15ms]
-  ✓  status is 409
-
-↳ Deliver (custom method)
-  POST http://127.0.0.1:8000/api/v1/shops/1/orders/2/deliver [200 OK, 773B, 43ms]
-  ✓  status is 200
-  ✓  completed
-  ✓  delivered timestamp
-
-❏ 06 Reviews and reports
-↳ Post a review
-  POST http://127.0.0.1:8000/api/v1/reviews [201 Created, 586B, 16ms]
-  ✓  status is 201
-
-↳ Second review for the same item is refused
-  POST http://127.0.0.1:8000/api/v1/reviews [409 Conflict, 462B, 15ms]
-  ✓  status is 409
-  ✓  error code
-
-↳ Edit the review
-  PATCH http://127.0.0.1:8000/api/v1/reviews/3 [200 OK, 552B, 17ms]
-  ✓  status is 200
-  ✓  rating updated
-
-↳ Public reviews and rating summary
-  GET http://127.0.0.1:8000/api/v1/products/3002/reviews [200 OK, 618B, 15ms]
-  ✓  status is 200
-  ✓  one review
-  ✓  average
-  ✓  author name is masked
-
-↳ Product detail shows the rating
-  GET http://127.0.0.1:8000/api/v1/products/3002 [200 OK, 971B, 14ms]
-  ✓  status is 200
-  ✓  rating count
-
-↳ Another buyer reports the review
-  POST http://127.0.0.1:8000/api/v1/reviews/3/reports [201 Created, 427B, 17ms]
-  ✓  status is 201
-  ✓  open
-
-↳ Duplicate report is refused
-  POST http://127.0.0.1:8000/api/v1/reviews/3/reports [409 Conflict, 431B, 16ms]
-  ✓  status is 409
-
-↳ Another buyer reports the listing
-  POST http://127.0.0.1:8000/api/v1/products/3002/reports [201 Created, 427B, 15ms]
-  ✓  status is 201
-
-❏ 07 Admin console
-↳ System status
-  GET http://127.0.0.1:8000/api/v1/admin/system/status [200 OK, 6.38kB, 15ms]
-  ✓  status is 200
-  ✓  database ok
-  ✓  open reports counted
-
-↳ Open review reports
-  GET http://127.0.0.1:8000/api/v1/admin/review-reports?status=open [200 OK, 697B, 14ms]
-  ✓  status is 200
-  ✓  report is queued
-
-↳ Retain the review
-  POST http://127.0.0.1:8000/api/v1/admin/review-reports/3/resolve [200 OK, 685B, 19ms]
-  ✓  status is 200
-  ✓  retained
-
-↳ Resolving twice is refused
-  POST http://127.0.0.1:8000/api/v1/admin/review-reports/3/resolve [409 Conflict, 450B, 11ms]
-  ✓  status is 409
-
-↳ Open listing reports
-  GET http://127.0.0.1:8000/api/v1/admin/product-reports?status=open [200 OK, 687B, 13ms]
-  ✓  status is 200
-  ✓  report is queued
-
-↳ Withdraw the listing
-  POST http://127.0.0.1:8000/api/v1/admin/product-reports/2/resolve [200 OK, 679B, 24ms]
-  ✓  status is 200
-  ✓  withdrawn
-
-↳ Seller cannot republish a moderated listing
-  PATCH http://127.0.0.1:8000/api/v1/shops/1/products/3002 [409 Conflict, 469B, 16ms]
-  ✓  status is 409
-  ✓  error code
-
-↳ Lift moderation
-  POST http://127.0.0.1:8000/api/v1/admin/products/3002/lift-moderation [204 No Content, 309B, 15ms]
-  ✓  status is 204
-
-↳ Create category
-  POST http://127.0.0.1:8000/api/v1/admin/categories [201 Created, 508B, 15ms]
-  ✓  status is 201
-
-↳ Rename category
-  PATCH http://127.0.0.1:8000/api/v1/admin/categories/18 [200 OK, 472B, 17ms]
-  ✓  status is 200
-  ✓  renamed
-
-↳ Sellers
-  GET http://127.0.0.1:8000/api/v1/admin/users?role=seller&limit=10 [200 OK, 941B, 9ms]
-  ✓  status is 200
-  ✓  only sellers
-
-↳ Shops
-  GET http://127.0.0.1:8000/api/v1/admin/shops [200 OK, 874B, 11ms]
-  ✓  status is 200
-
-❏ 08 Security checks
-↳ No token: 401
-  GET http://127.0.0.1:8000/api/v1/admin/categories [401 Unauthorized, 421B, 5ms]
-  ✓  status is 401
-  ✓  JSON error
-
-↳ Buyer on admin API: 403
-  GET http://127.0.0.1:8000/api/v1/admin/categories [403 Forbidden, 394B, 9ms]
-  ✓  status is 403
-
-↳ Buyer on seller API: 403
-  GET http://127.0.0.1:8000/api/v1/users/me/shops [403 Forbidden, 395B, 7ms]
-  ✓  status is 403
-
-↳ Seller on another shop: 403
-  GET http://127.0.0.1:8000/api/v1/shops/2/orders [403 Forbidden, 400B, 10ms]
-  ✓  status is 403
-
-↳ Another buyer's order: 404
-  GET http://127.0.0.1:8000/api/v1/orders/2 [404 Not Found, 388B, 11ms]
-  ✓  status is 404
-
-↳ Mutation without storefront Origin: 403
-  POST http://127.0.0.1:8000/api/v1/cart/items [403 Forbidden, 402B, 2ms]
-  ✓  status is 403
-
-↳ Invalid body: 422
-  POST http://127.0.0.1:8000/api/v1/checkouts [422 Unprocessable Entity, 662B, 17ms]
-  ✓  status is 422
-
-↳ Tampered token: 401
-  GET http://127.0.0.1:8000/api/v1/users/me [401 Unauthorized, 421B, 5ms]
-  ✓  status is 401
-
-↳ Security headers
-  GET http://127.0.0.1:8000/api/v1/categories [200 OK, 1.76kB, 9ms]
-  ✓  nosniff
-  ✓  frame deny
-  ✓  CSP
-
-❏ 09 Cleanup
-↳ Withdraw the test listing
-  POST http://127.0.0.1:8000/api/v1/shops/1/products/3002/withdraw [200 OK, 684B, 18ms]
-  ✓  status is 200
-  ✓  withdrawn
-
-↳ Sign out buyer
-  DELETE http://127.0.0.1:8000/api/v1/auth/sessions/current [204 No Content, 434B, 16ms]
-  ✓  signed out
+E-Market API v1.3 - end-to-end
+
+□ 01 Public discovery
+└ Liveness
+  GET http://127.0.0.1:8010/api/v1/health [200 OK, 407B, 32ms]
+  √  status is 200
+  √  has request id
+
+└ Readiness (database)
+  GET http://127.0.0.1:8010/api/v1/health/ready [200 OK, 450B, 8ms]
+  √  status is 200
+  √  ready
+
+└ Category tree
+  GET http://127.0.0.1:8010/api/v1/categories [200 OK, 32.44kB, 13ms]
+  √  status is 200
+  √  has categories
+
+└ v1 product list (deprecated)
+  GET http://127.0.0.1:8010/api/v1/products?limit=3 [200 OK, 1.76kB, 20ms]
+  √  status is 200
+  √  Deprecation header
+  √  Sunset header
+  √  successor link
+
+└ v2 product list with field mask
+  GET http://127.0.0.1:8010/api/v2/products?limit=3&fields=name,price [200 OK, 884B, 9ms]
+  √  status is 200
+  √  masked fields only
+  √  money object
+  √  no deprecation on v2
+
+└ v2 next page by cursor
+  GET http://127.0.0.1:8010/api/v2/products?limit=3&after=cDoz [200 OK, 1.82kB, 15ms]
+  √  status is 200
+  √  page has data
+
+└ v2 invalid field mask
+  GET http://127.0.0.1:8010/api/v2/products?fields=name,secret [400 Bad Request, 527B, 4ms]
+  √  status is 400
+
+└ Search (keyword + semantic)
+  GET http://127.0.0.1:8010/api/v1/search?q=tai%20nghe%20bluetooth [200 OK, 11.04kB, 457ms]
+  √  status is 200
+  √  results
+
+└ Search with filters
+  GET http://127.0.0.1:8010/api/v1/search?q=ao&max_price_vnd=500000&min_rating=4 [200 OK, 464B, 24ms]
+  √  status is 200
+  √  price cap respected
+
+└ Search previews
+  GET http://127.0.0.1:8010/api/v1/search/previews?q=gi [200 OK, 2.93kB, 44ms]
+  √  status is 200
+
+└ Popular products
+  GET http://127.0.0.1:8010/api/v1/popular [200 OK, 9.6kB, 271ms]
+  √  status is 200
+
+□ 02 Authentication
+└ Wrong password is rejected
+  POST http://127.0.0.1:8010/api/v1/auth/sessions [401 Unauthorized, 496B, 41ms]
+  √  status is 401
+
+└ Sign in admin
+  POST http://127.0.0.1:8010/api/v1/auth/sessions [201 Created, 982B, 44ms]
+  √  status is 201
+  √  returns a bearer token
+  √  role is admin
+
+└ Sign in seller
+  POST http://127.0.0.1:8010/api/v1/auth/sessions [201 Created, 1.01kB, 46ms]
+  √  status is 201
+  √  returns a bearer token
+  √  role is seller
+
+└ Sign in buyer
+  POST http://127.0.0.1:8010/api/v1/auth/sessions [201 Created, 982B, 42ms]
+  √  status is 201
+  √  returns a bearer token
+  √  role is buyer
+
+└ Sign in second buyer
+  POST http://127.0.0.1:8010/api/v1/auth/sessions [201 Created, 985B, 46ms]
+  √  status is 201
+  √  returns a bearer token
+  √  role is buyer
+
+└ Current user (buyer)
+  GET http://127.0.0.1:8010/api/v1/users/me [200 OK, 518B, 11ms]
+  √  status is 200
+  √  email matches
+  √  no-store cache
+
+□ Assistant sessions (optional)
+└ Create saved chat
+
+└ Search for a shirt under VND 200,000
+
+└ Replay the saved reply
+
+└ List saved chats
+
+└ Reopen saved chat
+
+└ Plan a beach outfit under VND 1,000,000
+
+└ Generate a mannequin preview
+
+└ Reopen the saved mannequin preview
+
+□ 03 Seller listings
+└ My shops
+  GET http://127.0.0.1:8010/api/v1/users/me/shops [200 OK, 513B, 13ms]
+  √  status is 200
+  √  member of a shop
+
+└ Create listing
+  POST http://127.0.0.1:8010/api/v1/shops/2/products [201 Created, 793B, 35ms]
+  √  status is 201
+  √  Location header
+  √  ETag is the version
+
+└ Read listing with ETag
+  GET http://127.0.0.1:8010/api/v1/shops/2/products/20001 [200 OK, 746B, 14ms]
+  √  status is 200
+  √  ETag present
+
+└ Update price (JSON Merge Patch + If-Match)
+  PATCH http://127.0.0.1:8010/api/v1/shops/2/products/20001 [200 OK, 746B, 44ms]
+  √  status is 200
+  √  price changed
+  √  new ETag
+
+└ Stale If-Match is rejected (412)
+  PATCH http://127.0.0.1:8010/api/v1/shops/2/products/20001 [412 Precondition Failed, 531B, 11ms]
+  √  status is 412
+  √  error code
+
+└ Listing is public in the catalog
+  GET http://127.0.0.1:8010/api/v1/products/20001 [200 OK, 1.08kB, 10ms]
+  √  status is 200
+  √  current price
+
+□ 04 Buyer purchase
+└ Add listing to cart
+  POST http://127.0.0.1:8010/api/v1/cart/items [200 OK, 874B, 21ms]
+  √  status is 200
+
+└ Read cart
+  GET http://127.0.0.1:8010/api/v1/cart [200 OK, 874B, 10ms]
+  √  status is 200
+  √  contains listing
+
+└ Confirm COD checkout (idempotency key)
+  POST http://127.0.0.1:8010/api/v1/checkouts [201 Created, 1.08kB, 42ms]
+  √  status is 201
+  √  one shop order
+  √  COD payment due
+
+└ Retry with the same key returns the original receipt
+  POST http://127.0.0.1:8010/api/v1/checkouts [200 OK, 1.07kB, 20ms]
+  √  status is 200
+  √  same checkout
+
+└ Order history
+  GET http://127.0.0.1:8010/api/v1/orders [200 OK, 819B, 10ms]
+  √  status is 200
+  √  new order listed
+
+└ Review before delivery is refused
+  POST http://127.0.0.1:8010/api/v1/reviews [409 Conflict, 518B, 14ms]
+  √  status is 409
+  √  error code
+
+□ 05 Seller fulfilment
+└ Placed COD orders for the shop
+  GET http://127.0.0.1:8010/api/v1/shops/2/orders?status=placed [200 OK, 678B, 16ms]
+  √  status is 200
+  √  order waiting for confirmation
+
+└ Seller confirms COD
+  POST http://127.0.0.1:8010/api/v1/shops/2/orders/1/confirm [200 OK, 1.27kB, 34ms]
+  √  status is 200
+
+└ Dispatch (custom method)
+  POST http://127.0.0.1:8010/api/v1/shops/2/orders/1/dispatch [200 OK, 1.29kB, 33ms]
+  √  status is 200
+  √  shipping
+
+└ Dispatch again is idempotent
+  POST http://127.0.0.1:8010/api/v1/shops/2/orders/1/dispatch [200 OK, 1.29kB, 23ms]
+  √  status is 200
+  √  still shipping
+
+└ Buyer can no longer cancel
+  POST http://127.0.0.1:8010/api/v1/orders/1/cancel [409 Conflict, 505B, 17ms]
+  √  status is 409
+
+└ Seller records collection
+  POST http://127.0.0.1:8010/api/v1/shops/2/orders/1/record-collection [200 OK, 1.3kB, 37ms]
+  √  status is 200
+
+└ Buyer confirms receipt
+  POST http://127.0.0.1:8010/api/v1/orders/1/confirm-receipt [200 OK, 1.34kB, 29ms]
+  √  status is 200
+  √  delivered
+  √  delivered timestamp
+
+□ 06 Reviews and reports
+└ Post a review
+  POST http://127.0.0.1:8010/api/v1/reviews [201 Created, 651B, 14ms]
+  √  status is 201
+
+└ Second review for the same item is refused
+  POST http://127.0.0.1:8010/api/v1/reviews [409 Conflict, 526B, 13ms]
+  √  status is 409
+  √  error code
+
+└ Edit the review
+  PATCH http://127.0.0.1:8010/api/v1/reviews/1 [200 OK, 617B, 15ms]
+  √  status is 200
+  √  rating updated
+
+└ Public reviews and rating summary
+  GET http://127.0.0.1:8010/api/v1/products/20001/reviews [200 OK, 734B, 9ms]
+  √  status is 200
+  √  one review
+  √  average
+  √  author name is masked
+
+└ Product detail shows the rating
+  GET http://127.0.0.1:8010/api/v1/products/20001 [200 OK, 1.08kB, 12ms]
+  √  status is 200
+  √  rating count
+
+└ Another buyer reports the review
+  POST http://127.0.0.1:8010/api/v1/reviews/1/reports [201 Created, 491B, 13ms]
+  √  status is 201
+  √  open
+
+└ Duplicate report is refused
+  POST http://127.0.0.1:8010/api/v1/reviews/1/reports [409 Conflict, 495B, 13ms]
+  √  status is 409
+
+└ Another buyer reports the listing
+  POST http://127.0.0.1:8010/api/v1/products/20001/reports [201 Created, 491B, 17ms]
+  √  status is 201
+
+□ 07 Admin console
+└ System status
+  GET http://127.0.0.1:8010/api/v1/admin/system/status [200 OK, 8.49kB, 257ms]
+  √  status is 200
+  √  database ok
+  √  open reports counted
+
+└ Open review reports
+  GET http://127.0.0.1:8010/api/v1/admin/review-reports?status=open [200 OK, 762B, 10ms]
+  √  status is 200
+  √  report is queued
+
+└ Retain the review
+  POST http://127.0.0.1:8010/api/v1/admin/review-reports/1/resolve [200 OK, 750B, 39ms]
+  √  status is 200
+  √  retained
+
+└ Resolving twice is refused
+  POST http://127.0.0.1:8010/api/v1/admin/review-reports/1/resolve [409 Conflict, 514B, 11ms]
+  √  status is 409
+
+└ Open listing reports
+  GET http://127.0.0.1:8010/api/v1/admin/product-reports?status=open [200 OK, 752B, 9ms]
+  √  status is 200
+  √  report is queued
+
+└ Withdraw the listing
+  POST http://127.0.0.1:8010/api/v1/admin/product-reports/1/resolve [200 OK, 744B, 23ms]
+  √  status is 200
+  √  withdrawn
+
+└ Seller cannot republish a moderated listing
+  PATCH http://127.0.0.1:8010/api/v1/shops/2/products/20001 [409 Conflict, 533B, 12ms]
+  √  status is 409
+  √  error code
+
+└ Lift moderation
+  POST http://127.0.0.1:8010/api/v1/admin/products/20001/lift-moderation [204 No Content, 373B, 15ms]
+  √  status is 204
+
+└ Create category
+  POST http://127.0.0.1:8010/api/v1/admin/categories [201 Created, 574B, 15ms]
+  √  status is 201
+
+└ Rename category
+  PATCH http://127.0.0.1:8010/api/v1/admin/categories/357 [200 OK, 537B, 24ms]
+  √  status is 200
+  √  renamed
+
+└ Sellers
+  GET http://127.0.0.1:8010/api/v1/admin/users?role=seller&limit=10 [200 OK, 916B, 8ms]
+  √  status is 200
+  √  only sellers
+
+└ Shops
+  GET http://127.0.0.1:8010/api/v1/admin/shops [200 OK, 1.05kB, 19ms]
+  √  status is 200
+
+□ 08 Security checks
+└ No token: 401
+  GET http://127.0.0.1:8010/api/v1/admin/categories [401 Unauthorized, 485B, 4ms]
+  √  status is 401
+  √  JSON error
+
+└ Buyer on admin API: 403
+  GET http://127.0.0.1:8010/api/v1/admin/categories [403 Forbidden, 458B, 12ms]
+  √  status is 403
+
+└ Buyer on seller API: 403
+  GET http://127.0.0.1:8010/api/v1/users/me/shops [403 Forbidden, 459B, 9ms]
+  √  status is 403
+
+└ Seller on another shop: 403
+  GET http://127.0.0.1:8010/api/v1/shops/1/orders [403 Forbidden, 464B, 11ms]
+  √  status is 403
+
+└ Another buyer's order: 404
+  GET http://127.0.0.1:8010/api/v1/orders/1 [404 Not Found, 452B, 14ms]
+  √  status is 404
+
+└ Mutation without storefront Origin: 403
+  POST http://127.0.0.1:8010/api/v1/cart/items [403 Forbidden, 466B, 3ms]
+  √  status is 403
+
+└ Invalid body: 422
+  POST http://127.0.0.1:8010/api/v1/checkouts [422 Unprocessable Content, 1kB, 10ms]
+  √  status is 422
+
+└ Tampered token: 401
+  GET http://127.0.0.1:8010/api/v1/users/me [401 Unauthorized, 485B, 4ms]
+  √  status is 401
+
+└ Security headers
+  GET http://127.0.0.1:8010/api/v1/categories [200 OK, 32.53kB, 14ms]
+  √  nosniff
+  √  frame deny
+  √  CSP
+
+□ 09 Cleanup
+└ Withdraw the test listing
+  POST http://127.0.0.1:8010/api/v1/shops/2/products/20001/withdraw [200 OK, 749B, 24ms]
+  √  status is 200
+  √  withdrawn
+
+└ Sign out buyer
+  DELETE http://127.0.0.1:8010/api/v1/auth/sessions/current [204 No Content, 506B, 9ms]
+  √  signed out
+
+□ 10 COD cases and notifications (optional)
+└ Add COD item
+  POST http://127.0.0.1:8010/api/v1/cart/items [200 OK, 937B, 25ms]
+  √  status is 200
+
+└ Quote COD cart
+  GET http://127.0.0.1:8010/api/v1/cart [200 OK, 937B, 14ms]
+  √  status is 200
+
+└ Place COD checkout
+  POST http://127.0.0.1:8010/api/v1/checkouts [201 Created, 1.12kB, 58ms]
+  √  status is 201
+  √  COD due
+
+└ Seller confirms COD
+  POST http://127.0.0.1:8010/api/v1/shops/2/orders/2/confirm [200 OK, 1.31kB, 36ms]
+  √  status is 200
+
+└ Seller dispatches COD
+  POST http://127.0.0.1:8010/api/v1/shops/2/orders/2/dispatch [200 OK, 1.33kB, 33ms]
+  √  status is 200
+
+└ Seller records collection
+  POST http://127.0.0.1:8010/api/v1/shops/2/orders/2/record-collection [200 OK, 1.34kB, 32ms]
+  √  status is 200
+
+└ Buyer confirms receipt
+  POST http://127.0.0.1:8010/api/v1/orders/2/confirm-receipt [200 OK, 1.38kB, 29ms]
+  √  status is 200
+
+└ Buyer requests return
+  POST http://127.0.0.1:8010/api/v1/orders/2/cases [201 Created, 789B, 27ms]
+  √  status is 201
+
+└ Seller approves return
+  POST http://127.0.0.1:8010/api/v1/shops/2/order-cases/1/decide [200 OK, 848B, 29ms]
+  √  status is 200
+
+└ Seller receives returned parcel
+  POST http://127.0.0.1:8010/api/v1/shops/2/order-cases/1/mark-returned [200 OK, 908B, 33ms]
+  √  status is 200
+
+└ Seller records manual refund
+  POST http://127.0.0.1:8010/api/v1/shops/2/order-cases/1/record-refund [200 OK, 936B, 25ms]
+  √  status is 200
+  √  refunded
+
+└ Buyer notification inbox
+  GET http://127.0.0.1:8010/api/v1/notifications [200 OK, 1.89kB, 10ms]
+  √  status is 200
+  √  buyer has notifications
+
+└ Buyer reads notification
+  POST http://127.0.0.1:8010/api/v1/notifications/14/read [200 OK, 599B, 14ms]
+  √  status is 200
+
+□ 10 COD cases and notifications (optional) / Delivery issue admin branch (separate order)
+└ Buyer opens missing delivery case
+  POST http://127.0.0.1:8010/api/v1/orders/2/cases [409 Conflict, 514B, 14ms]
+  1. status is 201
+
+└ Admin lists open cases
+  GET http://127.0.0.1:8010/api/v1/admin/order-cases?status=open [200 OK, 456B, 10ms]
+  √  status is 200
+
+└ Admin confirms delivery with evidence
+  POST http://127.0.0.1:8010/api/v1/admin/order-cases/null/resolve [422 Unprocessable Content, 620B, 11ms]
+  2. status is 200
 
 ┌─────────────────────────┬───────────────────┬──────────────────┐
 │                         │          executed │           failed │
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              iterations │                 1 │                0 │
 ├─────────────────────────┼───────────────────┼──────────────────┤
-│                requests │                67 │                0 │
+│                requests │                83 │                0 │
 ├─────────────────────────┼───────────────────┼──────────────────┤
-│            test-scripts │                67 │                0 │
+│            test-scripts │                83 │                0 │
 ├─────────────────────────┼───────────────────┼──────────────────┤
-│      prerequest-scripts │                 2 │                0 │
+│      prerequest-scripts │                11 │                0 │
 ├─────────────────────────┼───────────────────┼──────────────────┤
-│              assertions │               131 │                0 │
+│              assertions │               147 │                2 │
 ├─────────────────────────┴───────────────────┴──────────────────┤
-│ total run duration: 5.4s                                       │
+│ total run duration: 9.7s                                       │
 ├────────────────────────────────────────────────────────────────┤
-│ total data received: 46.25kB (approx)                          │
+│ total data received: 122.91kB (approx)                         │
 ├────────────────────────────────────────────────────────────────┤
-│ average response time: 59ms [min: 2ms, max: 2.2s, s.d.: 271ms] │
+│ average response time: 31ms [min: 3ms, max: 457ms, s.d.: 61ms] │
 └────────────────────────────────────────────────────────────────┘
+
+  #  failure         detail                                                                                                                                    
+                                                                                                                                                               
+ 1.  AssertionError  status is 201                                                                                                                             
+                     expected response to have status code 201 but got 409                                                                                     
+                     at assertion:0 in test-script                                                                                                             
+                     inside "10 COD cases and notifications (optional) / Delivery issue admin branch (separate order) / Buyer opens missing delivery case"     
+                                                                                                                                                               
+ 2.  AssertionError  status is 200                                                                                                                             
+                     expected response to have status code 200 but got 422                                                                                     
+                     at assertion:0 in test-script                                                                                                             
+                     inside "10 COD cases and notifications (optional) / Delivery issue admin branch (separate order) / Admin confirms delivery with evidence" 
